@@ -1,8 +1,8 @@
 'use client';
 
 import Image from 'next/image';
-import { PlusCircle, MoreHorizontal, File } from 'lucide-react';
-import { useState } from 'react';
+import { PlusCircle, MoreHorizontal, File, Upload, Camera, X } from 'lucide-react';
+import { useState, useRef, useEffect } from 'react';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -48,7 +48,8 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
+import { useToast } from '@/hooks/use-toast';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 const initialStockItems = [
   {
@@ -122,14 +123,75 @@ export default function DashboardPage() {
   const [categoryFilter, setCategoryFilter] = useState('');
   const [locationFilter, setLocationFilter] = useState('');
   const [isAddItemDialogOpen, setAddItemDialogOpen] = useState(false);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [showCamera, setShowCamera] = useState(false);
+  const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
 
-  const filteredStockItems = stockItems.filter((item) => {
-    return (
-      item.name.toLowerCase().includes(nameFilter.toLowerCase()) &&
-      (categoryFilter === '' || item.category === categoryFilter) &&
-      (locationFilter === '' || item.location === locationFilter)
-    );
-  });
+  const { toast } = useToast();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    if (showCamera) {
+      const getCameraPermission = async () => {
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+          setHasCameraPermission(true);
+          if (videoRef.current) {
+            videoRef.current.srcObject = stream;
+          }
+        } catch (error) {
+          console.error('Error accessing camera:', error);
+          setHasCameraPermission(false);
+          setShowCamera(false);
+           toast({
+            variant: 'destructive',
+            title: 'Acesso à Câmera Negado',
+            description: 'Por favor, habilite a permissão da câmera nas configurações do seu navegador.',
+          });
+        }
+      };
+      getCameraPermission();
+    } else {
+        if (videoRef.current?.srcObject) {
+            const stream = videoRef.current.srcObject as MediaStream;
+            stream.getTracks().forEach(track => track.stop());
+        }
+    }
+  }, [showCamera, toast]);
+
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files[0]) {
+      const file = e.target.files[0];
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setImagePreview(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleCapture = () => {
+    if (videoRef.current && canvasRef.current) {
+      const context = canvasRef.current.getContext('2d');
+      if (context) {
+        canvasRef.current.width = videoRef.current.videoWidth;
+        canvasRef.current.height = videoRef.current.videoHeight;
+        context.drawImage(videoRef.current, 0, 0, videoRef.current.videoWidth, videoRef.current.videoHeight);
+        const dataUrl = canvasRef.current.toDataURL('image/png');
+        setImagePreview(dataUrl);
+        setShowCamera(false);
+      }
+    }
+  };
+  
+  const resetAddItemForm = () => {
+    setImagePreview(null);
+    setShowCamera(false);
+    if(fileInputRef.current) fileInputRef.current.value = "";
+  }
   
   const handleAddItem = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -141,12 +203,20 @@ export default function DashboardPage() {
       quantity: 0,
       unit: formData.get('unit') as string,
       location: formData.get('location') as string,
-      imageUrl: formData.get('imageUrl') as string || `https://picsum.photos/seed/${Math.random()}/400/400`,
+      imageUrl: imagePreview || `https://picsum.photos/seed/${Math.random()}/400/400`,
       dataAiHint: 'new item',
     };
     setStockItems([...stockItems, newItem]);
     setAddItemDialogOpen(false);
   }
+
+  const filteredStockItems = stockItems.filter((item) => {
+    return (
+      item.name.toLowerCase().includes(nameFilter.toLowerCase()) &&
+      (categoryFilter === '' || item.category === categoryFilter) &&
+      (locationFilter === '' || item.location === locationFilter)
+    );
+  });
 
   return (
     <>
@@ -161,7 +231,10 @@ export default function DashboardPage() {
               Exportar
             </span>
           </Button>
-          <Dialog open={isAddItemDialogOpen} onOpenChange={setAddItemDialogOpen}>
+          <Dialog open={isAddItemDialogOpen} onOpenChange={(open) => {
+            setAddItemDialogOpen(open);
+            if(!open) resetAddItemForm();
+          }}>
             <DialogTrigger asChild>
               <Button size="sm" className="h-8 gap-1">
                 <PlusCircle className="h-3.5 w-3.5" />
@@ -170,11 +243,61 @@ export default function DashboardPage() {
                 </span>
               </Button>
             </DialogTrigger>
-            <DialogContent className="sm:max-w-[425px]">
+            <DialogContent className="sm:max-w-lg">
               <DialogHeader>
                 <DialogTitle>Adicionar Novo Item</DialogTitle>
               </DialogHeader>
               <form onSubmit={handleAddItem} className="grid gap-4 py-4">
+                 <div className="grid grid-cols-4 items-center gap-4">
+                    <Label className="text-right">Imagem</Label>
+                    <div className="col-span-3">
+                         {imagePreview && !showCamera && (
+                            <div className="relative w-full aspect-video rounded-md overflow-hidden group">
+                                <Image src={imagePreview} alt="Pré-visualização do item" layout="fill" objectFit="cover" />
+                                <Button
+                                    variant="destructive"
+                                    size="icon"
+                                    className="absolute top-2 right-2 h-6 w-6 opacity-0 group-hover:opacity-100"
+                                    onClick={() => setImagePreview(null)}
+                                >
+                                    <X className="h-4 w-4"/>
+                                </Button>
+                            </div>
+                        )}
+                        {!imagePreview && !showCamera &&(
+                            <div className="flex gap-2">
+                                <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()}>
+                                    <Upload className="mr-2"/>
+                                    Upload
+                                </Button>
+                                 <Button type="button" variant="outline" onClick={() => setShowCamera(true)}>
+                                    <Camera className="mr-2"/>
+                                    Tirar Foto
+                                </Button>
+                                <input type="file" ref={fileInputRef} onChange={handleFileChange} accept="image/*" className="hidden"/>
+                            </div>
+                        )}
+                        {showCamera && (
+                             <div className="space-y-2">
+                                <video ref={videoRef} className="w-full aspect-video rounded-md bg-muted" autoPlay muted />
+                                {hasCameraPermission === false && (
+                                     <Alert variant="destructive">
+                                        <AlertTitle>Acesso à câmera necessário</AlertTitle>
+                                        <AlertDescription>
+                                            Por favor, permita o acesso à câmera para usar este recurso.
+                                        </AlertDescription>
+                                    </Alert>
+                                )}
+                                <div className="flex justify-end gap-2">
+                                    <Button type="button" variant="secondary" onClick={() => setShowCamera(false)}>Cancelar</Button>
+                                    <Button type="button" onClick={handleCapture}>Capturar</Button>
+                                </div>
+                                <canvas ref={canvasRef} className="hidden"></canvas>
+                             </div>
+                        )}
+                    </div>
+                 </div>
+
                 <div className="grid grid-cols-4 items-center gap-4">
                   <Label htmlFor="name" className="text-right">
                     Nome
@@ -221,12 +344,6 @@ export default function DashboardPage() {
                     </SelectContent>
                   </Select>
                 </div>
-                 <div className="grid grid-cols-4 items-center gap-4">
-                  <Label htmlFor="imageUrl" className="text-right">
-                    URL da Imagem
-                  </Label>
-                  <Input id="imageUrl" name="imageUrl" className="col-span-3" placeholder="https://exemplo.com/imagem.png"/>
-                </div>
                 <DialogFooter>
                   <DialogClose asChild>
                     <Button type="button" variant="secondary">
@@ -254,7 +371,7 @@ export default function DashboardPage() {
               value={nameFilter}
               onChange={(e) => setNameFilter(e.target.value)}
             />
-            <Select onValueChange={(value) => setCategoryFilter(value === 'all' ? '' : value)} value={categoryFilter}>
+            <Select onValueChange={(value) => setCategoryFilter(value === 'all' ? '' : value)} value={categoryFilter || 'all'}>
               <SelectTrigger className="max-w-[180px]">
                 <SelectValue placeholder="Filtrar por categoria" />
               </SelectTrigger>
@@ -267,7 +384,7 @@ export default function DashboardPage() {
                 ))}
               </SelectContent>
             </Select>
-            <Select onValueChange={(value) => setLocationFilter(value === 'all' ? '' : value)} value={locationFilter}>
+            <Select onValueChange={(value) => setLocationFilter(value === 'all' ? '' : value)} value={locationFilter || 'all'}>
               <SelectTrigger className="max-w-[180px]">
                 <SelectValue placeholder="Filtrar por local" />
               </SelectTrigger>
@@ -320,14 +437,14 @@ export default function DashboardPage() {
                           />
                         </button>
                       </DialogTrigger>
-                      <DialogContent className="sm:max-w-[425px]">
+                      <DialogContent className="sm:max-w-md">
                         <DialogHeader>
                           <DialogTitle>{item.name}</DialogTitle>
                         </DialogHeader>
                         <div className="mt-4">
                            <Image
                             alt={`Imagem de ${item.name}`}
-                            className="aspect-square rounded-md object-cover w-full"
+                            className="aspect-video rounded-md object-contain w-full"
                             height={400}
                             src={item.imageUrl}
                             width={400}
