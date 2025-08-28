@@ -6,7 +6,7 @@
  * This flow interprets user queries and uses a set of tools to interact with the stock.
  */
 import { ai } from '@/ai/genkit';
-import { z } from 'genkit';
+import { z } from 'zod';
 import { getStockSummary, findItems, registerMovement } from '../tools/stock-tools';
 
 // Define the schema for the conversation history
@@ -32,11 +32,8 @@ const stockAgentFlow = ai.defineFlow(
   async ({query, history}) => {
     
     // Combine the existing history with the new user query.
-    // THIS IS THE CRITICAL FIX: The new query must be part of the history
-    // passed to the model for it to understand the context.
-    const conversationHistory = history || [];
     const fullHistory = [
-        ...conversationHistory,
+        ...(history || []),
         { role: 'user' as const, parts: [{ text: query }] },
     ];
 
@@ -47,7 +44,7 @@ const stockAgentFlow = ai.defineFlow(
 
       A data e hora atuais são: ${new Date().toLocaleString('pt-BR')}.
 
-      Lembre-se de usar o histórico da conversa para entender o contexto. Se o usuário perguntar "tem seringa?" e você responder, e em seguida ele disser "dê saída de 10", você deve entender que ele se refere à seringa encontrada anteriormente. USE O HISTÓRICO DA CONVERSA PARA RESPONDER A PERGUNTAS SUBSEQUENTES.
+      É CRUCIAL que você use o histórico da conversa para entender o contexto. Se o usuário perguntar "tem seringa?" e você responder, e em seguida ele disser "dê saída de 10", você DEVE entender que ele se refere à seringa encontrada anteriormente. USE O HISTÓRICO DA CONVERSA PARA RESPONDER A PERGUNTAS SUBSEQUENTES E EVITAR FAZER PERGUNTAS REPETITIVAS.
 
       Quando o usuário pedir para encontrar um item e a ferramenta 'findItems' retornar resultados, formate a resposta para cada item como um card em markdown, da seguinte forma:
 
@@ -91,5 +88,5 @@ export type ConversationHistory = z.infer<typeof HistorySchema>;
 
 // We need a separate function to be callable from the client component.
 export async function runStockAgentFlow(query: string, history: ConversationHistory): Promise<{ response: string; history: ConversationHistory}> {
-    return stockAgentFlow({query, history});
+    return await stockAgentFlow({query, history});
 }

@@ -61,9 +61,12 @@ export default function AiChat() {
     setIsLoading(true);
 
     try {
+      // Pass the current input and the existing history to the flow
       const result = await runStockAgentFlow(currentInput, history);
+      
       const aiMessage: Message = { role: 'model', text: result.response };
       
+      // Update the history with the new, complete history from the flow
       setHistory(result.history);
       setMessages(prev => [...prev, aiMessage]);
 
