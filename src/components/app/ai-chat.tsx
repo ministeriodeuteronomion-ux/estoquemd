@@ -96,9 +96,12 @@ export default function AiChat() {
          </Avatar>
        </div>
         <CardHeader className="text-center pt-8">
-            <CardTitle className="font-heading text-2xl">Mathétes -MD-</CardTitle>
-            <p className="text-sm text-muted-foreground flex items-center justify-center gap-1">
-                <Bot className="h-4 w-4" /> Agente de Estoque -MD-
+            <CardTitle className="font-heading text-2xl flex items-center justify-center gap-2">
+                <Bot className="h-6 w-6" />
+                Mathétes -MD-
+            </CardTitle>
+            <p className="text-sm text-muted-foreground">
+                Gestão de Estoque -MD-
             </p>
             <CardDescription className="pt-2">
             Faça perguntas ou dê comandos sobre o estoque.
