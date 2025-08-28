@@ -1,3 +1,6 @@
+
+'use client';
+
 import Link from 'next/link';
 import {
   ArrowRightLeft,
@@ -41,9 +44,7 @@ export default function DashboardLayout({
 }: {
   children: React.ReactNode;
 }) {
-  // In a real app, you would get the current user from your auth state.
-  // We'll simulate by finding the admin user from the store.
-  const currentUser = useStore.getState().users.find(u => u.email === 'lucio.cardoso@deuteronomion.com');
+  const currentUser = useStore(state => state.users.find(u => u.email === 'lucio.cardoso@deuteronomion.com'));
   const isAdmin = currentUser?.role === 'Admin';
 
 
