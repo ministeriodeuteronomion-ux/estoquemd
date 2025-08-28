@@ -22,11 +22,30 @@ type Message = {
 };
 
 export default function AiChat() {
-  const [messages, setMessages] = useState<Message[]>([]);
+  const { systemSettings, users } = useStore();
+  const currentUser = users.find(u => u.email === 'lucio.cardoso@deuteronomion.com');
+
+  const getInitialMessage = () => {
+      const userName = currentUser ? currentUser.name.split(' ')[0] : 'irmão(ã)';
+      return [{
+          sender: 'ai' as const,
+          text: `A paz do Senhor, irmão ${userName}! Em que posso abençoar seu dia?`
+      }];
+  }
+
+  const [messages, setMessages] = useState<Message[]>(getInitialMessage);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const { systemSettings } = useStore();
   const scrollAreaRef = useRef<HTMLDivElement>(null);
+  
+  useEffect(() => {
+    // When the component opens, reset messages to the initial state
+    // This ensures the greeting appears every time the chat is opened.
+    if (messages.length <= 1) {
+        setMessages(getInitialMessage());
+    }
+  }, [currentUser]);
+
 
   useEffect(() => {
     if (scrollAreaRef.current) {
@@ -88,16 +107,6 @@ export default function AiChat() {
       <CardContent className="flex-1 overflow-hidden">
         <ScrollArea className="h-full pr-4" ref={scrollAreaRef}>
           <div className="space-y-4">
-            {messages.length === 0 && (
-              <div className="flex flex-col items-center justify-center text-center text-muted-foreground p-4">
-                <p className="text-sm">Tente perguntar:</p>
-                <ul className="mt-2 list-none space-y-1 text-xs">
-                  <li>"O que temos em estoque?"</li>
-                  <li>"Temos Seringas?"</li>
-                  <li>"Dar entrada de 10 unidades de Paracetamol"</li>
-                </ul>
-              </div>
-            )}
             {messages.map((msg, index) => (
               <div
                 key={index}
