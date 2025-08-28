@@ -7,6 +7,7 @@ import {
   Package2,
   Users,
   Archive,
+  Settings,
 } from 'lucide-react';
 
 import {
@@ -32,20 +33,18 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { Logo } from '@/components/app/logo';
-
-// Mocked user data for demonstration purposes
-// To test as a regular user, change 'role' to 'User'
-const currentUser = {
-  name: 'Administrador',
-  role: 'Admin',
-};
+import { useStore } from '@/lib/store';
 
 export default function DashboardLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const isAdmin = currentUser.role === 'Admin';
+  // In a real app, you would get the current user from your auth state.
+  // We'll simulate by finding the admin user from the store.
+  const currentUser = useStore.getState().users.find(u => u.email === 'lucio.cardoso@deuteronomion.com');
+  const isAdmin = currentUser?.role === 'Admin';
+
 
   return (
     <div className="grid min-h-screen w-full md:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr]">
@@ -199,8 +198,8 @@ export default function DashboardLayout({
             <DropdownMenuTrigger asChild>
               <Button variant="secondary" size="icon" className="rounded-full">
                 <Avatar>
-                  <AvatarImage src="https://picsum.photos/50/50" alt="@user" />
-                  <AvatarFallback>AD</AvatarFallback>
+                  <AvatarImage src={currentUser?.avatarUrl} alt={currentUser?.name} />
+                  <AvatarFallback>{currentUser?.name.charAt(0)}</AvatarFallback>
                 </Avatar>
                 <span className="sr-only">Toggle user menu</span>
               </Button>
@@ -209,7 +208,9 @@ export default function DashboardLayout({
               <DropdownMenuLabel>Minha Conta</DropdownMenuLabel>
               <DropdownMenuSeparator />
               <DropdownMenuItem asChild>
-                <Link href="/dashboard/settings">Configurações</Link>
+                <Link href="/dashboard/settings" className="flex items-center gap-2">
+                  <Settings className="h-4 w-4"/> Configurações
+                </Link>
               </DropdownMenuItem>
               <DropdownMenuItem asChild>
                 <a href="https://wa.me/5521987393550" target="_blank">Suporte</a>

@@ -11,6 +11,7 @@ import {
   Clock,
   ThumbsUp,
   ThumbsDown,
+  Trash2,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -46,6 +47,16 @@ import {
   DialogClose,
   DialogTrigger,
 } from '@/components/ui/dialog';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
@@ -62,10 +73,17 @@ import { cn } from '@/lib/utils';
 
 
 export default function AdminUsersPage() {
-  const { users, addUser, updateUser, toggleUserStatus: toggleStatusInStore, approveUser, rejectUser } = useStore();
+  const { users, addUser, updateUser, deleteUser } = useStore();
   const [isUserDialogOpen, setUserDialogOpen] = useState(false);
   const [editingUser, setEditingUser] = useState<UserType | null>(null);
+  const [deletingUser, setDeletingUser] = useState<UserType | null>(null);
+  const [isDeleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const { toast } = useToast();
+
+  // Mocked logged in user - in a real app, this would come from an auth context.
+  const loggedInUser = useStore.getState().users.find(u => u.email === 'lucio.cardoso@deuteronomion.com');
+  const isSuperAdmin = loggedInUser?.email === 'lucio.cardoso@deuteronomion.com';
+
 
   const handleUserSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -99,31 +117,46 @@ export default function AdminUsersPage() {
     setUserDialogOpen(true);
   };
 
-  const toggleUserStatus = (user: UserType) => {
-    toggleStatusInStore(user.id);
-    const newStatus = user.status === 'Active' ? 'Bloqueado' : 'Ativo';
-     toast({
-        title: `Status Alterado`,
-        description: `O usuário ${user.name} foi ${newStatus.toLowerCase()}.`,
-      });
+  const openDeleteDialog = (user: UserType) => {
+    setDeletingUser(user);
+    setDeleteDialogOpen(true);
   };
 
-  const handleApprove = (user: UserType) => {
-    approveUser(user.id);
-    toast({
-        title: 'Usuário Aprovado!',
-        description: `${user.name} agora tem acesso ao sistema.`
-    });
-  }
+  const handleDeleteUser = () => {
+    if (!deletingUser || !loggedInUser) return;
 
-  const handleReject = (user: UserType) => {
-    rejectUser(user.id);
-    toast({
+    // Rule: Only super admin can delete other admins
+    if (deletingUser.role === 'Admin' && !isSuperAdmin) {
+       toast({
         variant: 'destructive',
-        title: 'Usuário Rejeitado',
-        description: `O cadastro de ${user.name} foi removido.`
+        title: 'Ação não permitida',
+        description: 'Você não tem permissão para excluir um administrador.',
+      });
+      setDeleteDialogOpen(false);
+      setDeletingUser(null);
+      return;
+    }
+    
+    // Rule: User cannot delete themselves
+    if (deletingUser.id === loggedInUser.id) {
+       toast({
+        variant: 'destructive',
+        title: 'Ação não permitida',
+        description: 'Você não pode excluir sua própria conta.',
+      });
+      setDeleteDialogOpen(false);
+      setDeletingUser(null);
+      return;
+    }
+
+    deleteUser(deletingUser.id);
+    toast({
+        title: 'Usuário Excluído',
+        description: `O usuário "${deletingUser.name}" foi removido do sistema.`,
     });
-  }
+    setDeleteDialogOpen(false);
+    setDeletingUser(null);
+  };
   
   const getStatusVariant = (status: UserType['status']) => {
     switch (status) {
@@ -219,13 +252,16 @@ export default function AdminUsersPage() {
                     <Select
                       name="role"
                       defaultValue={editingUser?.role || 'User'}
+                      disabled={editingUser?.role === 'Admin' && !isSuperAdmin}
                     >
                       <SelectTrigger className="col-span-3">
                         <SelectValue placeholder="Selecione uma função" />
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="User">Usuário</SelectItem>
-                        <SelectItem value="Admin">Administrador</SelectItem>
+                        {isSuperAdmin && (
+                            <SelectItem value="Admin">Administrador</SelectItem>
+                        )}
                       </SelectContent>
                     </Select>
                   </div>
@@ -307,29 +343,13 @@ export default function AdminUsersPage() {
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
                         <DropdownMenuLabel>Ações</DropdownMenuLabel>
-                        <DropdownMenuSeparator />
-                        {user.status === 'Pending Approval' ? (
-                          <>
-                            <DropdownMenuItem onClick={() => handleApprove(user)}>
-                                <ThumbsUp className="mr-2 h-4 w-4" /> Aprovar
+                        <DropdownMenuItem onClick={() => openUserDialog(user)}>
+                            Editar
+                        </DropdownMenuItem>
+                        {user.id !== loggedInUser?.id && (
+                             <DropdownMenuItem onClick={() => openDeleteDialog(user)} className="text-destructive">
+                               <Trash2 className="mr-2 h-4 w-4" /> Excluir
                             </DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => handleReject(user)} className="text-destructive">
-                                <ThumbsDown className="mr-2 h-4 w-4" /> Rejeitar
-                            </DropdownMenuItem>
-                          </>
-                        ) : (
-                           <>
-                             <DropdownMenuItem onClick={() => openUserDialog(user)}>
-                                Editar Usuário
-                            </DropdownMenuItem>
-                            <DropdownMenuItem
-                              onClick={() => toggleUserStatus(user)}
-                            >
-                              {user.status === 'Active'
-                                ? 'Bloquear Usuário'
-                                : 'Reativar Usuário'}
-                            </DropdownMenuItem>
-                          </>
                         )}
                       </DropdownMenuContent>
                     </DropdownMenu>
@@ -340,6 +360,22 @@ export default function AdminUsersPage() {
           </Table>
         </CardContent>
       </Card>
+      
+       <AlertDialog open={isDeleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+          <AlertDialogContent>
+              <AlertDialogHeader>
+              <AlertDialogTitle>Você tem certeza?</AlertDialogTitle>
+              <AlertDialogDescription>
+                  Esta ação não pode ser desfeita. Isso excluirá permanentemente o usuário
+                  "{deletingUser?.name}" e todos os seus dados.
+              </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+              <AlertDialogCancel onClick={() => setDeletingUser(null)}>Cancelar</AlertDialogCancel>
+              <AlertDialogAction onClick={handleDeleteUser}>Excluir</AlertDialogAction>
+              </AlertDialogFooter>
+          </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 }

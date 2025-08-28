@@ -123,8 +123,8 @@ const initialUnits: ManagementItem[] = [
 const initialUsers: User[] = [
   {
     id: 'user-1',
-    name: 'Administrador',
-    email: 'admin@estoque-md.com',
+    name: 'Lúcio Cardoso',
+    email: 'lucio.cardoso@deuteronomion.com',
     role: 'Admin',
     status: 'Active',
     avatarUrl: 'https://picsum.photos/id/1005/50/50',
@@ -175,6 +175,7 @@ type StoreState = {
     removeUnit: (id: string) => void;
     addUser: (user: Omit<User, 'id' | 'status' | 'role'> & {role?: 'Admin' | 'User', status?: 'Active' | 'Blocked' | 'Pending Approval'}) => void;
     updateUser: (user: User) => void;
+    deleteUser: (id: string) => void;
     toggleUserStatus: (id: string) => void;
     approveUser: (id: string) => void;
     rejectUser: (id: string) => void;
@@ -281,6 +282,10 @@ export const useStore = create<StoreState>()(
             if(index !== -1) {
                 state.users[index] = user;
             }
+        })),
+
+        deleteUser: (id) => set(produce((state: StoreState) => {
+            state.users = state.users.filter(u => u.id !== id);
         })),
 
         toggleUserStatus: (id) => set(produce((state: StoreState) => {
