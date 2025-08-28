@@ -38,6 +38,7 @@ import {
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Separator } from '@/components/ui/separator';
+import { useToast } from '@/hooks/use-toast';
 
 const stockItems = [
   { id: '1', name: 'Seringa Descartável 10ml' },
@@ -47,14 +48,70 @@ const stockItems = [
   { id: '5', name: 'Luva Cirúrgica Estéril Tam. 7,5' },
 ];
 
-const initialMovements = [
-    { id: 'm1', itemId: '3', itemName: 'Paracetamol 500mg', type: 'entry', quantity: 500, date: '2024-07-28' },
-    { id: 'm2', itemId: '5', itemName: 'Luva Cirúrgica Estéril Tam. 7,5', type: 'exit', quantity: 100, date: '2024-07-28' },
-    { id: 'm3', itemId: '2', itemName: 'Gaze Estéril 7,5x7,5cm', type: 'entry', quantity: 200, date: '2024-07-27' },
+type Movement = {
+    id: string;
+    itemId: string;
+    itemName: string;
+    type: 'entry' | 'exit';
+    quantity: number;
+    date: string;
+};
+
+const initialMovements: Movement[] = [
+    { id: 'm1', itemId: '3', itemName: 'Paracetamol 500mg', type: 'entry', quantity: 500, date: new Date('2024-07-28').toISOString() },
+    { id: 'm2', itemId: '5', itemName: 'Luva Cirúrgica Estéril Tam. 7,5', type: 'exit', quantity: 100, date: new Date('2024-07-28').toISOString() },
+    { id: 'm3', itemId: '2', itemName: 'Gaze Estéril 7,5x7,5cm', type: 'entry', quantity: 200, date: new Date('2024-07-27').toISOString() },
 ];
 
 export default function MovementsPage() {
   const [movements, setMovements] = useState(initialMovements);
+  const { toast } = useToast();
+
+  const handleRegisterMovement = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const formData = new FormData(e.currentTarget);
+    const itemId = formData.get('item') as string;
+    const quantity = parseInt(formData.get('quantity') as string, 10);
+    const type = formData.get('type') as 'entry' | 'exit';
+
+    const selectedItem = stockItems.find(item => item.id === itemId);
+
+    if (!selectedItem || !quantity || !type) {
+        toast({
+            variant: 'destructive',
+            title: 'Erro de Validação',
+            description: 'Por favor, preencha todos os campos do formulário.',
+        });
+        return;
+    }
+    
+    if (quantity <= 0) {
+      toast({
+        variant: 'destructive',
+        title: 'Quantidade Inválida',
+        description: 'A quantidade deve ser maior que zero.',
+      });
+      return;
+    }
+
+    const newMovement: Movement = {
+        id: `m${movements.length + 1}`,
+        itemId,
+        itemName: selectedItem.name,
+        type,
+        quantity,
+        date: new Date().toISOString(),
+    };
+
+    setMovements([newMovement, ...movements]);
+
+    toast({
+        title: 'Movimentação Registrada!',
+        description: `Uma nova ${type === 'entry' ? 'entrada' : 'saída'} de ${quantity} unidade(s) de "${selectedItem.name}" foi registrada.`,
+    });
+
+    e.currentTarget.reset();
+  }
 
   return (
     <div className="grid flex-1 items-start gap-4 md:gap-8">
@@ -64,12 +121,12 @@ export default function MovementsPage() {
           <CardDescription>Registre a entrada ou saída de itens do estoque.</CardDescription>
         </CardHeader>
         <CardContent>
-          <form className="grid gap-6">
+          <form onSubmit={handleRegisterMovement} className="grid gap-6">
             <div className="grid md:grid-cols-3 gap-4">
                 <div className="grid gap-2">
                     <Label htmlFor="item">Item de Estoque</Label>
-                    <Select>
-                        <SelectTrigger>
+                    <Select name="item">
+                        <SelectTrigger id="item">
                             <SelectValue placeholder="Selecione um item" />
                         </SelectTrigger>
                         <SelectContent>
@@ -81,11 +138,11 @@ export default function MovementsPage() {
                 </div>
                 <div className="grid gap-2">
                     <Label htmlFor="quantity">Quantidade</Label>
-                    <Input id="quantity" type="number" placeholder="0" />
+                    <Input id="quantity" name="quantity" type="number" placeholder="0" />
                 </div>
                  <div className="grid gap-2">
                     <Label>Tipo de Movimentação</Label>
-                     <RadioGroup defaultValue="entry" className="flex items-center gap-4 pt-2">
+                     <RadioGroup name="type" defaultValue="entry" className="flex items-center gap-4 pt-2">
                         <div className="flex items-center space-x-2">
                             <RadioGroupItem value="entry" id="entry" />
                             <Label htmlFor="entry">Entrada</Label>
