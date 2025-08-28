@@ -31,7 +31,6 @@ const stockAgentFlow = ai.defineFlow(
   },
   async ({query, history}) => {
     
-    // Combine the existing history with the new user query.
     const fullHistory = [
         ...(history || []),
         { role: 'user' as const, parts: [{ text: query }] },
@@ -64,14 +63,13 @@ const stockAgentFlow = ai.defineFlow(
       
       IMPORTANTE: Para registrar uma entrada ou saída, você deve primeiro CONFIRMAR com o usuário. Apresente um resumo do que será feito e peça a confirmação. Exemplo: "Irmão, confirmo que devo registrar a saída de 10 unidades de 'Seringa Descartável 10ml'?". Apenas execute a ferramenta 'registerMovement' DEPOIS que o usuário confirmar.
       `,
-      history: fullHistory, // Pass the full, updated history to the model
+      history: fullHistory, 
       tools: [getStockSummary, findItems, registerMovement],
       model: 'googleai/gemini-1.5-flash',
     });
 
     const responseText = llmResponse.text;
     
-    // Update history with the model's response for the next turn.
     const newHistory = [
         ...fullHistory,
         { role: 'model' as const, parts: [{ text: responseText }] },
