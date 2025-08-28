@@ -12,6 +12,7 @@ import { useToast } from '@/hooks/use-toast';
 import Image from 'next/image';
 import { Upload } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
+import { TabsContent } from '@/components/ui/tabs';
 
 export default function SystemSettingsPage() {
   const router = useRouter();
@@ -82,90 +83,92 @@ export default function SystemSettingsPage() {
   }
 
   return (
-    <form onSubmit={handleSubmit}>
-      <Card>
-        <CardHeader>
-          <CardTitle className="font-heading">Configurações Gerais do Sistema</CardTitle>
-          <CardDescription>
-            Gerencie as configurações globais do aplicativo. Essas alterações afetarão todos os usuários.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-8">
-          {/* Logo Section */}
-          <div className="space-y-2">
-            <Label className="text-base font-semibold">Logo do Sistema</Label>
-            <div className="flex items-center gap-4">
-              {settings.logoUrl ? (
-                <Image src={settings.logoUrl} alt="Logo atual" width={64} height={64} className="h-16 w-16 rounded-md border p-1" />
-              ) : (
-                <div className="flex h-16 w-16 items-center justify-center rounded-md border bg-muted text-muted-foreground">
-                  Sem Logo
-                </div>
-              )}
-              <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()}>
-                <Upload className="mr-2" />
-                Alterar Logo
-              </Button>
-              <input type="file" ref={fileInputRef} onChange={handleLogoChange} accept="image/*" className="hidden" />
+    <TabsContent value="system-settings">
+      <form onSubmit={handleSubmit}>
+        <Card>
+          <CardHeader>
+            <CardTitle className="font-heading">Configurações Gerais do Sistema</CardTitle>
+            <CardDescription>
+              Gerencie as configurações globais do aplicativo. Essas alterações afetarão todos os usuários.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-8">
+            {/* Logo Section */}
+            <div className="space-y-2">
+              <Label className="text-base font-semibold">Logo do Sistema</Label>
+              <div className="flex items-center gap-4">
+                {settings.logoUrl ? (
+                  <Image src={settings.logoUrl} alt="Logo atual" width={64} height={64} className="h-16 w-16 rounded-md border p-1" />
+                ) : (
+                  <div className="flex h-16 w-16 items-center justify-center rounded-md border bg-muted text-muted-foreground">
+                    Sem Logo
+                  </div>
+                )}
+                <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()}>
+                  <Upload className="mr-2" />
+                  Alterar Logo
+                </Button>
+                <input type="file" ref={fileInputRef} onChange={handleLogoChange} accept="image/*" className="hidden" />
+              </div>
             </div>
-          </div>
 
-          <Separator />
+            <Separator />
 
-          {/* Menu Names Section */}
-          <div className="space-y-4">
-            <Label className="text-base font-semibold">Nomenclatura do Menu</Label>
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              {Object.keys(settings.menuNames).map(key => (
-                <div key={key} className="grid gap-2">
-                  <Label htmlFor={`menu-${key}`} className="text-sm text-muted-foreground">
-                    {key.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase())}
-                  </Label>
+            {/* Menu Names Section */}
+            <div className="space-y-4">
+              <Label className="text-base font-semibold">Nomenclatura do Menu</Label>
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                {Object.keys(settings.menuNames).map(key => (
+                  <div key={key} className="grid gap-2">
+                    <Label htmlFor={`menu-${key}`} className="text-sm text-muted-foreground">
+                      {key.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase())}
+                    </Label>
+                    <Input
+                      id={`menu-${key}`}
+                      name={key}
+                      value={settings.menuNames[key as keyof typeof settings.menuNames]}
+                      onChange={handleMenuNameChange}
+                    />
+                  </div>
+                ))}
+              </div>
+            </div>
+            
+            <Separator />
+
+            {/* Support Info Section */}
+            <div className="space-y-4">
+              <Label className="text-base font-semibold">Informações de Suporte</Label>
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                <div className="grid gap-2">
+                  <Label htmlFor="supportWhatsapp">Número do WhatsApp (com DDI)</Label>
                   <Input
-                    id={`menu-${key}`}
-                    name={key}
-                    value={settings.menuNames[key as keyof typeof settings.menuNames]}
-                    onChange={handleMenuNameChange}
+                    id="supportWhatsapp"
+                    name="supportWhatsapp"
+                    value={settings.supportWhatsapp}
+                    onChange={handleInputChange}
+                    placeholder="Ex: 5521999998888"
                   />
                 </div>
-              ))}
-            </div>
-          </div>
-          
-          <Separator />
-
-          {/* Support Info Section */}
-          <div className="space-y-4">
-            <Label className="text-base font-semibold">Informações de Suporte</Label>
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <div className="grid gap-2">
-                <Label htmlFor="supportWhatsapp">Número do WhatsApp (com DDI)</Label>
-                <Input
-                  id="supportWhatsapp"
-                  name="supportWhatsapp"
-                  value={settings.supportWhatsapp}
-                  onChange={handleInputChange}
-                  placeholder="Ex: 5521999998888"
-                />
-              </div>
-              <div className="grid gap-2">
-                <Label htmlFor="supportEmail">E-mail de Suporte</Label>
-                <Input
-                  id="supportEmail"
-                  name="supportEmail"
-                  type="email"
-                  value={settings.supportEmail}
-                  onChange={handleInputChange}
-                  placeholder="Ex: suporte@empresa.com"
-                />
+                <div className="grid gap-2">
+                  <Label htmlFor="supportEmail">E-mail de Suporte</Label>
+                  <Input
+                    id="supportEmail"
+                    name="supportEmail"
+                    type="email"
+                    value={settings.supportEmail}
+                    onChange={handleInputChange}
+                    placeholder="Ex: suporte@empresa.com"
+                  />
+                </div>
               </div>
             </div>
-          </div>
-        </CardContent>
-        <CardFooter className="border-t px-6 py-4">
-          <Button type="submit">Salvar Todas as Configurações</Button>
-        </CardFooter>
-      </Card>
-    </form>
+          </CardContent>
+          <CardFooter className="border-t px-6 py-4">
+            <Button type="submit">Salvar Todas as Configurações</Button>
+          </CardFooter>
+        </Card>
+      </form>
+    </TabsContent>
   );
 }

@@ -1,11 +1,21 @@
+
+'use client';
+
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { useStore } from '@/lib/store';
 
-
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
+    const pathname = usePathname();
     const currentUser = useStore(state => state.users.find(u => u.email === 'lucio.cardoso@deuteronomion.com'));
     const isSuperAdmin = currentUser?.role === 'Super Admin';
+
+    const getActiveTab = () => {
+        if (pathname.includes('/audit')) return 'audit';
+        if (pathname.includes('/system-settings')) return 'system-settings';
+        return 'users';
+    }
 
   return (
     <div className="flex flex-1 flex-col gap-4">
@@ -14,7 +24,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           Administração
         </h1>
       </div>
-       <Tabs defaultValue="users">
+       <Tabs defaultValue={getActiveTab()} value={getActiveTab()}>
         <TabsList className={`grid w-full ${isSuperAdmin ? 'grid-cols-3' : 'grid-cols-2'}`}>
           <TabsTrigger value="users" asChild>
             <Link href="/dashboard/admin/users">Usuários</Link>
@@ -28,17 +38,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
              </TabsTrigger>
           )}
         </TabsList>
-         <TabsContent value="users">
-            {children}
-         </TabsContent>
-         <TabsContent value="audit">
-            {children}
-         </TabsContent>
-         {isSuperAdmin && (
-            <TabsContent value="system-settings">
-                {children}
-            </TabsContent>
-         )}
+        {children}
       </Tabs>
     </div>
   );
