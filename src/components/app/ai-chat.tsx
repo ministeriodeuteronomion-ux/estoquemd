@@ -13,6 +13,8 @@ import { cn } from '@/lib/utils';
 import Markdown from 'react-markdown';
 import { useStore } from '@/lib/store';
 import { Logo } from './logo';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '../ui/dialog';
+import Image from 'next/image';
 
 
 type Message = {
@@ -129,7 +131,35 @@ export default function AiChat() {
                 >
                   <Markdown
                     components={{
-                        img: ({node, ...props}) => <img className="aspect-square w-full rounded-md mt-2" alt={props.alt || ''} {...props} />,
+                      img: ({node, ...props}) => (
+                        <Dialog>
+                          <DialogTrigger asChild>
+                            <button className="mt-2 focus:outline-none">
+                              <Image
+                                alt={props.alt || 'Imagem do item'}
+                                className="aspect-square w-20 h-20 rounded-md object-cover cursor-pointer hover:opacity-80 transition-opacity"
+                                height="80"
+                                src={props.src || ''}
+                                width="80"
+                              />
+                            </button>
+                          </DialogTrigger>
+                          <DialogContent className="sm:max-w-md">
+                            <DialogHeader>
+                              <DialogTitle>{props.alt}</DialogTitle>
+                            </DialogHeader>
+                            <div className="mt-4">
+                              <Image
+                                alt={props.alt || 'Imagem do item'}
+                                className="aspect-video rounded-md object-contain w-full"
+                                height={400}
+                                src={props.src || ''}
+                                width={400}
+                              />
+                            </div>
+                          </DialogContent>
+                        </Dialog>
+                      ),
                     }}
                   >{msg.text}</Markdown>
                 </div>

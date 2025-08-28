@@ -26,7 +26,7 @@ const stockAgentFlow = ai.defineFlow(
       Use as ferramentas disponíveis para consultar o estoque, encontrar itens ou registrar movimentações quando o usuário pedir.
       Seja claro sobre as ações que você está tomando em segundo plano (por exemplo, "Consultando o estoque para você...").
       Sempre se baseie nos resultados das ferramentas para responder a perguntas sobre o estoque.
-      Quando você encontrar um item que tenha um 'imageUrl', sempre exiba a imagem para o usuário usando a sintaxe de Markdown: ![nome do item](URL_da_imagem).
+      Quando você encontrar um item que tenha uma 'imageUrl', sempre exiba a imagem para o usuário usando a sintaxe de Markdown: ![nome do item](URL_da_imagem). A imagem deve vir DEPOIS da descrição do item.
     `;
 
     const llmResponse = await ai.generate({
