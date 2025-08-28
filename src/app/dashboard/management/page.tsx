@@ -114,7 +114,7 @@ function ManagementSection({
                   className="h-8 w-8"
                   onClick={() => handleRemoveItem(item.id, item.name)}
                 >
-                  <Trash2 className="h-4 w-4 text-destructive" />
+                  <Trash2 className="h-4 w-4 text-muted-foreground hover:text-destructive" />
                   <span className="sr-only">Remover {item.name}</span>
                 </Button>
               </li>
