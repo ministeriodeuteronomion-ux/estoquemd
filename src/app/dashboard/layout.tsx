@@ -48,7 +48,7 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   const currentUser = useStore(state => state.users.find(u => u.email === 'lucio.cardoso@deuteronomion.com'));
-  const isAdmin = currentUser?.role === 'Admin';
+  const isAdmin = currentUser?.role === 'Admin' || currentUser?.role === 'Super Admin';
 
 
   return (
