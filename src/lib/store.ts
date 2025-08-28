@@ -61,6 +61,22 @@ export type UserActivityLog = {
   canBeUndone?: boolean;
 };
 
+export type SystemSettings = {
+    logoUrl: string | null;
+    menuNames: {
+        stockDashboard: string;
+        movements: string;
+        reports: string;
+        management: string;
+        adminArea: string;
+        users: string;
+        auditLog: string;
+        systemSettings: string;
+    };
+    supportWhatsapp: string;
+    supportEmail: string;
+};
+
 
 const initialStockItems: StockItem[] = [
   {
@@ -210,6 +226,22 @@ const initialUsers: User[] = [
   },
 ];
 
+const initialSystemSettings: SystemSettings = {
+    logoUrl: null,
+    menuNames: {
+        stockDashboard: 'Painel de Estoque',
+        movements: 'Movimentações',
+        reports: 'Relatórios',
+        management: 'Gerenciamento',
+        adminArea: 'ÁREA DO ADMINISTRADOR',
+        users: 'Usuários',
+        auditLog: 'Trilha de Auditoria',
+        systemSettings: 'Configurações do Sistema',
+    },
+    supportWhatsapp: '5521987393550',
+    supportEmail: 'contato@deuteronomion.com',
+};
+
 
 type StoreState = {
     stockItems: StockItem[];
@@ -219,6 +251,7 @@ type StoreState = {
     units: ManagementItem[];
     users: User[];
     userActivityLog: UserActivityLog[];
+    systemSettings: SystemSettings;
     addStockItem: (item: Omit<StockItem, 'id'>) => void;
     updateStockItem: (item: StockItem) => void;
     deleteStockItem: (id: string) => void;
@@ -237,6 +270,7 @@ type StoreState = {
     approveUser: (id: string, performingUser: User) => void;
     rejectUser: (id: string, performingUser: User) => void;
     undoUserStatusChange: (logId: string, performingUser: User) => boolean;
+    updateSystemSettings: (settings: Partial<SystemSettings>) => void;
 };
 
 const generateId = (prefix: string) => `${prefix}${new Date().getTime()}${Math.random()}`;
@@ -260,6 +294,7 @@ export const useStore = create<StoreState>()(
         units: initialUnits,
         users: initialUsers,
         userActivityLog: [],
+        systemSettings: initialSystemSettings,
         
         logUserActivity: (log: Omit<UserActivityLog, 'id' | 'timestamp'>) => {
             set(produce((state: StoreState) => {
@@ -454,7 +489,7 @@ export const useStore = create<StoreState>()(
 
         rejectUser: (id, performingUser) => {
             const userToReject = get().users.find(u => u.id === id);
-            if (!userToReject || userToReject.status !== 'Pending Approval') return;
+            if (!userToReject) return;
             
             const previousStatus = userToReject.status;
             set(produce((state: StoreState) => {
@@ -508,6 +543,12 @@ export const useStore = create<StoreState>()(
                 details: `Status de ${targetUser.name} revertido para "${translateStatus(originalStatus)}" (Ref. Log: ${logId})`,
             });
             return true;
+        },
+
+        updateSystemSettings: (settings) => {
+            set(produce((state: StoreState) => {
+                state.systemSettings = { ...state.systemSettings, ...settings };
+            }));
         },
 
     })

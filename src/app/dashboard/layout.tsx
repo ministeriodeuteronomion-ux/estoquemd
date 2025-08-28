@@ -16,6 +16,7 @@ import {
   LifeBuoy,
   LogOut,
   PanelLeft,
+  Cog,
 } from 'lucide-react';
 import {
   SidebarProvider,
@@ -54,9 +55,11 @@ import {
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { Logo } from '@/components/app/logo';
 import { useStore } from '@/lib/store';
+import Image from 'next/image';
 
 function NavMenu({ inSheet = false }: { inSheet?: boolean }) {
   const currentUser = useStore(state => state.users.find(u => u.email === 'lucio.cardoso@deuteronomion.com'));
+  const { menuNames } = useStore(state => state.systemSettings);
   const isSuperAdmin = currentUser?.role === 'Super Admin';
   const isAdmin = isSuperAdmin || currentUser?.role === 'Admin';
   
@@ -67,34 +70,34 @@ function NavMenu({ inSheet = false }: { inSheet?: boolean }) {
     <>
       <SidebarMenu>
         <SidebarMenuItem>
-          <SidebarMenuButton asChild className={menuItemClass} tooltip="Painel de Estoque">
+          <SidebarMenuButton asChild className={menuItemClass} tooltip={menuNames.stockDashboard}>
             <Link href="/dashboard">
               <LayoutGrid className={iconClass} />
-              <span className="group-data-[collapsible=icon]:hidden">Painel de Estoque</span>
+              <span className="sr-only sm:not-sr-only">{menuNames.stockDashboard}</span>
             </Link>
           </SidebarMenuButton>
         </SidebarMenuItem>
          <SidebarMenuItem>
-          <SidebarMenuButton asChild className={menuItemClass} tooltip="Movimentações">
+          <SidebarMenuButton asChild className={menuItemClass} tooltip={menuNames.movements}>
             <Link href="/dashboard/movements">
               <ArrowRightLeft className={iconClass} />
-              <span className="group-data-[collapsible=icon]:hidden">Movimentações</span>
+              <span className="sr-only sm:not-sr-only">{menuNames.movements}</span>
             </Link>
           </SidebarMenuButton>
         </SidebarMenuItem>
          <SidebarMenuItem>
-          <SidebarMenuButton asChild className={menuItemClass} tooltip="Relatórios">
+          <SidebarMenuButton asChild className={menuItemClass} tooltip={menuNames.reports}>
             <Link href="/dashboard/reports">
               <FileText className={iconClass} />
-              <span className="group-data-[collapsible=icon]:hidden">Relatórios</span>
+              <span className="sr-only sm:not-sr-only">{menuNames.reports}</span>
             </Link>
           </SidebarMenuButton>
         </SidebarMenuItem>
          <SidebarMenuItem>
-          <SidebarMenuButton asChild className={menuItemClass} tooltip="Gerenciamento">
+          <SidebarMenuButton asChild className={menuItemClass} tooltip={menuNames.management}>
             <Link href="/dashboard/management">
               <Archive className={iconClass} />
-              <span className="group-data-[collapsible=icon]:hidden">Gerenciamento</span>
+              <span className="sr-only sm:not-sr-only">{menuNames.management}</span>
             </Link>
           </SidebarMenuButton>
         </SidebarMenuItem>
@@ -104,25 +107,35 @@ function NavMenu({ inSheet = false }: { inSheet?: boolean }) {
         <>
           <div className="mx-4 my-2 border-t group-data-[collapsible=icon]:hidden"></div>
           <span className="px-5 py-2 text-xs font-semibold text-muted-foreground group-data-[collapsible=icon]:hidden">
-            ÁREA DO ADMINISTRADOR
+            {menuNames.adminArea}
           </span>
           <SidebarMenu>
             <SidebarMenuItem>
-               <SidebarMenuButton asChild className={menuItemClass} tooltip="Usuários">
+               <SidebarMenuButton asChild className={menuItemClass} tooltip={menuNames.users}>
                  <Link href="/dashboard/admin/users">
                   <Users className={iconClass} />
-                   <span className="group-data-[collapsible=icon]:hidden">Usuários</span>
+                   <span className="sr-only sm:not-sr-only">{menuNames.users}</span>
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
              <SidebarMenuItem>
-               <SidebarMenuButton asChild className={menuItemClass} tooltip="Trilha de Auditoria">
+               <SidebarMenuButton asChild className={menuItemClass} tooltip={menuNames.auditLog}>
                  <Link href="/dashboard/admin/audit">
                   <History className={iconClass} />
-                   <span className="group-data-[collapsible=icon]:hidden">Trilha de Auditoria</span>
+                   <span className="sr-only sm:not-sr-only">{menuNames.auditLog}</span>
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
+             {isSuperAdmin && (
+                 <SidebarMenuItem>
+                    <SidebarMenuButton asChild className={menuItemClass} tooltip={menuNames.systemSettings}>
+                        <Link href="/dashboard/admin/system-settings">
+                        <Cog className={iconClass} />
+                        <span className="sr-only sm:not-sr-only">{menuNames.systemSettings}</span>
+                        </Link>
+                    </SidebarMenuButton>
+                 </SidebarMenuItem>
+             )}
           </SidebarMenu>
         </>
       )}
@@ -137,6 +150,7 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   const currentUser = useStore(state => state.users.find(u => u.email === 'lucio.cardoso@deuteronomion.com'));
+  const { systemSettings } = useStore();
   const isAdmin = currentUser?.role === 'Admin' || currentUser?.role === 'Super Admin';
 
   return (
@@ -145,7 +159,11 @@ export default function DashboardLayout({
         <SidebarContent>
            <SidebarHeader className="border-b">
             <Link href="/" className="flex items-center gap-2 font-semibold">
-              <Logo className="h-6 w-6 text-primary" />
+              {systemSettings.logoUrl ? (
+                <Image src={systemSettings.logoUrl} alt="Logo" width={24} height={24} className="h-6 w-6" />
+              ) : (
+                <Logo className="h-6 w-6 text-primary" />
+              )}
               <span className="font-heading text-lg group-data-[collapsible=icon]:hidden">Estoque-MD</span>
             </Link>
           </SidebarHeader>
@@ -160,7 +178,7 @@ export default function DashboardLayout({
               </CardHeader>
               <CardContent className="p-2 pt-0 md:p-4 md:pt-0">
                 <Button size="sm" className="w-full" asChild>
-                  <a href="https://wa.me/5521987393550" target="_blank">Contatar Suporte</a>
+                  <a href={`https://wa.me/${systemSettings.supportWhatsapp}`} target="_blank">Contatar Suporte</a>
                 </Button>
               </CardContent>
             </Card>
@@ -186,7 +204,11 @@ export default function DashboardLayout({
                   href="#"
                   className="flex items-center gap-2 text-lg font-semibold"
                 >
-                  <Logo className="h-6 w-6 text-primary" />
+                  {systemSettings.logoUrl ? (
+                    <Image src={systemSettings.logoUrl} alt="Logo" width={24} height={24} className="h-6 w-6" />
+                  ) : (
+                    <Logo className="h-6 w-6 text-primary" />
+                  )}
                    <span className="font-heading text-lg">Estoque-MD</span>
                 </Link>
                 <NavMenu inSheet={true} />
@@ -201,7 +223,7 @@ export default function DashboardLayout({
                     </CardHeader>
                     <CardContent>
                         <Button size="sm" className="w-full" asChild>
-                          <a href="https://wa.me/5521987393550" target="_blank">Contatar Suporte</a>
+                          <a href={`https://wa.me/${systemSettings.supportWhatsapp}`} target="_blank">Contatar Suporte</a>
                         </Button>
                     </CardContent>
                 </Card>
@@ -235,7 +257,7 @@ export default function DashboardLayout({
                 </Link>
               </DropdownMenuItem>
               <DropdownMenuItem asChild>
-                <a href="https://wa.me/5521987393550" target="_blank" className="flex items-center gap-2">
+                <a href={`https://wa.me/${systemSettings.supportWhatsapp}`} target="_blank" className="flex items-center gap-2">
                   <LifeBuoy className="h-4 w-4"/> Suporte
                 </a>
               </DropdownMenuItem>
