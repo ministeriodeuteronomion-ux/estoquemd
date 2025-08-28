@@ -1,4 +1,3 @@
-
 'use client';
 
 import Image from 'next/image';
@@ -21,6 +20,8 @@ import {
   DialogTrigger,
   DialogHeader,
   DialogTitle,
+  DialogFooter,
+  DialogClose,
 } from '@/components/ui/dialog';
 import {
   DropdownMenu,
@@ -46,6 +47,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 
 const initialStockItems = [
   {
@@ -114,10 +117,11 @@ const locations = [
 ];
 
 export default function DashboardPage() {
-  const [stockItems] = useState(initialStockItems);
+  const [stockItems, setStockItems] = useState(initialStockItems);
   const [nameFilter, setNameFilter] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
   const [locationFilter, setLocationFilter] = useState('');
+  const [isAddItemDialogOpen, setAddItemDialogOpen] = useState(false);
 
   const filteredStockItems = stockItems.filter((item) => {
     return (
@@ -126,6 +130,23 @@ export default function DashboardPage() {
       (locationFilter === '' || item.location === locationFilter)
     );
   });
+  
+  const handleAddItem = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const formData = new FormData(e.currentTarget);
+    const newItem = {
+      id: (stockItems.length + 1).toString(),
+      name: formData.get('name') as string,
+      category: formData.get('category') as string,
+      quantity: 0,
+      unit: formData.get('unit') as string,
+      location: formData.get('location') as string,
+      imageUrl: formData.get('imageUrl') as string || `https://picsum.photos/seed/${Math.random()}/400/400`,
+      dataAiHint: 'new item',
+    };
+    setStockItems([...stockItems, newItem]);
+    setAddItemDialogOpen(false);
+  }
 
   return (
     <>
@@ -140,12 +161,83 @@ export default function DashboardPage() {
               Exportar
             </span>
           </Button>
-          <Button size="sm" className="h-8 gap-1">
-            <PlusCircle className="h-3.5 w-3.5" />
-            <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">
-              Adicionar Item
-            </span>
-          </Button>
+          <Dialog open={isAddItemDialogOpen} onOpenChange={setAddItemDialogOpen}>
+            <DialogTrigger asChild>
+              <Button size="sm" className="h-8 gap-1">
+                <PlusCircle className="h-3.5 w-3.5" />
+                <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">
+                  Adicionar Item
+                </span>
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="sm:max-w-[425px]">
+              <DialogHeader>
+                <DialogTitle>Adicionar Novo Item</DialogTitle>
+              </DialogHeader>
+              <form onSubmit={handleAddItem} className="grid gap-4 py-4">
+                <div className="grid grid-cols-4 items-center gap-4">
+                  <Label htmlFor="name" className="text-right">
+                    Nome
+                  </Label>
+                  <Input id="name" name="name" className="col-span-3" required />
+                </div>
+                 <div className="grid grid-cols-4 items-center gap-4">
+                  <Label htmlFor="category" className="text-right">
+                    Categoria
+                  </Label>
+                   <Select name="category" required>
+                    <SelectTrigger className="col-span-3">
+                      <SelectValue placeholder="Selecione uma categoria" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {categories.map((category) => (
+                        <SelectItem key={category} value={category}>
+                          {category}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="grid grid-cols-4 items-center gap-4">
+                  <Label htmlFor="unit" className="text-right">
+                    Unidade
+                  </Label>
+                  <Input id="unit" name="unit" className="col-span-3" required/>
+                </div>
+                 <div className="grid grid-cols-4 items-center gap-4">
+                  <Label htmlFor="location" className="text-right">
+                    Local
+                  </Label>
+                   <Select name="location" required>
+                    <SelectTrigger className="col-span-3">
+                      <SelectValue placeholder="Selecione um local" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {locations.map((location) => (
+                        <SelectItem key={location} value={location}>
+                          {location}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                 <div className="grid grid-cols-4 items-center gap-4">
+                  <Label htmlFor="imageUrl" className="text-right">
+                    URL da Imagem
+                  </Label>
+                  <Input id="imageUrl" name="imageUrl" className="col-span-3" placeholder="https://exemplo.com/imagem.png"/>
+                </div>
+                <DialogFooter>
+                  <DialogClose asChild>
+                    <Button type="button" variant="secondary">
+                      Cancelar
+                    </Button>
+                  </DialogClose>
+                  <Button type="submit">Salvar Item</Button>
+                </DialogFooter>
+              </form>
+            </DialogContent>
+          </Dialog>
         </div>
       </div>
 
@@ -222,7 +314,7 @@ export default function DashboardPage() {
                             alt={`Imagem de ${item.name}`}
                             className="aspect-square rounded-md object-cover cursor-pointer hover:opacity-80 transition-opacity"
                             height="40"
-                            src={`${item.imageUrl.split('/id/')[0]}/id/${item.imageUrl.split('/id/')[1].split('/')[0]}/40/40`}
+                            src={item.imageUrl.includes('picsum.photos') ? `${item.imageUrl.split('/id/')[0]}/id/${item.imageUrl.split('/id/')[1].split('/')[0]}/40/40` : item.imageUrl}
                             width="40"
                             data-ai-hint={item.dataAiHint}
                           />
