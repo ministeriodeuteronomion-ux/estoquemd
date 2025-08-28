@@ -1,0 +1,137 @@
+'use client';
+
+import { useState } from 'react';
+import { Bot, Send, Loader2, User } from 'lucide-react';
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '../ui/card';
+import { Input } from '../ui/input';
+import { Button } from '../ui/button';
+import { ScrollArea } from '../ui/scroll-area';
+import { stockAgentFlow } from '@/ai/flows/stock-agent-flow';
+import { Avatar, AvatarFallback } from '../ui/avatar';
+import { cn } from '@/lib/utils';
+import Markdown from 'react-markdown';
+
+
+type Message = {
+  sender: 'user' | 'ai';
+  text: string;
+};
+
+export default function AiChat() {
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [input, setInput] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+
+  const handleSendMessage = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!input.trim()) return;
+
+    const userMessage: Message = { sender: 'user', text: input };
+    setMessages((prev) => [...prev, userMessage]);
+    setInput('');
+    setIsLoading(true);
+
+    try {
+      const aiResponseText = await stockAgentFlow(input);
+      const aiMessage: Message = { sender: 'ai', text: aiResponseText };
+      setMessages((prev) => [...prev, aiMessage]);
+    } catch (error) {
+      console.error('Error calling AI flow:', error);
+      const errorMessage: Message = {
+        sender: 'ai',
+        text: 'Desculpe, ocorreu um erro ao processar sua solicitação.',
+      };
+      setMessages((prev) => [...prev, errorMessage]);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  return (
+    <Card className="flex h-[32rem] flex-col border-0 shadow-none">
+      <CardHeader className="text-center">
+        <CardTitle className="font-heading flex items-center justify-center gap-2">
+          <Bot /> Agente de Estoque
+        </CardTitle>
+        <CardDescription>
+          Faça perguntas ou dê comandos sobre o estoque.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="flex-1 overflow-hidden">
+        <ScrollArea className="h-full pr-4">
+          <div className="space-y-4">
+            {messages.length === 0 && (
+              <div className="flex flex-col items-center justify-center text-center text-muted-foreground p-4">
+                <p className="text-sm">Tente perguntar:</p>
+                <ul className="mt-2 list-none space-y-1 text-xs">
+                  <li>"O que temos em estoque?"</li>
+                  <li>"Temos Seringas?"</li>
+                  <li>"Dar entrada de 10 unidades de Paracetamol"</li>
+                </ul>
+              </div>
+            )}
+            {messages.map((msg, index) => (
+              <div
+                key={index}
+                className={cn(
+                  'flex items-start gap-3',
+                  msg.sender === 'user' ? 'justify-end' : 'justify-start'
+                )}
+              >
+                {msg.sender === 'ai' && (
+                  <Avatar className="h-8 w-8">
+                    <AvatarFallback>
+                      <Bot className="h-5 w-5" />
+                    </AvatarFallback>
+                  </Avatar>
+                )}
+                <div
+                  className={cn(
+                    'max-w-xs rounded-lg px-3 py-2 text-sm',
+                    msg.sender === 'user'
+                      ? 'rounded-br-none bg-primary text-primary-foreground'
+                      : 'rounded-bl-none bg-muted'
+                  )}
+                >
+                  <Markdown>{msg.text}</Markdown>
+                </div>
+                 {msg.sender === 'user' && (
+                  <Avatar className="h-8 w-8">
+                    <AvatarFallback>
+                        <User className="h-5 w-5" />
+                    </AvatarFallback>
+                  </Avatar>
+                )}
+              </div>
+            ))}
+            {isLoading && (
+              <div className="flex items-start gap-3 justify-start">
+                 <Avatar className="h-8 w-8">
+                    <AvatarFallback>
+                      <Bot className="h-5 w-5" />
+                    </AvatarFallback>
+                  </Avatar>
+                <div className="rounded-bl-none bg-muted rounded-lg px-3 py-2 flex items-center justify-center">
+                    <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+                </div>
+              </div>
+            )}
+          </div>
+        </ScrollArea>
+      </CardContent>
+      <CardFooter className="pt-4">
+        <form onSubmit={handleSendMessage} className="flex w-full items-center gap-2">
+          <Input
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            placeholder="Digite seu comando..."
+            disabled={isLoading}
+          />
+          <Button type="submit" size="icon" disabled={isLoading}>
+            <Send className="h-4 w-4" />
+          </Button>
+        </form>
+      </CardFooter>
+    </Card>
+  );
+}

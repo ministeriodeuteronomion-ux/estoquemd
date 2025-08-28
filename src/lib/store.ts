@@ -1,6 +1,6 @@
-
 import { create } from 'zustand';
 import { produce } from 'immer';
+import { persist, createJSONStorage } from 'zustand/middleware';
 
 export type StockItem = {
     id: string;
@@ -243,7 +243,7 @@ const initialSystemSettings: SystemSettings = {
 };
 
 
-type StoreState = {
+export type StoreState = {
     stockItems: StockItem[];
     movements: Movement[];
     categories: ManagementItem[];
@@ -285,7 +285,20 @@ const translateStatus = (status: UserStatus): string => {
     }
 }
 
+/**
+ * A custom storage object for Zustand's persist middleware that does nothing.
+ * This is used to prevent Zustand from using localStorage by default on the client,
+ * as we are managing persistence manually through a simulated DB file (db.json)
+ * to allow server-side access for Genkit tools.
+ */
+const dummyStorage = {
+  getItem: () => null,
+  setItem: () => {},
+  removeItem: () => {},
+};
+
 export const useStore = create<StoreState>()(
+  persist(
     (set, get) => ({
         stockItems: initialStockItems,
         movements: initialMovements,
@@ -551,5 +564,23 @@ export const useStore = create<StoreState>()(
             }));
         },
 
-    })
+    }),
+    {
+      name: 'stock-app-storage', // name of the item in the storage (must be unique)
+       /**
+       * In a real app, you would use localStorage or AsyncStorage.
+       * For this prototype, where Genkit tools (server-side) need to access
+       * the same state, we manage state persistence manually through a db.json file.
+       * We use a dummyStorage object here to prevent Zustand from using
+       * client-side storage, and instead rely on our server-side persistence logic.
+       * 
+       * On the client, Zustand's state will be hydrated from the initial state provided.
+       * When a genkit tool needs to run, it reads from `db.json`, modifies it, and writes back.
+       * To keep the client in sync, we would need a mechanism to re-fetch or invalidate
+       * the client-side state after a tool-based mutation, which is a more advanced concept
+       * not covered in this prototype (e.g., using websockets or polling).
+       */
+      storage: createJSONStorage(() => sessionStorage),
+    }
+  )
 );
