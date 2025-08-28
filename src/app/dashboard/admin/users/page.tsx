@@ -364,6 +364,7 @@ export default function AdminUsersPage() {
                           aria-haspopup="true"
                           size="icon"
                           variant="ghost"
+                          disabled={user.role === 'Super Admin'}
                         >
                           <MoreHorizontal className="h-4 w-4" />
                           <span className="sr-only">Toggle menu</span>
@@ -384,7 +385,7 @@ export default function AdminUsersPage() {
                             <>
                                 <DropdownMenuItem 
                                     onClick={() => openUserDialog(user)}
-                                    disabled={!isSuperAdmin && (user.role === 'Admin' || user.role === 'Super Admin')}
+                                    disabled={!isSuperAdmin && user.role === 'Admin'}
                                 >
                                     Editar
                                 </DropdownMenuItem>
@@ -392,7 +393,7 @@ export default function AdminUsersPage() {
                                     <DropdownMenuItem 
                                         onClick={() => openDeleteDialog(user)} 
                                         className="text-destructive"
-                                        disabled={!isSuperAdmin && (user.role === 'Admin' || user.role === 'Super Admin')}
+                                        disabled={!isSuperAdmin && user.role === 'Admin'}
                                     >
                                     <Trash2 className="mr-2 h-4 w-4" /> Excluir
                                     </DropdownMenuItem>
