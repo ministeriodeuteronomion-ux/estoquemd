@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -12,6 +13,7 @@ import {
   ThumbsUp,
   ThumbsDown,
   Trash2,
+  AlertCircle,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -79,7 +81,6 @@ export default function AdminUsersPage() {
   const [isDeleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const { toast } = useToast();
 
-  // Mocked logged in user - in a real app, this would come from an auth context.
   const loggedInUser = useStore.getState().users.find(u => u.email === 'lucio.cardoso@deuteronomion.com');
   const isSuperAdmin = loggedInUser?.email === 'lucio.cardoso@deuteronomion.com';
 
@@ -125,7 +126,6 @@ export default function AdminUsersPage() {
   const handleDeleteUser = () => {
     if (!deletingUser || !loggedInUser) return;
 
-    // Rule: Only super admin can delete other admins
     if (deletingUser.role === 'Admin' && !isSuperAdmin) {
        toast({
         variant: 'destructive',
@@ -137,7 +137,6 @@ export default function AdminUsersPage() {
       return;
     }
     
-    // Rule: User cannot delete themselves
     if (deletingUser.id === loggedInUser.id) {
        toast({
         variant: 'destructive',
@@ -172,7 +171,7 @@ export default function AdminUsersPage() {
     rejectUser(user.id, loggedInUser);
     toast({
         title: 'Usuário Rejeitado',
-        description: `O cadastro de "${user.name}" foi rejeitado e removido.`,
+        description: `O cadastro de "${user.name}" foi rejeitado.`,
         variant: 'destructive'
     });
   }
@@ -183,6 +182,7 @@ export default function AdminUsersPage() {
         case 'Active': return 'secondary';
         case 'Blocked': return 'destructive';
         case 'Pending Approval': return 'default';
+        case 'Rejected': return 'outline';
         default: return 'outline';
     }
   }
@@ -192,6 +192,7 @@ export default function AdminUsersPage() {
         case 'Active': return 'Ativo';
         case 'Blocked': return 'Bloqueado';
         case 'Pending Approval': return 'Aguardando Aprovação';
+        case 'Rejected': return 'Rejeitado';
         default: return status;
     }
   }
@@ -201,6 +202,7 @@ export default function AdminUsersPage() {
         case 'Active': return <UserCheck className="h-3.5 w-3.5" />;
         case 'Blocked': return <UserX className="h-3.5 w-3.5" />;
         case 'Pending Approval': return <Clock className="h-3.5 w-3.5" />;
+        case 'Rejected': return <AlertCircle className="h-3.5 w-3.5" />;
         default: return null;
     }
   }
@@ -321,9 +323,11 @@ export default function AdminUsersPage() {
                           {user.name.charAt(0)}
                         </AvatarFallback>
                       </Avatar>
-                      <div className="font-medium">{user.name}</div>
-                      <div className="hidden text-sm text-muted-foreground md:inline">
-                        {user.email}
+                      <div className="grid gap-0.5">
+                        <div className="font-medium">{user.name}</div>
+                        <div className="hidden text-xs text-muted-foreground md:inline">
+                            {user.email}
+                        </div>
                       </div>
                     </div>
                   </TableCell>

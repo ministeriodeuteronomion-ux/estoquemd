@@ -1,3 +1,4 @@
+
 import { create } from 'zustand';
 import { produce } from 'immer';
 
@@ -26,12 +27,14 @@ export type Movement = {
     date: string;
 };
 
+export type UserStatus = 'Active' | 'Blocked' | 'Pending Approval' | 'Rejected';
+
 export type User = {
   id: string;
   name: string;
   email: string;
   role: 'Admin' | 'User';
-  status: 'Active' | 'Blocked' | 'Pending Approval';
+  status: UserStatus;
   avatarUrl?: string;
 };
 
@@ -44,6 +47,10 @@ export type UserActivityLog = {
   targetUserName: string;
   action: string;
   details?: string;
+  previousState?: {
+      status?: UserStatus;
+  };
+  canBeUndone?: boolean;
 };
 
 
@@ -194,11 +201,12 @@ type StoreState = {
     removeLocation: (id: string) => void;
     addUnit: (name: string) => boolean;
     removeUnit: (id: string) => void;
-    addUser: (user: Omit<User, 'id' | 'avatarUrl' | 'status' | 'role'> & {role?: 'Admin' | 'User', status?: 'Active' | 'Blocked' | 'Pending Approval'}, performingUser: User) => void;
+    addUser: (user: Omit<User, 'id' | 'avatarUrl' | 'status' | 'role'> & {role?: 'Admin' | 'User', status?: UserStatus}, performingUser: User) => void;
     updateUser: (user: User, performingUser: User) => void;
     deleteUser: (id: string, performingUser: User) => void;
     approveUser: (id: string, performingUser: User) => void;
     rejectUser: (id: string, performingUser: User) => void;
+    undoUserStatusChange: (logId: string, performingUser: User) => boolean;
 };
 
 const generateId = (prefix: string) => `${prefix}${new Date().getTime()}${Math.random()}`;
@@ -213,7 +221,6 @@ export const useStore = create<StoreState>()(
         users: initialUsers,
         userActivityLog: [],
         
-        // Internal function to log user activity
         logUserActivity: (log: Omit<UserActivityLog, 'id' | 'timestamp'>) => {
             set(produce((state: StoreState) => {
                 state.userActivityLog.unshift({
@@ -240,11 +247,9 @@ export const useStore = create<StoreState>()(
         })),
         
         addMovement: (movement) => set(produce((state: StoreState) => {
-            // Add to movements history
             const newMovement = { ...movement, id: generateId('mov'), date: new Date().toISOString() };
             state.movements.unshift(newMovement);
 
-            // Update stock quantity
             const itemIndex = state.stockItems.findIndex(item => item.id === movement.itemId);
             if (itemIndex !== -1) {
                 const item = state.stockItems[itemIndex];
@@ -302,7 +307,7 @@ export const useStore = create<StoreState>()(
             const newUser: User = { 
                 ...user, 
                 id: generateId('user'), 
-                status: user.status || 'Active',
+                status: user.status || 'Pending Approval',
                 role: user.role || 'User',
                 avatarUrl: `https://picsum.photos/seed/${Math.random()}/50/50`
             };
@@ -366,6 +371,7 @@ export const useStore = create<StoreState>()(
         approveUser: (id, performingUser) => {
             const user = get().users.find(u => u.id === id);
             if (user && user.status === 'Pending Approval') {
+                const previousStatus = user.status;
                 set(produce((state: StoreState) => {
                      const userToUpdate = state.users.find(u => u.id === id);
                      if(userToUpdate) userToUpdate.status = 'Active';
@@ -376,17 +382,23 @@ export const useStore = create<StoreState>()(
                     targetUserId: user.id,
                     targetUserName: user.name,
                     action: 'Aprovação de Usuário',
-                    details: `Status alterado de "Pending Approval" para "Active".`
+                    details: `Status alterado de "${previousStatus}" para "Active".`,
+                    previousState: { status: previousStatus },
+                    canBeUndone: true,
                 });
             }
         },
 
         rejectUser: (id, performingUser) => {
             const userToReject = get().users.find(u => u.id === id);
-            if (!userToReject) return;
+            if (!userToReject || userToReject.status !== 'Pending Approval') return;
             
+            const previousStatus = userToReject.status;
             set(produce((state: StoreState) => {
-                state.users = state.users.filter(u => u.id !== id);
+                const user = state.users.find(u => u.id === id);
+                if (user) {
+                    user.status = 'Rejected';
+                }
             }));
 
              get().logUserActivity({
@@ -395,8 +407,45 @@ export const useStore = create<StoreState>()(
                 targetUserId: userToReject.id,
                 targetUserName: userToReject.name,
                 action: 'Rejeição de Usuário',
-                details: `Usuário com status "Pending Approval" foi removido.`
+                details: `Status alterado de "${previousStatus}" para "Rejected".`,
+                previousState: { status: previousStatus },
+                canBeUndone: true,
             });
         },
+
+        undoUserStatusChange: (logId: string, performingUser: User) => {
+            const logToUndo = get().userActivityLog.find(log => log.id === logId);
+
+            if (!logToUndo || !logToUndo.canBeUndone || !logToUndo.targetUserId || !logToUndo.previousState?.status) {
+                return false;
+            }
+            
+            const targetUser = get().users.find(u => u.id === logToUndo.targetUserId);
+            if(!targetUser) return false;
+
+            const originalStatus = logToUndo.previousState.status;
+            
+            set(produce((state: StoreState) => {
+                const userToUpdate = state.users.find(u => u.id === logToUndo.targetUserId);
+                if(userToUpdate) {
+                    userToUpdate.status = originalStatus;
+                }
+                const log = state.userActivityLog.find(l => l.id === logId);
+                if(log) {
+                    log.canBeUndone = false;
+                }
+            }));
+            
+            get().logUserActivity({
+                performingUserId: performingUser.id,
+                performingUserName: performingUser.name,
+                targetUserId: targetUser.id,
+                targetUserName: targetUser.name,
+                action: 'Ação Desfeita',
+                details: `Status de ${targetUser.name} revertido para "${originalStatus}" (Ref. Log: ${logId})`,
+            });
+            return true;
+        },
+
     })
 );

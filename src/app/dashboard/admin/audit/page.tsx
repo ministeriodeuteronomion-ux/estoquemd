@@ -20,13 +20,16 @@ import {
 } from '@/components/ui/table';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
-import { User, Shield, Package, Edit, Trash2, UserPlus, UserCheck, UserX } from 'lucide-react';
+import { User, Shield, Package, Edit, Trash2, UserPlus, UserCheck, UserX, History, Undo2 } from 'lucide-react';
 import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
+import { Button } from '@/components/ui/button';
+import { useToast } from '@/hooks/use-toast';
+
 
 const actionIcons: { [key: string]: React.ReactNode } = {
   'Cadastro de Usuário': <UserPlus className="h-4 w-4" />,
@@ -34,6 +37,7 @@ const actionIcons: { [key: string]: React.ReactNode } = {
   'Exclusão de Usuário': <Trash2 className="h-4 w-4 text-destructive" />,
   'Aprovação de Usuário': <UserCheck className="h-4 w-4 text-green-500" />,
   'Rejeição de Usuário': <UserX className="h-4 w-4 text-destructive" />,
+  'Ação Desfeita': <Undo2 className="h-4 w-4 text-muted-foreground" />,
 };
 
 const getActionIcon = (action: string) => {
@@ -41,9 +45,29 @@ const getActionIcon = (action: string) => {
 }
 
 export default function AuditLogPage() {
-  const { userActivityLog, users } = useStore();
+  const { userActivityLog, users, undoUserStatusChange } = useStore();
+  const { toast } = useToast();
 
   const getUserById = (id: string) => users.find(u => u.id === id);
+  const loggedInUser = useStore.getState().users.find(u => u.email === 'lucio.cardoso@deuteronomion.com');
+
+  const handleUndo = (logId: string) => {
+    if (!loggedInUser) return;
+    const success = undoUserStatusChange(logId, loggedInUser);
+    if(success) {
+        toast({
+            title: 'Ação Desfeita',
+            description: 'O status do usuário foi revertido.',
+        });
+    } else {
+        toast({
+            variant: 'destructive',
+            title: 'Falha ao Desfazer',
+            description: 'Não foi possível reverter esta ação. O estado do usuário pode ter sido alterado novamente.',
+        });
+    }
+  }
+
 
   return (
     <Card>
@@ -61,13 +85,14 @@ export default function AuditLogPage() {
               <TableHead>Administrador</TableHead>
               <TableHead>Usuário Alvo</TableHead>
               <TableHead>Detalhes</TableHead>
+              <TableHead className="text-center">Desfazer</TableHead>
               <TableHead className="text-right">Data</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {userActivityLog.length === 0 && (
               <TableRow>
-                <TableCell colSpan={5} className="h-24 text-center">
+                <TableCell colSpan={6} className="h-24 text-center">
                   Nenhuma atividade registrada ainda.
                 </TableCell>
               </TableRow>
@@ -75,6 +100,8 @@ export default function AuditLogPage() {
             {userActivityLog.map((log) => {
               const performingUser = getUserById(log.performingUserId);
               const targetUser = log.targetUserId ? getUserById(log.targetUserId) : null;
+              const canUndo = (log.action === 'Aprovação de Usuário' || log.action === 'Rejeição de Usuário') && log.canBeUndone;
+
               return (
                 <TableRow key={log.id}>
                   <TableCell>
@@ -122,6 +149,24 @@ export default function AuditLogPage() {
                   </TableCell>
                   <TableCell>
                     <span className="text-sm text-muted-foreground">{log.details}</span>
+                  </TableCell>
+                  <TableCell className="text-center">
+                    {canUndo ? (
+                         <TooltipProvider>
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleUndo(log.id)}>
+                                        <Undo2 className="h-4 w-4"/>
+                                    </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                    <p>Desfazer ação</p>
+                                </TooltipContent>
+                            </Tooltip>
+                        </TooltipProvider>
+                    ) : (
+                       <span className="text-muted-foreground">-</span>
+                    )}
                   </TableCell>
                   <TableCell className="text-right">
                     <TooltipProvider>
