@@ -8,7 +8,7 @@ import { Input } from '../ui/input';
 import { Button } from '../ui/button';
 import { ScrollArea } from '../ui/scroll-area';
 import { stockAgentFlow } from '@/ai/flows/stock-agent-flow';
-import { Avatar, AvatarFallback } from '../ui/avatar';
+import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { cn } from '@/lib/utils';
 import Markdown from 'react-markdown';
 import { useStore } from '@/lib/store';
@@ -64,15 +64,22 @@ export default function AiChat() {
   };
 
   return (
-    <Card className="flex h-[32rem] flex-col border-0 shadow-none bg-background">
-      <CardHeader className="text-center">
-        <CardTitle className="font-heading flex items-center justify-center gap-2">
+    <Card className="relative flex h-[32rem] flex-col overflow-visible border-0 shadow-none bg-background">
+       <div className="absolute -top-5 -left-5">
+         <Avatar className="h-14 w-14 border-4 border-background">
             {systemSettings.logoUrl ? (
-                <Image src={systemSettings.logoUrl} alt="Logo" width={24} height={24} className="h-6 w-6" />
+                <AvatarImage src={systemSettings.logoUrl} alt="Logo" />
             ) : (
-                <Logo className="h-6 w-6 text-primary" />
+                <AvatarFallback className="bg-primary p-2 text-primary-foreground">
+                    <Logo className="h-full w-full" />
+                </AvatarFallback>
             )}
-          Agente de Estoque -MD-
+         </Avatar>
+       </div>
+      <CardHeader className="text-center pt-8">
+        <CardTitle className="font-heading flex items-center justify-center gap-2">
+            <Bot className="h-6 w-6 text-primary" />
+            Agente de Estoque -MD-
         </CardTitle>
         <CardDescription>
           Faça perguntas ou dê comandos sobre o estoque.
