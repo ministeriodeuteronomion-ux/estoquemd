@@ -22,6 +22,53 @@ type Message = {
   text: string;
 };
 
+const ItemCard = ({ text }: { text: string }) => {
+    const parts = text.split('|||');
+    if (parts.length !== 2) {
+        return <Markdown>{text}</Markdown>;
+    }
+
+    const description = parts[0];
+    const imageUrl = parts[1];
+    const itemName = description.split('.')[0] || "Imagem do Item";
+
+
+    return (
+         <Card className="flex items-start gap-3 p-3 bg-transparent border-0 shadow-none">
+            <Dialog>
+                <DialogTrigger asChild>
+                    <button className="relative flex-shrink-0 w-20 h-20 rounded-md overflow-hidden focus:outline-none group">
+                        <Image
+                            alt={itemName}
+                            className="aspect-square object-cover cursor-pointer group-hover:opacity-80 transition-opacity"
+                            layout="fill"
+                            src={imageUrl}
+                        />
+                    </button>
+                </DialogTrigger>
+                <DialogContent className="sm:max-w-md">
+                    <DialogHeader>
+                    <DialogTitle>{itemName}</DialogTitle>
+                    </DialogHeader>
+                    <div className="mt-4">
+                    <Image
+                        alt={itemName}
+                        className="aspect-video rounded-md object-contain w-full"
+                        height={400}
+                        src={imageUrl}
+                        width={400}
+                    />
+                    </div>
+                </DialogContent>
+            </Dialog>
+            <div className="flex-grow">
+                 <Markdown className="text-sm">{description}</Markdown>
+            </div>
+        </Card>
+    );
+};
+
+
 export default function AiChat() {
   const { systemSettings, users } = useStore();
   const currentUser = users.find(u => u.email === 'lucio.cardoso@deuteronomion.com');
@@ -126,42 +173,15 @@ export default function AiChat() {
                     'max-w-xs rounded-lg px-3 py-2 text-sm',
                     msg.role === 'user'
                       ? 'rounded-br-none bg-primary text-primary-foreground'
-                      : 'rounded-bl-none bg-muted'
+                      : 'rounded-bl-none bg-muted',
+                     msg.text.includes('|||') && 'p-0'
                   )}
                 >
-                  <Markdown
-                    components={{
-                      img: ({node, ...props}) => (
-                        <Dialog>
-                          <DialogTrigger asChild>
-                            <button className="mt-2 focus:outline-none">
-                              <Image
-                                alt={props.alt || 'Imagem do item'}
-                                className="aspect-square w-20 h-20 rounded-md object-cover cursor-pointer hover:opacity-80 transition-opacity"
-                                height="80"
-                                src={props.src || ''}
-                                width="80"
-                              />
-                            </button>
-                          </DialogTrigger>
-                          <DialogContent className="sm:max-w-md">
-                            <DialogHeader>
-                              <DialogTitle>{props.alt}</DialogTitle>
-                            </DialogHeader>
-                            <div className="mt-4">
-                              <Image
-                                alt={props.alt || 'Imagem do item'}
-                                className="aspect-video rounded-md object-contain w-full"
-                                height={400}
-                                src={props.src || ''}
-                                width={400}
-                              />
-                            </div>
-                          </DialogContent>
-                        </Dialog>
-                      ),
-                    }}
-                  >{msg.text}</Markdown>
+                  {msg.text.includes('|||') ? (
+                    <ItemCard text={msg.text} />
+                   ) : (
+                    <Markdown>{msg.text}</Markdown>
+                   )}
                 </div>
                  {msg.role === 'user' && (
                   <Avatar className="h-8 w-8">
