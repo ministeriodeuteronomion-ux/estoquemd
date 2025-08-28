@@ -233,6 +233,47 @@ export default function DashboardPage() {
     );
   });
 
+  const handleExport = () => {
+    if (filteredStockItems.length === 0) {
+      toast({
+        variant: 'destructive',
+        title: 'Nenhum item para exportar',
+        description: 'A tabela está vazia ou os filtros não retornaram resultados.',
+      });
+      return;
+    }
+
+    const headers = ['Nome', 'Categoria', 'Quantidade', 'Unidade', 'Local'];
+    const csvRows = [
+      headers.join(','), 
+      ...filteredStockItems.map(item => 
+        [
+          `"${item.name.replace(/"/g, '""')}"`,
+          `"${item.category.replace(/"/g, '""')}"`,
+          item.quantity,
+          `"${item.unit.replace(/"/g, '""')}"`,
+          `"${item.location.replace(/"/g, '""')}"`
+        ].join(',')
+      )
+    ];
+    
+    const csvString = csvRows.join('\n');
+    const blob = new Blob([csvString], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.setAttribute('href', url);
+    link.setAttribute('download', 'estoque.csv');
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+
+    toast({
+        title: 'Exportação Concluída',
+        description: 'O arquivo CSV com os itens do estoque foi baixado.',
+    });
+  };
+
   return (
     <>
       <div className="flex items-center">
@@ -240,7 +281,7 @@ export default function DashboardPage() {
           Painel de Estoque
         </h1>
         <div className="ml-auto flex items-center gap-2">
-          <Button size="sm" variant="outline" className="h-8 gap-1">
+          <Button size="sm" variant="outline" className="h-8 gap-1" onClick={handleExport}>
             <File className="h-3.5 w-3.5" />
             <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">
               Exportar
@@ -397,7 +438,7 @@ export default function DashboardPage() {
               value={nameFilter}
               onChange={(e) => setNameFilter(e.target.value)}
             />
-            <Select onValueChange={(value) => setCategoryFilter(value === 'all' ? '' : value)} value={categoryFilter || 'all'}>
+            <Select onValueChange={(value) => setCategoryFilter(value === 'all' ? '' : value)} defaultValue="all">
               <SelectTrigger className="max-w-[180px]">
                 <SelectValue placeholder="Filtrar por categoria" />
               </SelectTrigger>
@@ -410,7 +451,7 @@ export default function DashboardPage() {
                 ))}
               </SelectContent>
             </Select>
-            <Select onValueChange={(value) => setLocationFilter(value === 'all' ? '' : value)} value={locationFilter || 'all'}>
+            <Select onValueChange={(value) => setLocationFilter(value === 'all' ? '' : value)} defaultValue="all">
               <SelectTrigger className="max-w-[180px]">
                 <SelectValue placeholder="Filtrar por local" />
               </SelectTrigger>
