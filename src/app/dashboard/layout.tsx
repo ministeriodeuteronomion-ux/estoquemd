@@ -5,6 +5,7 @@ import Link from 'next/link';
 import {
   ArrowRightLeft,
   Bell,
+  ChevronDown,
   FileText,
   LayoutGrid,
   Package2,
@@ -130,7 +131,7 @@ export default function DashboardLayout({
         </div>
       </div>
       <div className="flex flex-col">
-        <header className="flex h-14 items-center gap-4 border-b px-4 lg:h-[60px] lg:px-6">
+        <header className="flex h-14 items-center gap-4 border-b bg-muted/40 px-4 lg:h-[60px] lg:px-6">
           <Sheet>
             <SheetTrigger asChild>
               <Button
@@ -222,15 +223,19 @@ export default function DashboardLayout({
           <div className="w-full flex-1">
             {/* Can add a global search here if needed */}
           </div>
-          <DropdownMenu>
+           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="secondary" size="icon" className="rounded-full">
-                <Avatar>
-                  <AvatarImage src={currentUser?.avatarUrl} alt={currentUser?.name} />
-                  <AvatarFallback>{currentUser?.name.charAt(0)}</AvatarFallback>
-                </Avatar>
-                <span className="sr-only">Toggle user menu</span>
-              </Button>
+                <Button variant="ghost" className="flex items-center gap-3 focus-visible:ring-0">
+                    <Avatar className="h-9 w-9">
+                        <AvatarImage src={currentUser?.avatarUrl} alt={currentUser?.name} />
+                        <AvatarFallback>{currentUser?.name.charAt(0)}</AvatarFallback>
+                    </Avatar>
+                    <div className="hidden text-left md:grid gap-0.5">
+                        <span className="font-medium text-sm">{currentUser?.name}</span>
+                        <span className="text-xs text-muted-foreground">{currentUser?.role}</span>
+                    </div>
+                    <ChevronDown className="hidden h-4 w-4 text-muted-foreground md:block" />
+                </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuLabel>Minha Conta</DropdownMenuLabel>
