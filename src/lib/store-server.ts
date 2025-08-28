@@ -11,7 +11,7 @@ import path from 'node:path';
 import type { StoreState, StockItem } from './store';
 
 // Path to the JSON file that acts as our database.
-const DB_PATH = path.join(process.cwd(), 'db.json');
+const DB_PATH = path.join(process.cwd(), '.firebase', 'hosting', 'db.json');
 
 // Represents the structure of our JSON database file.
 type DbState = Omit<StoreState, keyof StoreActions>;
@@ -44,29 +44,39 @@ type StoreActions = {
  */
 async function readState(): Promise<DbState | undefined> {
   try {
-    const data = await fs.readFile(DB_PATH, 'utf-8');
-    return JSON.parse(data) as DbState;
+    const fileContent = await fs.readFile(DB_PATH, 'utf-8');
+    const fullJson = JSON.parse(fileContent);
+    // The state is nested under a `state` property by the persist middleware
+    return fullJson.state as DbState;
   } catch (error: any) {
     if (error.code === 'ENOENT') {
-      // File doesn't exist, which is fine on the first run.
+      console.warn(`[store-server] db.json not found at ${DB_PATH}. AI tools will not have data.`);
       return undefined;
     }
-    console.error('Failed to read from db.json:', error);
+    console.error('[store-server] Failed to read or parse db.json:', error);
     throw error;
   }
 }
 
 /**
- * Writes the given state to the JSON database file.
+ * Writes the given state to the JSON database file, wrapping it in the expected structure.
  */
 async function writeState(state: DbState): Promise<void> {
   try {
-    await fs.writeFile(DB_PATH, JSON.stringify(state, null, 2), 'utf-8');
+    // Wrap the state in the {state: ..., version: ...} structure
+    const dataToWrite = {
+        state: state,
+        version: 0 // Version is not used in this prototype, but good to have
+    };
+    // Create directory if it doesn't exist
+    await fs.mkdir(path.dirname(DB_PATH), { recursive: true });
+    await fs.writeFile(DB_PATH, JSON.stringify(dataToWrite, null, 2), 'utf-8');
   } catch (error) {
-    console.error('Failed to write to db.json:', error);
+    console.error('[store-server] Failed to write to db.json:', error);
     throw error;
   }
 }
+
 
 // A simple in-memory cache to avoid reading the file on every function call within a single request.
 let memoryState: DbState | null = null;
@@ -77,16 +87,7 @@ let memoryState: DbState | null = null;
  */
 async function ensureStateLoaded() {
   // Always re-read from the file to get the latest state.
-  const fileState = await readState();
-  if (fileState) {
-    memoryState = fileState;
-  } else {
-    // If no db.json, we can't operate. In a real app, you might initialize a default state.
-    // For this prototype, we'll rely on the client to create the first state.
-    // This part of the code will likely not be hit if the app is run from the client first.
-    console.warn("db.json not found. Server-side store operations will fail until the client initializes the store.");
-    memoryState = null; // Explicitly set to null if no file found
-  }
+  memoryState = await readState() ?? null;
 }
 
 // --- Tool-specific Functions ---
@@ -167,3 +168,5 @@ export async function addStockMovement(
         return { success: false, message: 'Ocorreu um erro ao salvar a movimentação no banco de dados.' };
     }
 }
+
+    
