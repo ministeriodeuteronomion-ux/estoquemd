@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { useStore } from '@/lib/store';
-import { PlusCircle, MoreHorizontal, ArrowUpCircle, ArrowDownCircle, Check, ChevronsUpDown } from 'lucide-react';
+import { PlusCircle, MoreHorizontal, ArrowUpCircle, ArrowDownCircle, Check, ChevronsUpDown, Share2, FileDown, FileText, Mail, MessageSquare } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -19,6 +19,8 @@ import {
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuTrigger,
+  DropdownMenuGroup,
+  DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
 import {
   Table,
@@ -39,14 +41,22 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, Command
 import { cn } from '@/lib/utils';
 
 
-function SearchableItemSelect({ items, onSelect }: { items: StockItem[], onSelect: (value: string) => void }) {
+function SearchableItemSelect({
+    items,
+    onSelect,
+    selectedValue,
+    placeholder = "Selecione um item..."
+}: {
+    items: StockItem[],
+    onSelect: (value: string) => void,
+    selectedValue: string,
+    placeholder?: string
+}) {
     const [open, setOpen] = React.useState(false);
-    const [value, setValue] = React.useState('');
 
     const handleSelect = (currentValue: string) => {
-        const selectedValue = currentValue === value ? '' : currentValue;
-        setValue(selectedValue);
-        onSelect(selectedValue);
+        const valueToSet = currentValue === selectedValue ? '' : currentValue;
+        onSelect(valueToSet);
         setOpen(false);
     }
     
@@ -59,9 +69,9 @@ function SearchableItemSelect({ items, onSelect }: { items: StockItem[], onSelec
                     aria-expanded={open}
                     className="w-full justify-between"
                 >
-                    {value
-                        ? items.find((item) => item.id === value)?.name
-                        : "Selecione um item..."}
+                    {selectedValue
+                        ? items.find((item) => item.id === selectedValue)?.name
+                        : placeholder}
                     <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                 </Button>
             </PopoverTrigger>
@@ -80,7 +90,7 @@ function SearchableItemSelect({ items, onSelect }: { items: StockItem[], onSelec
                                     <Check
                                         className={cn(
                                             "mr-2 h-4 w-4",
-                                            value === item.id ? "opacity-100" : "opacity-0"
+                                            selectedValue === item.id ? "opacity-100" : "opacity-0"
                                         )}
                                     />
                                     {item.name}
@@ -98,6 +108,7 @@ export default function MovementsPage() {
   const { movements, stockItems, addMovement } = useStore();
   const { toast } = useToast();
   const [selectedItemId, setSelectedItemId] = React.useState('');
+  const [filterItemId, setFilterItemId] = React.useState('');
   const formRef = React.useRef<HTMLFormElement>(null);
 
 
@@ -156,6 +167,57 @@ export default function MovementsPage() {
   
   const sortedMovements = [...movements].sort((a,b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 
+  const filteredMovements = sortedMovements.filter(movement => 
+    filterItemId === '' || movement.itemId === filterItemId
+  );
+
+  const handleExportCsv = () => {
+    if (filteredMovements.length === 0) {
+      toast({
+        variant: 'destructive',
+        title: 'Nenhuma movimentação para exportar',
+        description: 'A tabela está vazia ou o filtro não retornou resultados.',
+      });
+      return;
+    }
+
+    const headers = ['Item', 'Tipo', 'Quantidade', 'Data'];
+    const csvRows = [
+      headers.join(','), 
+      ...filteredMovements.map(m => 
+        [
+          `"${m.itemName.replace(/"/g, '""')}"`,
+          `"${m.type === 'entry' ? 'Entrada' : 'Saída'}"`,
+          m.quantity,
+          `"${new Date(m.date).toLocaleString()}"`
+        ].join(',')
+      )
+    ];
+    
+    const csvString = csvRows.join('\n');
+    const blob = new Blob([csvString], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.setAttribute('href', url);
+    link.setAttribute('download', 'movimentacoes.csv');
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+
+    toast({
+        title: 'Exportação Concluída',
+        description: 'O arquivo CSV com as movimentações foi baixado.',
+    });
+  };
+
+  const handleExportPdf = () => {
+    toast({
+        title: 'Em breve!',
+        description: 'A exportação para PDF estará disponível em futuras atualizações.',
+    });
+  };
+
 
   return (
     <div className="grid flex-1 items-start gap-4 md:gap-8">
@@ -169,7 +231,7 @@ export default function MovementsPage() {
             <div className="grid md:grid-cols-3 gap-4">
                 <div className="grid gap-2">
                     <Label htmlFor="item">Item de Estoque</Label>
-                    <SearchableItemSelect items={stockItems} onSelect={setSelectedItemId}/>
+                    <SearchableItemSelect items={stockItems} onSelect={setSelectedItemId} selectedValue={selectedItemId} />
                 </div>
                 <div className="grid gap-2">
                     <Label htmlFor="quantity">Quantidade</Label>
@@ -200,11 +262,58 @@ export default function MovementsPage() {
       <Separator/>
 
       <Card>
-        <CardHeader>
-          <CardTitle className="font-heading">Movimentações Recentes</CardTitle>
-          <CardDescription>
-            Visualize as últimas movimentações de estoque.
-          </CardDescription>
+        <CardHeader className="flex flex-col gap-4">
+            <div className="flex items-center justify-between">
+                <div>
+                    <CardTitle className="font-heading">Movimentações Recentes</CardTitle>
+                    <CardDescription>
+                        Visualize as últimas movimentações de estoque.
+                    </CardDescription>
+                </div>
+                <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                    <Button size="sm" variant="outline" className="h-8 gap-1">
+                        <Share2 className="h-3.5 w-3.5" />
+                        <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">
+                        Exportar
+                        </span>
+                    </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                    <DropdownMenuLabel>Opções de Exportação</DropdownMenuLabel>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuGroup>
+                        <DropdownMenuItem onClick={handleExportCsv}>
+                        <FileDown className="mr-2" />
+                        Exportar para CSV
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={handleExportPdf}>
+                        <FileText className="mr-2" />
+                        Exportar para PDF
+                        </DropdownMenuItem>
+                    </DropdownMenuGroup>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuGroup>
+                        <DropdownMenuItem disabled>
+                        <Mail className="mr-2" />
+                        Enviar PDF por Email
+                        </DropdownMenuItem>
+                        <DropdownMenuItem disabled>
+                        <MessageSquare className="mr-2" />
+                        Enviar por WhatsApp
+                        </DropdownMenuItem>
+                    </DropdownMenuGroup>
+                    </DropdownMenuContent>
+                </DropdownMenu>
+            </div>
+             <div className="max-w-sm">
+                <SearchableItemSelect
+                    items={stockItems}
+                    onSelect={setFilterItemId}
+                    selectedValue={filterItemId}
+                    placeholder="Filtrar por item..."
+                />
+            </div>
         </CardHeader>
         <CardContent>
           <Table>
@@ -220,7 +329,7 @@ export default function MovementsPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {sortedMovements.map((movement) => (
+              {filteredMovements.map((movement) => (
                 <TableRow key={movement.id}>
                   <TableCell className="font-medium">
                     {movement.itemName}
@@ -236,7 +345,7 @@ export default function MovementsPage() {
                     </Badge>
                   </TableCell>
                   <TableCell className="text-right">{movement.quantity}</TableCell>
-                   <TableCell className="text-right">{new Date(movement.date).toLocaleDateString()}</TableCell>
+                   <TableCell className="text-right">{new Date(movement.date).toLocaleString()}</TableCell>
                   <TableCell>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
@@ -258,7 +367,7 @@ export default function MovementsPage() {
                   </TableCell>
                 </TableRow>
               ))}
-                {sortedMovements.length === 0 && (
+                {filteredMovements.length === 0 && (
                     <TableRow>
                         <TableCell colSpan={5} className="h-24 text-center">
                             Nenhuma movimentação registrada.
@@ -270,7 +379,7 @@ export default function MovementsPage() {
         </CardContent>
          <CardFooter>
               <div className="text-xs text-muted-foreground">
-                Mostrando <strong>1-{sortedMovements.length}</strong> de <strong>{sortedMovements.length}</strong>{' '}
+                Mostrando <strong>1-{filteredMovements.length}</strong> de <strong>{movements.length}</strong>{' '}
                 movimentações
               </div>
             </CardFooter>
