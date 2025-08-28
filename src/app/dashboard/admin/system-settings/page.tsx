@@ -72,6 +72,7 @@ export default function SystemSettingsPage() {
       title: 'Configurações Salvas',
       description: 'As configurações do sistema foram atualizadas com sucesso.',
     });
+    router.push('/dashboard');
   };
 
   if (!isSuperAdmin) {

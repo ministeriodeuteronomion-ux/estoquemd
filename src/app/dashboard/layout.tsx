@@ -17,6 +17,7 @@ import {
   LogOut,
   PanelLeft,
   Cog,
+  Bot,
 } from 'lucide-react';
 import {
   SidebarProvider,
@@ -56,6 +57,8 @@ import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { Logo } from '@/components/app/logo';
 import { useStore } from '@/lib/store';
 import Image from 'next/image';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import AiChat from '@/components/app/ai-chat';
 
 function NavMenu({ inSheet = false }: { inSheet?: boolean }) {
   const currentUser = useStore(state => state.users.find(u => u.email === 'lucio.cardoso@deuteronomion.com'));
@@ -293,6 +296,17 @@ export default function DashboardLayout({
         <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">
           {children}
         </main>
+         <Popover>
+            <PopoverTrigger asChild>
+                <Button className="fixed bottom-4 right-4 h-14 w-14 rounded-full shadow-lg" size="icon">
+                    <Bot className="h-7 w-7" />
+                    <span className="sr-only">Abrir Chat IA</span>
+                </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-96 mr-4" align="end">
+                <AiChat />
+            </PopoverContent>
+        </Popover>
       </SidebarInset>
     </SidebarProvider>
   );

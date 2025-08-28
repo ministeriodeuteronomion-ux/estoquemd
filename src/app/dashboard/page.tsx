@@ -1,7 +1,8 @@
+
 'use client';
 
 import Image from 'next/image';
-import { PlusCircle, MoreHorizontal, File, Upload, Camera, X, Share2, FileText, FileDown, Mail, MessageSquare, ArrowUpCircle, ArrowDownCircle, Bot } from 'lucide-react';
+import { PlusCircle, MoreHorizontal, File, Upload, Camera, X, Share2, FileText, FileDown, Mail, MessageSquare, ArrowUpCircle, ArrowDownCircle } from 'lucide-react';
 import { useState, useRef, useEffect } from 'react';
 import { useStore } from '@/lib/store';
 import type { StockItem, ManagementItem } from '@/lib/store';
@@ -64,8 +65,6 @@ import {
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import AiChat from '@/components/app/ai-chat';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 
 
 export default function DashboardPage() {
@@ -481,7 +480,7 @@ export default function DashboardPage() {
                    <Select name="unit" required defaultValue={editingItem?.unit}>
                     <SelectTrigger className="col-span-3">
                       <SelectValue placeholder="Selecione uma unidade" />
-                    </SelectTrigger>
+                    </Trigger>
                     <SelectContent>
                       {units.map((unit) => (
                         <SelectItem key={unit.id} value={unit.name}>
@@ -732,18 +731,6 @@ export default function DashboardPage() {
           </div>
         </CardFooter>
       </Card>
-
-      <Popover>
-          <PopoverTrigger asChild>
-              <Button className="fixed bottom-4 right-4 h-14 w-14 rounded-full shadow-lg" size="icon">
-                  <Bot className="h-7 w-7" />
-                  <span className="sr-only">Abrir Chat IA</span>
-              </Button>
-          </PopoverTrigger>
-          <PopoverContent className="w-96 mr-4" align="end">
-              <AiChat />
-          </PopoverContent>
-      </Popover>
     </>
   );
 }
