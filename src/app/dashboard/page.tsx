@@ -1,5 +1,8 @@
+'use client';
+
 import Image from 'next/image';
 import { PlusCircle, MoreHorizontal, File } from 'lucide-react';
+import { useState } from 'react';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -42,7 +45,7 @@ import {
 } from "@/components/ui/select";
 
 
-const stockItems = [
+const initialStockItems = [
   {
     id: '1',
     imageUrl: 'https://picsum.photos/id/10/40/40',
@@ -97,6 +100,8 @@ const stockItems = [
 
 
 export default function DashboardPage() {
+  const [stockItems, setStockItems] = useState(initialStockItems);
+  
   return (
     <>
       <div className="flex items-center">
@@ -135,7 +140,7 @@ export default function DashboardPage() {
             <CardHeader>
               <CardTitle className="font-heading">Itens de Estoque</CardTitle>
               <CardDescription>
-                Gerencie os itens do seu estoque.
+                Gerencie os itens do seu almoxarifado.
               </CardDescription>
               <div className="flex items-center gap-4 pt-4">
                   <Input placeholder="Filtrar por nome..." className="max-w-sm"/>
@@ -240,7 +245,7 @@ export default function DashboardPage() {
             </CardContent>
             <CardFooter>
               <div className="text-xs text-muted-foreground">
-                Mostrando <strong>1-5</strong> de <strong>{stockItems.length}</strong>{' '}
+                Mostrando <strong>1-{stockItems.length}</strong> de <strong>{stockItems.length}</strong>{' '}
                 itens
               </div>
             </CardFooter>
