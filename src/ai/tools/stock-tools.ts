@@ -1,19 +1,19 @@
+
 'use server';
 
 /**
  * @fileOverview This file defines Genkit tools for interacting with the stock management store.
  * These tools allow the AI agent to perform CRUD operations on stock items and movements.
+ * IMPORTANT: This file runs on the server and interacts with the Zustand store state.
+ * In a real-world scenario with a proper database, this would be an API or database client.
  */
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
-import {
-  getStockItems,
-  findStockItems,
-  addStockMovement,
-  StockItem,
-} from '@/lib/store-server';
+import { useStore, StockItem, Movement } from '@/lib/store';
 
-// Note: We use store-server functions because tools run server-side.
+// Initialize the store to get the latest state. This is a workaround for using
+// Zustand on the server-side within Genkit tools for this prototype.
+const state = useStore.getState();
 
 export const getStockSummary = ai.defineTool(
   {
@@ -31,7 +31,7 @@ export const getStockSummary = ai.defineTool(
   },
   async () => {
     console.log('[Tool Call]: getStockSummary');
-    const items = await getStockItems();
+    const items = state.stockItems;
     return items.map((item: StockItem) => ({
       name: item.name,
       quantity: item.quantity,
@@ -63,7 +63,12 @@ export const findItems = ai.defineTool(
   },
   async ({ query }) => {
     console.log(`[Tool Call]: findItems with query: ${query}`);
-    return await findStockItems(query);
+    const lowerCaseQuery = query.toLowerCase();
+    
+    return state.stockItems.filter(item => 
+        item.name.toLowerCase().includes(lowerCaseQuery) ||
+        item.category.toLowerCase().includes(lowerCaseQuery)
+    );
   }
 );
 
@@ -90,7 +95,38 @@ export const registerMovement = ai.defineTool(
     console.log(
       `[Tool Call]: registerMovement for ${itemName}, type: ${type}, quantity: ${quantity}`
     );
-    const result = await addStockMovement(itemName, type, quantity);
-    return result;
+     const item = state.stockItems.find(
+        (i: StockItem) => i.name.toLowerCase() === itemName.toLowerCase()
+    );
+
+    if (!item) {
+        return { success: false, message: `Item "${itemName}" não encontrado.` };
+    }
+    
+    if (type === 'exit' && item.quantity < quantity) {
+        return {
+            success: false,
+            message: `Estoque insuficiente para "${itemName}". Quantidade atual: ${item.quantity}.`,
+        };
+    }
+    
+    const newMovement: Omit<Movement, 'id' | 'date'> = {
+        itemId: item.id,
+        itemName: item.name,
+        type,
+        quantity,
+    };
+    
+    // This action will update the store state for the next tool call in the same session.
+    state.addMovement(newMovement);
+    
+    const updatedItem = state.stockItems.find(i => i.id === item.id);
+
+
+    return {
+        success: true,
+        message: `Movimentação de ${type === 'entry' ? 'entrada' : 'saída'} para "${itemName}" registrada com sucesso.`,
+        updatedQuantity: updatedItem?.quantity,
+    };
   }
 );
