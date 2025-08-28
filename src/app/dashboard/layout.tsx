@@ -70,7 +70,7 @@ function NavMenu({ inSheet = false }: { inSheet?: boolean }) {
           <SidebarMenuButton asChild className={menuItemClass} tooltip="Painel de Estoque">
             <Link href="/dashboard">
               <LayoutGrid className={iconClass} />
-              <span className="sr-only group-data-[collapsible=icon]:not:sr-only md:group-data-[collapsible=icon]:sr-only">Painel de Estoque</span>
+              <span className="group-data-[collapsible=icon]:hidden">Painel de Estoque</span>
             </Link>
           </SidebarMenuButton>
         </SidebarMenuItem>
@@ -78,7 +78,7 @@ function NavMenu({ inSheet = false }: { inSheet?: boolean }) {
           <SidebarMenuButton asChild className={menuItemClass} tooltip="Movimentações">
             <Link href="/dashboard/movements">
               <ArrowRightLeft className={iconClass} />
-              <span className="sr-only group-data-[collapsible=icon]:not:sr-only md:group-data-[collapsible=icon]:sr-only">Movimentações</span>
+              <span className="group-data-[collapsible=icon]:hidden">Movimentações</span>
             </Link>
           </SidebarMenuButton>
         </SidebarMenuItem>
@@ -86,7 +86,7 @@ function NavMenu({ inSheet = false }: { inSheet?: boolean }) {
           <SidebarMenuButton asChild className={menuItemClass} tooltip="Relatórios">
             <Link href="/dashboard/reports">
               <FileText className={iconClass} />
-              <span className="sr-only group-data-[collapsible=icon]:not:sr-only md:group-data-[collapsible=icon]:sr-only">Relatórios</span>
+              <span className="group-data-[collapsible=icon]:hidden">Relatórios</span>
             </Link>
           </SidebarMenuButton>
         </SidebarMenuItem>
@@ -94,7 +94,7 @@ function NavMenu({ inSheet = false }: { inSheet?: boolean }) {
           <SidebarMenuButton asChild className={menuItemClass} tooltip="Gerenciamento">
             <Link href="/dashboard/management">
               <Archive className={iconClass} />
-              <span className="sr-only group-data-[collapsible=icon]:not:sr-only md:group-data-[collapsible=icon]:sr-only">Gerenciamento</span>
+              <span className="group-data-[collapsible=icon]:hidden">Gerenciamento</span>
             </Link>
           </SidebarMenuButton>
         </SidebarMenuItem>
@@ -111,7 +111,7 @@ function NavMenu({ inSheet = false }: { inSheet?: boolean }) {
                <SidebarMenuButton asChild className={menuItemClass} tooltip="Usuários">
                  <Link href="/dashboard/admin/users">
                   <Users className={iconClass} />
-                   <span className="sr-only group-data-[collapsible=icon]:not:sr-only md:group-data-[collapsible=icon]:sr-only">Usuários</span>
+                   <span className="group-data-[collapsible=icon]:hidden">Usuários</span>
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
@@ -119,7 +119,7 @@ function NavMenu({ inSheet = false }: { inSheet?: boolean }) {
                <SidebarMenuButton asChild className={menuItemClass} tooltip="Trilha de Auditoria">
                  <Link href="/dashboard/admin/audit">
                   <History className={iconClass} />
-                   <span className="sr-only group-data-[collapsible=icon]:not:sr-only md:group-data-[collapsible=icon]:sr-only">Trilha de Auditoria</span>
+                   <span className="group-data-[collapsible=icon]:hidden">Trilha de Auditoria</span>
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
