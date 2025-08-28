@@ -17,7 +17,7 @@ export const stockAgentFlow = ai.defineFlow(
   async (query) => {
 
     const llmResponse = await ai.generate({
-      prompt: `Você é um assistente de gerenciamento de estoque. Sua tarefa é ajudar o usuário a consultar e manipular o estoque usando as ferramentas disponíveis. Seja conciso e direto em suas respostas. Após usar uma ferramenta, resuma o resultado para o usuário em uma linguagem clara.
+      prompt: `Você é um assistente de gerenciamento de estoque. Sua tarefa é ajudar o usuário a consultar e manipular o estoque usando as ferramentas disponíveis. Seja conciso e direto em suas respostas. Após usar uma ferramenta, analise o resultado e resuma-o para o usuário em uma linguagem clara e em português. Informe sobre o sucesso ou falha da operação e os dados relevantes.
 
       Histórico da Conversa:
       Usuário: ${query}
@@ -26,16 +26,6 @@ export const stockAgentFlow = ai.defineFlow(
       model: 'googleai/gemini-1.5-pro',
     });
 
-    const choice = llmResponse.choices[0];
-
-    // If the model calls a tool
-    if (choice.toolRequest) {
-        const toolResponse = await choice.toolRequest.run();
-        // Here you could add more logic based on the toolResponse if needed
-        return toolResponse.content;
-    }
-
-    // If the model generates a direct text response
-    return choice.text;
+    return llmResponse.text;
   }
 );
