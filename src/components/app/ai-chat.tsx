@@ -36,6 +36,8 @@ export default function AiChat() {
   const [messages, setMessages] = useState<Message[]>([getInitialMessage()]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [history, setHistory] = useState<ConversationHistory>([]);
+
 
   useEffect(() => {
     if (scrollAreaRef.current) {
@@ -59,14 +61,10 @@ export default function AiChat() {
     setIsLoading(true);
 
     try {
-        const history: ConversationHistory = messages.map(m => ({
-            role: m.role,
-            parts: [{ text: m.text }],
-        }));
-        
       const result = await runStockAgentFlow(currentInput, history);
       const aiMessage: Message = { role: 'model', text: result.response };
-
+      
+      setHistory(result.history);
       setMessages(prev => [...prev, aiMessage]);
 
     } catch (error: any) {

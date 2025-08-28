@@ -40,6 +40,8 @@ const stockAgentFlow = ai.defineFlow(
 
       A data e hora atuais são: ${new Date().toLocaleString('pt-BR')}.
 
+      Lembre-se de usar o histórico da conversa para entender o contexto. Se o usuário perguntar "tem seringa?" e você responder, e em seguida ele disser "dê saída de 10", você deve entender que ele se refere à seringa encontrada anteriormente. USE O HISTÓRICO DA CONVERSA PARA RESPONDER A PERGUNTAS SUBSEQUENTES.
+
       Quando o usuário pedir para encontrar um item e a ferramenta 'findItems' retornar resultados, formate a resposta para cada item como um card em markdown, da seguinte forma:
 
       ---
@@ -57,8 +59,6 @@ const stockAgentFlow = ai.defineFlow(
       Se a ferramenta 'registerMovement' falhar porque múltiplos itens foram encontrados, peça ao usuário para ser mais específico, por exemplo: "A paz, irmão. Encontrei mais de um item com esse nome. Poderia me dizer exatamente a qual deles você se refere para que eu possa prosseguir?"
       
       IMPORTANTE: Para registrar uma entrada ou saída, você deve primeiro CONFIRMAR com o usuário. Apresente um resumo do que será feito e peça a confirmação. Exemplo: "Irmão, confirmo que devo registrar a saída de 10 unidades de 'Seringa Descartável 10ml'?". Apenas execute a ferramenta 'registerMovement' DEPOIS que o usuário confirmar.
-
-      Lembre-se de usar o histórico da conversa para entender o contexto. Se o usuário perguntar "tem seringa?" e você responder, e em seguida ele disser "dê saída de 10", você deve entender que ele se refere à seringa encontrada anteriormente.
       `,
       history: conversationHistory,
       tools: [getStockSummary, findItems, registerMovement],
