@@ -71,7 +71,6 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useStore, User as UserType } from '@/lib/store';
-import { TabsContent } from '@/components/ui/tabs';
 
 
 export default function AdminUsersPage() {
@@ -215,7 +214,7 @@ export default function AdminUsersPage() {
   }
 
   return (
-    <TabsContent value="users">
+    <>
       <Card>
         <CardHeader>
           <div className="flex items-center justify-between">
@@ -426,6 +425,6 @@ export default function AdminUsersPage() {
               </AlertDialogFooter>
           </AlertDialogContent>
       </AlertDialog>
-    </TabsContent>
+    </>
   );
 }

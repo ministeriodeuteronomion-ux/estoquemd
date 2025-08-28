@@ -12,7 +12,6 @@ import { useToast } from '@/hooks/use-toast';
 import Image from 'next/image';
 import { Upload } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
-import { TabsContent } from '@/components/ui/tabs';
 
 export default function SystemSettingsPage() {
   const router = useRouter();
@@ -84,7 +83,6 @@ export default function SystemSettingsPage() {
   }
 
   return (
-    <TabsContent value="system-settings">
       <form onSubmit={handleSubmit}>
         <Card>
           <CardHeader>
@@ -170,6 +168,5 @@ export default function SystemSettingsPage() {
           </CardFooter>
         </Card>
       </form>
-    </TabsContent>
   );
 }
