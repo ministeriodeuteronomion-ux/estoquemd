@@ -29,7 +29,7 @@ const ItemCard = ({ text }: { text: string }) => {
     }
 
     const description = parts[0];
-    const imageUrl = parts[1];
+    const imageUrl = parts[1].trim(); // Trim whitespace from the URL
     const itemName = description.split('.')[0] || "Imagem do Item";
 
 
@@ -41,7 +41,7 @@ const ItemCard = ({ text }: { text: string }) => {
                         <Image
                             alt={itemName}
                             className="aspect-square object-cover cursor-pointer group-hover:opacity-80 transition-opacity"
-                            layout="fill"
+                            fill
                             src={imageUrl}
                         />
                     </button>
