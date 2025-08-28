@@ -1,3 +1,7 @@
+'use client';
+
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import {
@@ -10,8 +14,51 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Logo } from '@/components/app/logo';
+import { useStore } from '@/lib/store';
+import { useToast } from '@/hooks/use-toast';
+
 
 export default function LoginPage() {
+  const router = useRouter();
+  const { toast } = useToast();
+  const users = useStore(state => state.users);
+
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const formData = new FormData(e.currentTarget);
+    const email = formData.get('email') as string;
+    // Password check is ignored for now as it's not in the user data
+    // const password = formData.get('password') as string;
+
+    const user = users.find(u => u.email.toLowerCase() === email.toLowerCase());
+
+    if (!user) {
+        toast({
+            variant: 'destructive',
+            title: 'Erro de Login',
+            description: 'Usuário não encontrado. Verifique seu e-mail.',
+        });
+        return;
+    }
+
+    if (user.status === 'Blocked') {
+        toast({
+            variant: 'destructive',
+            title: 'Acesso Bloqueado',
+            description: 'Este usuário está bloqueado. Por favor, contate o suporte.',
+        });
+        return;
+    }
+
+    toast({
+        title: 'Login bem-sucedido!',
+        description: 'Redirecionando para o painel...',
+    });
+
+    // In a real app, you'd set some session state here
+    router.push('/dashboard');
+  }
+
   return (
     <div className="flex min-h-screen items-center justify-center bg-background p-4">
       <Card className="mx-auto w-full max-w-sm">
@@ -25,11 +72,12 @@ export default function LoginPage() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="grid gap-4">
+          <form onSubmit={handleSubmit} className="grid gap-4">
             <div className="grid gap-2">
               <Label htmlFor="email">Email</Label>
               <Input
                 id="email"
+                name="email"
                 type="email"
                 placeholder="m@example.com"
                 required
@@ -45,12 +93,12 @@ export default function LoginPage() {
                   Esqueceu a senha?
                 </Link>
               </div>
-              <Input id="password" type="password" required />
+              <Input id="password" name="password" type="password" required />
             </div>
-            <Button type="submit" className="w-full" asChild>
-              <Link href="/dashboard">Login</Link>
+            <Button type="submit" className="w-full">
+              Login
             </Button>
-          </div>
+          </form>
           <div className="mt-4 text-center text-sm">
             Não tem uma conta?{' '}
             <Link href="/signup" className="underline">

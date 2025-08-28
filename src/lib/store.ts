@@ -26,6 +26,15 @@ export type Movement = {
     date: string;
 };
 
+export type User = {
+  id: string;
+  name: string;
+  email: string;
+  role: 'Admin' | 'User';
+  status: 'Active' | 'Blocked';
+  avatarUrl?: string;
+};
+
 const initialStockItems: StockItem[] = [
   {
     id: '1',
@@ -111,12 +120,41 @@ const initialUnits: ManagementItem[] = [
   { id_un7: 'un7', name: 'Kg' },
 ];
 
+const initialUsers: User[] = [
+  {
+    id: 'user-1',
+    name: 'Administrador',
+    email: 'admin@estoque-md.com',
+    role: 'Admin',
+    status: 'Active',
+    avatarUrl: 'https://picsum.photos/id/1005/50/50',
+  },
+  {
+    id: 'user-2',
+    name: 'Carlos Pereira',
+    email: 'carlos.p@example.com',
+    role: 'User',
+    status: 'Active',
+    avatarUrl: 'https://picsum.photos/id/1011/50/50',
+  },
+  {
+    id: 'user-3',
+    name: 'Ana Souza',
+    email: 'ana.s@example.com',
+    role: 'User',
+    status: 'Blocked',
+    avatarUrl: 'https://picsum.photos/id/1027/50/50',
+  },
+];
+
+
 type StoreState = {
     stockItems: StockItem[];
     movements: Movement[];
     categories: ManagementItem[];
     locations: ManagementItem[];
     units: ManagementItem[];
+    users: User[];
     addStockItem: (item: Omit<StockItem, 'id'>) => void;
     updateStockItem: (item: StockItem) => void;
     deleteStockItem: (id: string) => void;
@@ -127,6 +165,9 @@ type StoreState = {
     removeLocation: (id: string) => void;
     addUnit: (name: string) => boolean;
     removeUnit: (id: string) => void;
+    addUser: (user: Omit<User, 'id' | 'status'>) => void;
+    updateUser: (user: User) => void;
+    toggleUserStatus: (id: string) => void;
 };
 
 const generateId = (prefix: string) => `${prefix}${new Date().getTime()}${Math.random()}`;
@@ -138,6 +179,7 @@ export const useStore = create<StoreState>()(
         categories: initialCategories,
         locations: initialLocations,
         units: initialUnits,
+        users: initialUsers,
         
         addStockItem: (item) => set(produce((state: StoreState) => {
             state.stockItems.unshift({ ...item, id: generateId('item') });
@@ -212,5 +254,24 @@ export const useStore = create<StoreState>()(
         removeUnit: (id) => set(produce((state: StoreState) => {
             state.units = state.units.filter(u => u.id !== id);
         })),
+
+        addUser: (user) => set(produce((state: StoreState) => {
+            const newUser = { ...user, id: generateId('user'), status: 'Active' as const };
+            state.users.unshift(newUser);
+        })),
+
+        updateUser: (user) => set(produce((state: StoreState) => {
+             const index = state.users.findIndex(u => u.id === user.id);
+            if(index !== -1) {
+                state.users[index] = user;
+            }
+        })),
+
+        toggleUserStatus: (id) => set(produce((state: StoreState) => {
+            const index = state.users.findIndex(u => u.id === id);
+            if(index !== -1) {
+                state.users[index].status = state.users[index].status === 'Active' ? 'Blocked' : 'Active';
+            }
+        }))
     })
 );

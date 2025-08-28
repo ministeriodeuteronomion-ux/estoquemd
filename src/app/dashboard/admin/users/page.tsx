@@ -45,7 +45,6 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/hooks/use-toast';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
@@ -55,47 +54,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { useStore, User as UserType } from '@/lib/store';
 
-type User = {
-  id: string;
-  name: string;
-  email: string;
-  role: 'Admin' | 'User';
-  status: 'Active' | 'Blocked';
-  avatarUrl?: string;
-};
-
-const initialUsers: User[] = [
-  {
-    id: 'user-1',
-    name: 'Administrador',
-    email: 'admin@estoque-md.com',
-    role: 'Admin',
-    status: 'Active',
-    avatarUrl: 'https://picsum.photos/id/1005/50/50',
-  },
-  {
-    id: 'user-2',
-    name: 'Carlos Pereira',
-    email: 'carlos.p@example.com',
-    role: 'User',
-    status: 'Active',
-    avatarUrl: 'https://picsum.photos/id/1011/50/50',
-  },
-  {
-    id: 'user-3',
-    name: 'Ana Souza',
-    email: 'ana.s@example.com',
-    role: 'User',
-    status: 'Blocked',
-    avatarUrl: 'https://picsum.photos/id/1027/50/50',
-  },
-];
 
 export default function AdminUsersPage() {
-  const [users, setUsers] = useState<User[]>(initialUsers);
+  const { users, addUser, updateUser, toggleUserStatus: toggleStatusInStore } = useStore();
   const [isUserDialogOpen, setUserDialogOpen] = useState(false);
-  const [editingUser, setEditingUser] = useState<User | null>(null);
+  const [editingUser, setEditingUser] = useState<UserType | null>(null);
   const { toast } = useToast();
 
   const handleUserSubmit = (e: React.FormEvent<HTMLFormElement>) => {
@@ -115,50 +80,30 @@ export default function AdminUsersPage() {
     }
 
     if (editingUser) {
-      // Logic to update user
-      setUsers(
-        users.map((u) =>
-          u.id === editingUser.id ? { ...u, name, email, role } : u
-        )
-      );
+      updateUser({ ...editingUser, name, email, role });
       toast({ title: 'Usuário atualizado com sucesso!' });
     } else {
-      // Logic to create user
-      const newUser: User = {
-        id: `user-${Date.now()}`,
-        name,
-        email,
-        role,
-        status: 'Active',
-      };
-      setUsers([newUser, ...users]);
+      addUser({ name, email, role });
       toast({ title: 'Usuário criado com sucesso!' });
     }
     setUserDialogOpen(false);
     setEditingUser(null);
   };
 
-  const openUserDialog = (user: User | null) => {
+  const openUserDialog = (user: UserType | null) => {
     setEditingUser(user);
     setUserDialogOpen(true);
   };
 
-  const toggleUserStatus = (userId: string) => {
-    setUsers(
-      users.map((user) => {
-        if (user.id === userId) {
-          const newStatus = user.status === 'Active' ? 'Blocked' : 'Active';
-          toast({
-            title: `Status Alterado`,
-            description: `O usuário ${user.name} foi ${
-              newStatus === 'Active' ? 'reativado' : 'bloqueado'
-            }.`,
-          });
-          return { ...user, status: newStatus };
-        }
-        return user;
-      })
-    );
+  const toggleUserStatus = (user: UserType) => {
+    toggleStatusInStore(user.id);
+    const newStatus = user.status === 'Active' ? 'Blocked' : 'Active';
+     toast({
+        title: `Status Alterado`,
+        description: `O usuário ${user.name} foi ${
+          newStatus === 'Active' ? 'reativado' : 'bloqueado'
+        }.`,
+      });
   };
 
   return (
@@ -182,7 +127,7 @@ export default function AdminUsersPage() {
               }}
             >
               <DialogTrigger asChild>
-                <Button size="sm" className="gap-1">
+                <Button size="sm" className="gap-1" onClick={() => openUserDialog(null)}>
                   <PlusCircle className="h-3.5 w-3.5" />
                   <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">
                     Criar Usuário
@@ -228,7 +173,6 @@ export default function AdminUsersPage() {
                     <Select
                       name="role"
                       defaultValue={editingUser?.role || 'User'}
-                      required
                     >
                       <SelectTrigger className="col-span-3">
                         <SelectValue placeholder="Selecione uma função" />
@@ -328,7 +272,7 @@ export default function AdminUsersPage() {
                           Editar Usuário
                         </DropdownMenuItem>
                         <DropdownMenuItem
-                          onClick={() => toggleUserStatus(user.id)}
+                          onClick={() => toggleUserStatus(user)}
                         >
                           {user.status === 'Active'
                             ? 'Bloquear Usuário'
