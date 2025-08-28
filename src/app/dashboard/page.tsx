@@ -25,6 +25,16 @@ import {
   DialogDescription,
 } from '@/components/ui/dialog';
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
+import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -146,7 +156,11 @@ export default function DashboardPage() {
   const [nameFilter, setNameFilter] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
   const [locationFilter, setLocationFilter] = useState('');
-  const [isAddItemDialogOpen, setAddItemDialogOpen] = useState(false);
+  const [isItemDialogOpen, setItemDialogOpen] = useState(false);
+  const [editingItem, setEditingItem] = useState<StockItem | null>(null);
+  const [deletingItem, setDeletingItem] = useState<StockItem | null>(null);
+  const [isDeleteDialogOpen, setDeleteDialogOpen] = useState(false);
+
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [showCamera, setShowCamera] = useState(false);
   const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
@@ -159,6 +173,8 @@ export default function DashboardPage() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  
+  const isEditing = !!editingItem;
 
   useEffect(() => {
     if (showCamera) {
@@ -188,6 +204,22 @@ export default function DashboardPage() {
         }
     }
   }, [showCamera, toast]);
+  
+  useEffect(() => {
+    if(editingItem && !isItemDialogOpen) {
+        setEditingItem(null);
+    }
+    if(!isItemDialogOpen) {
+        resetItemForm();
+    }
+  }, [isItemDialogOpen]);
+  
+  useEffect(() => {
+      if(editingItem){
+          setImagePreview(editingItem.imageUrl);
+          setItemDialogOpen(true);
+      }
+  }, [editingItem])
 
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -215,31 +247,71 @@ export default function DashboardPage() {
     }
   };
   
-  const resetAddItemForm = () => {
+  const resetItemForm = () => {
     setImagePreview(null);
     setShowCamera(false);
+    setEditingItem(null);
     if(fileInputRef.current) fileInputRef.current.value = "";
   }
   
-  const handleAddItem = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleItemSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
-    const newItem = {
-      id: (stockItems.length + 1).toString(),
-      name: formData.get('name') as string,
-      category: formData.get('category') as string,
-      quantity: 0,
-      unit: formData.get('unit') as string,
-      location: formData.get('location') as string,
-      imageUrl: imagePreview || `https://picsum.photos/seed/${Math.random()}/400/400`,
-      dataAiHint: 'new item',
-    };
-    setStockItems([newItem, ...stockItems]);
-    setAddItemDialogOpen(false);
-     toast({
-        title: 'Sucesso!',
-        description: `Item "${newItem.name}" adicionado ao estoque.`,
+    const name = formData.get('name') as string;
+    const category = formData.get('category') as string;
+    const unit = formData.get('unit') as string;
+    const location = formData.get('location') as string;
+
+    if (isEditing && editingItem) {
+        const updatedItem = {
+            ...editingItem,
+            name,
+            category,
+            unit,
+            location,
+            imageUrl: imagePreview || editingItem.imageUrl,
+        };
+        setStockItems(stockItems.map(item => item.id === editingItem.id ? updatedItem : item));
+        toast({
+            title: 'Sucesso!',
+            description: `Item "${updatedItem.name}" atualizado.`,
+        });
+    } else {
+         const newItem = {
+          id: (stockItems.length + 1).toString(),
+          name,
+          category,
+          quantity: 0,
+          unit,
+          location,
+          imageUrl: imagePreview || `https://picsum.photos/seed/${Math.random()}/400/400`,
+          dataAiHint: 'new item',
+        };
+        setStockItems([newItem, ...stockItems]);
+        toast({
+            title: 'Sucesso!',
+            description: `Item "${newItem.name}" adicionado ao estoque.`,
+        });
+    }
+   
+    setItemDialogOpen(false);
+  }
+
+  const handleDeleteItem = () => {
+    if (!deletingItem) return;
+
+    setStockItems(stockItems.filter(item => item.id !== deletingItem.id));
+    toast({
+        title: 'Item Excluído',
+        description: `O item "${deletingItem.name}" foi removido do estoque.`,
     });
+    setDeleteDialogOpen(false);
+    setDeletingItem(null);
+  };
+  
+  const openDeleteDialog = (item: StockItem) => {
+    setDeletingItem(item);
+    setDeleteDialogOpen(true);
   }
 
   const handleMovement = (e: React.FormEvent<HTMLFormElement>) => {
@@ -389,10 +461,7 @@ export default function DashboardPage() {
             </DropdownMenuContent>
           </DropdownMenu>
 
-          <Dialog open={isAddItemDialogOpen} onOpenChange={(open) => {
-            setAddItemDialogOpen(open);
-            if(!open) resetAddItemForm();
-          }}>
+          <Dialog open={isItemDialogOpen} onOpenChange={setItemDialogOpen}>
             <DialogTrigger asChild>
               <Button size="sm" className="h-8 gap-1">
                 <PlusCircle className="h-3.5 w-3.5" />
@@ -403,9 +472,9 @@ export default function DashboardPage() {
             </DialogTrigger>
             <DialogContent className="sm:max-w-lg">
               <DialogHeader>
-                <DialogTitle>Adicionar Novo Item</DialogTitle>
+                <DialogTitle>{isEditing ? 'Editar Item' : 'Adicionar Novo Item'}</DialogTitle>
               </DialogHeader>
-              <form onSubmit={handleAddItem} className="grid gap-4 py-4">
+              <form onSubmit={handleItemSubmit} className="grid gap-4 py-4">
                  <div className="grid grid-cols-4 items-center gap-4">
                     <Label className="text-right">Imagem</Label>
                     <div className="col-span-3">
@@ -460,13 +529,13 @@ export default function DashboardPage() {
                   <Label htmlFor="name" className="text-right">
                     Nome
                   </Label>
-                  <Input id="name" name="name" className="col-span-3" required />
+                  <Input id="name" name="name" className="col-span-3" required defaultValue={editingItem?.name} />
                 </div>
                  <div className="grid grid-cols-4 items-center gap-4">
                   <Label htmlFor="category" className="text-right">
                     Categoria
                   </Label>
-                   <Select name="category" required>
+                   <Select name="category" required defaultValue={editingItem?.category}>
                     <SelectTrigger className="col-span-3">
                       <SelectValue placeholder="Selecione uma categoria" />
                     </SelectTrigger>
@@ -483,7 +552,7 @@ export default function DashboardPage() {
                   <Label htmlFor="unit" className="text-right">
                     Unidade
                   </Label>
-                   <Select name="unit" required>
+                   <Select name="unit" required defaultValue={editingItem?.unit}>
                     <SelectTrigger className="col-span-3">
                       <SelectValue placeholder="Selecione uma unidade" />
                     </SelectTrigger>
@@ -500,7 +569,7 @@ export default function DashboardPage() {
                   <Label htmlFor="location" className="text-right">
                     Local
                   </Label>
-                   <Select name="location" required>
+                   <Select name="location" required defaultValue={editingItem?.location}>
                     <SelectTrigger className="col-span-3">
                       <SelectValue placeholder="Selecione um local" />
                     </SelectTrigger>
@@ -519,7 +588,7 @@ export default function DashboardPage() {
                       Cancelar
                     </Button>
                   </DialogClose>
-                  <Button type="submit">Salvar Item</Button>
+                  <Button type="submit">{isEditing ? 'Salvar Alterações' : 'Salvar Item'}</Button>
                 </DialogFooter>
               </form>
             </DialogContent>
@@ -563,6 +632,22 @@ export default function DashboardPage() {
                 </form>
             </DialogContent>
            </Dialog>
+
+            <AlertDialog open={isDeleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                    <AlertDialogTitle>Você tem certeza?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                        Esta ação não pode ser desfeita. Isso excluirá permanentemente o item
+                        "{deletingItem?.name}" do seu estoque.
+                    </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                    <AlertDialogCancel onClick={() => setDeletingItem(null)}>Cancelar</AlertDialogCancel>
+                    <AlertDialogAction onClick={handleDeleteItem}>Excluir</AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
 
         </div>
       </div>
@@ -697,8 +782,8 @@ export default function DashboardPage() {
                             Registrar Saída
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />
-                        <DropdownMenuItem>Editar</DropdownMenuItem>
-                        <DropdownMenuItem>Excluir</DropdownMenuItem>
+                        <DropdownMenuItem onSelect={() => setEditingItem(item)}>Editar</DropdownMenuItem>
+                        <DropdownMenuItem onSelect={() => openDeleteDialog(item)} className="text-destructive">Excluir</DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </TableCell>
