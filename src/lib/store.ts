@@ -35,7 +35,7 @@ const initialStockItems: StockItem[] = [
     category: 'Descartáveis',
     quantity: 150,
     unit: 'Unidade',
-    location: 'Almoxarifado A',
+    location: 'CX M 01',
   },
   {
     id: '2',
@@ -45,7 +45,7 @@ const initialStockItems: StockItem[] = [
     category: 'Curativos',
     quantity: 500,
     unit: 'Pacote',
-    location: 'Farmácia Central',
+    location: 'CX G 01',
   },
   {
     id: '3',
@@ -55,7 +55,7 @@ const initialStockItems: StockItem[] = [
     category: 'Medicamentos',
     quantity: 2000,
     unit: 'Comprimido',
-    location: 'Farmácia Central',
+    location: 'CX P 01',
   },
   {
     id: '4',
@@ -65,7 +65,7 @@ const initialStockItems: StockItem[] = [
     category: 'Soluções',
     quantity: 80,
     unit: 'Bolsa',
-    location: 'Almoxarifado B',
+    location: 'CX G 02',
   },
   {
     id: '5',
@@ -75,7 +75,7 @@ const initialStockItems: StockItem[] = [
     category: 'EPIs',
     quantity: 300,
     unit: 'Par',
-    location: 'Almoxarifado A',
+    location: 'CX M 01',
   },
 ];
 
@@ -94,9 +94,11 @@ const initialCategories: ManagementItem[] = [
 ];
 
 const initialLocations: ManagementItem[] = [
-  { id: 'loc1', name: 'Almoxarifado A' },
-  { id: 'loc2', name: 'Farmácia Central' },
-  { id: 'loc3', name: 'Almoxarifado B' },
+  { id: 'loc1', name: 'CX G 01' },
+  { id: 'loc2', name: 'CX G 02' },
+  { id: 'loc3', name: 'CX M 01' },
+  { id: 'loc4', name: 'CX P 01' },
+  { id: 'loc5', name: 'CX P 02' },
 ];
 
 const initialUnits: ManagementItem[] = [
@@ -106,7 +108,7 @@ const initialUnits: ManagementItem[] = [
   { id: 'un4', name: 'Bolsa' },
   { id: 'un5', name: 'Par' },
   { id: 'un6', name: 'Metros' },
-  { id: 'un7', name: 'Kg' },
+  { id_un7: 'un7', name: 'Kg' },
 ];
 
 type StoreState = {
