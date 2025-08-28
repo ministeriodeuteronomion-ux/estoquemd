@@ -1,9 +1,6 @@
 import Link from 'next/link';
 import {
   ArrowRightLeft,
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
   Bell,
   FileText,
   Home,
@@ -14,9 +11,14 @@ import {
   Package2,
   Settings,
   Users,
-  Archive
+  Archive,
 } from 'lucide-react';
 
+import {
+  Avatar,
+  AvatarFallback,
+  AvatarImage,
+} from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
