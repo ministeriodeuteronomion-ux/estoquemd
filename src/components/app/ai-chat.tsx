@@ -95,15 +95,15 @@ export default function AiChat() {
             )}
          </Avatar>
        </div>
-      <CardHeader className="text-center pt-8">
-        <CardTitle className="font-heading flex items-center justify-center gap-2">
-            <Bot className="h-6 w-6 text-primary" />
-            Agente de Estoque -MD-
-        </CardTitle>
-        <CardDescription>
-          Faça perguntas ou dê comandos sobre o estoque.
-        </CardDescription>
-      </CardHeader>
+        <CardHeader className="text-center pt-8">
+            <CardTitle className="font-heading text-2xl">Mathétes -MD-</CardTitle>
+            <p className="text-sm text-muted-foreground flex items-center justify-center gap-1">
+                <Bot className="h-4 w-4" /> Agente de Estoque -MD-
+            </p>
+            <CardDescription className="pt-2">
+            Faça perguntas ou dê comandos sobre o estoque.
+            </CardDescription>
+        </CardHeader>
       <CardContent className="flex-1 overflow-hidden">
         <ScrollArea className="h-full pr-4" ref={scrollAreaRef}>
           <div className="space-y-4">
