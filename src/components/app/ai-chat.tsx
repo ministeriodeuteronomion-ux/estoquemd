@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Input } from '../ui/input';
 import { Button } from '../ui/button';
 import { ScrollArea } from '../ui/scroll-area';
-import { runStockAgentFlow, ConversationHistory } from '@/ai/flows/stock-agent-flow';
+import { runStockAgentFlow } from '@/ai/flows/stock-agent-flow';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { cn } from '@/lib/utils';
 import Markdown from 'react-markdown';
@@ -29,15 +29,13 @@ export default function AiChat() {
       const userName = currentUser ? currentUser.name.split(' ')[0] : 'irmão(ã)';
       return {
           role: 'model',
-          text: `A paz do Senhor, irmão ${userName}! Em que posso abençoar seu dia?`
+          text: `Olá! Sou o assistente Mathétes. Como posso ajudar?`
       };
   }
 
   const [messages, setMessages] = useState<Message[]>([getInitialMessage()]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const [history, setHistory] = useState<ConversationHistory>([]);
-
 
   useEffect(() => {
     if (scrollAreaRef.current) {
@@ -61,13 +59,10 @@ export default function AiChat() {
     setIsLoading(true);
 
     try {
-      // Pass the current input and the existing history to the flow
-      const result = await runStockAgentFlow(currentInput, history);
+      const result = await runStockAgentFlow(currentInput);
       
-      const aiMessage: Message = { role: 'model', text: result.response };
+      const aiMessage: Message = { role: 'model', text: result };
       
-      // Update the history with the new, complete history from the flow
-      setHistory(result.history);
       setMessages(prev => [...prev, aiMessage]);
 
     } catch (error: any) {
