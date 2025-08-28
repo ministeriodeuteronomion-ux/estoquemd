@@ -87,6 +87,6 @@ const stockAgentFlow = ai.defineFlow(
 export type ConversationHistory = z.infer<typeof HistorySchema>;
 
 // We need a separate function to be callable from the client component.
-export async function runStockAgentFlow(query: string, history: ConversationHistory): Promise<{ response: string; history: ConversationHistory}> {
-    return await stockAgentFlow({query, history});
+export async function runStockAgentFlow(query: string, history: ConversationHistory): Promise<{ response: string; history: ConversationHistory }> {
+    return stockAgentFlow({ query, history });
 }
