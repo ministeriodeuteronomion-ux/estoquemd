@@ -3,6 +3,8 @@
 import Image from 'next/image';
 import { PlusCircle, MoreHorizontal, File, Upload, Camera, X, Share2, FileText, FileDown, Mail, MessageSquare, ArrowUpCircle, ArrowDownCircle } from 'lucide-react';
 import { useState, useRef, useEffect } from 'react';
+import { useStore } from '@/lib/store';
+import type { StockItem, ManagementItem } from '@/lib/store';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -63,96 +65,18 @@ import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
-type StockItem = {
-    id: string;
-    imageUrl: string;
-    dataAiHint: string;
-    name: string;
-    category: string;
-    quantity: number;
-    unit: string;
-    location: string;
-};
-
-const initialStockItems: StockItem[] = [
-  {
-    id: '1',
-    imageUrl: 'https://picsum.photos/id/10/400/400',
-    dataAiHint: 'syringe medical',
-    name: 'Seringa Descartável 10ml',
-    category: 'Descartáveis',
-    quantity: 150,
-    unit: 'Unidade',
-    location: 'Almoxarifado A',
-  },
-  {
-    id: '2',
-    imageUrl: 'https://picsum.photos/id/20/400/400',
-    dataAiHint: 'gauze bandage',
-    name: 'Gaze Estéril 7,5x7,5cm',
-    category: 'Curativos',
-    quantity: 500,
-    unit: 'Pacote',
-    location: 'Farmácia Central',
-  },
-  {
-    id: '3',
-    imageUrl: 'https://picsum.photos/id/30/400/400',
-    dataAiHint: 'pills medicine',
-    name: 'Paracetamol 500mg',
-    category: 'Medicamentos',
-    quantity: 2000,
-    unit: 'Comprimido',
-    location: 'Farmácia Central',
-  },
-  {
-    id: '4',
-    imageUrl: 'https://picsum.photos/id/40/400/400',
-    dataAiHint: 'saline solution',
-    name: 'Soro Fisiológico 0,9% 500ml',
-    category: 'Soluções',
-    quantity: 80,
-    unit: 'Bolsa',
-    location: 'Almoxarifado B',
-  },
-  {
-    id: '5',
-    imageUrl: 'https://picsum.photos/id/50/400/400',
-    dataAiHint: 'gloves medical',
-    name: 'Luva Cirúrgica Estéril Tam. 7,5',
-    category: 'EPIs',
-    quantity: 300,
-    unit: 'Par',
-    location: 'Almoxarifado A',
-  },
-];
-
-// In a real app, this data would come from a context, state management library, or an API call.
-// For now, we are simulating the data that would be managed on the "Gerenciamento" page.
-const categories = [
-  { id: 'cat1', name: 'Descartáveis' },
-  { id: 'cat2', name: 'Curativos' },
-  { id: 'cat3', name: 'Medicamentos' },
-  { id: 'cat4', name: 'Soluções' },
-  { id: 'cat5', name: 'EPIs' },
-];
-const locations = [
-  { id: 'loc1', name: 'Almoxarifado A' },
-  { id: 'loc2', name: 'Farmácia Central' },
-  { id: 'loc3', name: 'Almoxarifado B' },
-];
-const units = [
-  { id: 'un1', name: 'Unidade' },
-  { id: 'un2', name: 'Pacote' },
-  { id: 'un3', name: 'Comprimido' },
-  { id: 'un4', name: 'Bolsa' },
-  { id: 'un5', name: 'Par' },
-  { id: 'un6', name: 'Metros' },
-  { id: 'un7', name: 'Kg' },
-];
-
 export default function DashboardPage() {
-  const [stockItems, setStockItems] = useState(initialStockItems);
+  const { 
+    stockItems, 
+    categories, 
+    locations, 
+    units, 
+    addStockItem, 
+    updateStockItem, 
+    deleteStockItem, 
+    addMovement 
+  } = useStore();
+  
   const [nameFilter, setNameFilter] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
   const [locationFilter, setLocationFilter] = useState('');
@@ -271,14 +195,14 @@ export default function DashboardPage() {
             location,
             imageUrl: imagePreview || editingItem.imageUrl,
         };
-        setStockItems(stockItems.map(item => item.id === editingItem.id ? updatedItem : item));
+        updateStockItem(updatedItem);
         toast({
             title: 'Sucesso!',
             description: `Item "${updatedItem.name}" atualizado.`,
         });
     } else {
          const newItem = {
-          id: (stockItems.length + 1).toString(),
+          id: '',
           name,
           category,
           quantity: 0,
@@ -287,7 +211,7 @@ export default function DashboardPage() {
           imageUrl: imagePreview || `https://picsum.photos/seed/${Math.random()}/400/400`,
           dataAiHint: 'new item',
         };
-        setStockItems([newItem, ...stockItems]);
+        addStockItem(newItem);
         toast({
             title: 'Sucesso!',
             description: `Item "${newItem.name}" adicionado ao estoque.`,
@@ -300,7 +224,7 @@ export default function DashboardPage() {
   const handleDeleteItem = () => {
     if (!deletingItem) return;
 
-    setStockItems(stockItems.filter(item => item.id !== deletingItem.id));
+    deleteStockItem(deletingItem.id);
     toast({
         title: 'Item Excluído',
         description: `O item "${deletingItem.name}" foi removido do estoque.`,
@@ -330,23 +254,22 @@ export default function DashboardPage() {
       return;
     }
 
-    setStockItems(prevItems =>
-      prevItems.map(item => {
-        if (item.id === selectedItemForMovement.id) {
-          const newQuantity = movementType === 'entry' ? item.quantity + quantity : item.quantity - quantity;
-          if (newQuantity < 0) {
-            toast({
-              variant: 'destructive',
-              title: 'Estoque Insuficiente',
-              description: `Não é possível registrar a saída de ${quantity} ${item.unit}(s) para "${item.name}".`,
-            });
-            return item;
-          }
-          return { ...item, quantity: newQuantity };
-        }
-        return item;
-      })
-    );
+     if (movementType === 'exit' && quantity > selectedItemForMovement.quantity) {
+        toast({
+            variant: 'destructive',
+            title: 'Estoque Insuficiente',
+            description: `Não é possível registrar a saída de ${quantity} ${selectedItemForMovement.unit}(s) para "${selectedItemForMovement.name}".`,
+        });
+        return;
+    }
+
+
+    addMovement({
+        itemId: selectedItemForMovement.id,
+        itemName: selectedItemForMovement.name,
+        type: movementType,
+        quantity: quantity,
+    });
     
     toast({
         title: 'Movimentação Registrada!',
@@ -789,6 +712,13 @@ export default function DashboardPage() {
                   </TableCell>
                 </TableRow>
               ))}
+                {filteredStockItems.length === 0 && (
+                    <TableRow>
+                        <TableCell colSpan={7} className="h-24 text-center">
+                            Nenhum item encontrado.
+                        </TableCell>
+                    </TableRow>
+                )}
             </TableBody>
           </Table>
         </CardContent>

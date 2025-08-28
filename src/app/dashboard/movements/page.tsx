@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useStore } from '@/lib/store';
 import { PlusCircle, MoreHorizontal, ArrowUpCircle, ArrowDownCircle } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -39,32 +39,10 @@ import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Separator } from '@/components/ui/separator';
 import { useToast } from '@/hooks/use-toast';
-
-const stockItems = [
-  { id: '1', name: 'Seringa Descartável 10ml' },
-  { id: '2', name: 'Gaze Estéril 7,5x7,5cm' },
-  { id: '3', name: 'Paracetamol 500mg' },
-  { id: '4', name: 'Soro Fisiológico 0,9% 500ml' },
-  { id: '5', name: 'Luva Cirúrgica Estéril Tam. 7,5' },
-];
-
-type Movement = {
-    id: string;
-    itemId: string;
-    itemName: string;
-    type: 'entry' | 'exit';
-    quantity: number;
-    date: string;
-};
-
-const initialMovements: Movement[] = [
-    { id: 'm1', itemId: '3', itemName: 'Paracetamol 500mg', type: 'entry', quantity: 500, date: new Date('2024-07-28').toISOString() },
-    { id: 'm2', itemId: '5', itemName: 'Luva Cirúrgica Estéril Tam. 7,5', type: 'exit', quantity: 100, date: new Date('2024-07-28').toISOString() },
-    { id: 'm3', itemId: '2', itemName: 'Gaze Estéril 7,5x7,5cm', type: 'entry', quantity: 200, date: new Date('2024-07-27').toISOString() },
-];
+import type { Movement } from '@/lib/store';
 
 export default function MovementsPage() {
-  const [movements, setMovements] = useState(initialMovements);
+  const { movements, stockItems, addMovement } = useStore();
   const { toast } = useToast();
 
   const handleRegisterMovement = (e: React.FormEvent<HTMLFormElement>) => {
@@ -93,17 +71,24 @@ export default function MovementsPage() {
       });
       return;
     }
+    
+    if (type === 'exit' && quantity > selectedItem.quantity) {
+        toast({
+            variant: 'destructive',
+            title: 'Estoque Insuficiente',
+            description: `Não é possível registrar a saída de ${quantity} ${selectedItem.unit}(s) para "${selectedItem.name}".`,
+        });
+        return;
+    }
 
-    const newMovement: Movement = {
-        id: `m${movements.length + 1}`,
+    const newMovement: Omit<Movement, 'id' | 'date'> = {
         itemId,
         itemName: selectedItem.name,
         type,
         quantity,
-        date: new Date().toISOString(),
     };
 
-    setMovements([newMovement, ...movements]);
+    addMovement(newMovement);
 
     toast({
         title: 'Movimentação Registrada!',
@@ -112,6 +97,9 @@ export default function MovementsPage() {
 
     e.currentTarget.reset();
   }
+  
+  const sortedMovements = [...movements].sort((a,b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+
 
   return (
     <div className="grid flex-1 items-start gap-4 md:gap-8">
@@ -185,7 +173,7 @@ export default function MovementsPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {movements.map((movement) => (
+              {sortedMovements.map((movement) => (
                 <TableRow key={movement.id}>
                   <TableCell className="font-medium">
                     {movement.itemName}
@@ -223,12 +211,19 @@ export default function MovementsPage() {
                   </TableCell>
                 </TableRow>
               ))}
+                {sortedMovements.length === 0 && (
+                    <TableRow>
+                        <TableCell colSpan={5} className="h-24 text-center">
+                            Nenhuma movimentação registrada.
+                        </TableCell>
+                    </TableRow>
+                )}
             </TableBody>
           </Table>
         </CardContent>
          <CardFooter>
               <div className="text-xs text-muted-foreground">
-                Mostrando <strong>1-{movements.length}</strong> de <strong>{movements.length}</strong>{' '}
+                Mostrando <strong>1-{sortedMovements.length}</strong> de <strong>{sortedMovements.length}</strong>{' '}
                 movimentações
               </div>
             </CardFooter>
