@@ -88,7 +88,7 @@ export default function SystemSettingsPage() {
       <form onSubmit={handleSubmit}>
         <Card>
           <CardHeader>
-            <CardTitle className="font-heading">Configurações Gerais do Sistema</CardTitle>
+            <CardTitle className="font-heading">Configurações Gerais</CardTitle>
             <CardDescription>
               Gerencie as configurações globais do aplicativo. Essas alterações afetarão todos os usuários.
             </CardDescription>

@@ -1,3 +1,4 @@
+
 'use client';
 
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis, Line, LineChart } from 'recharts';
@@ -14,6 +15,8 @@ import {
   ChartTooltipContent,
   ChartConfig,
 } from '@/components/ui/chart';
+import { useStore } from '@/lib/store';
+import { FileText } from 'lucide-react';
 
 const inventoryByCategoryData = [
   { category: 'Medicamentos', total: 2000 },
@@ -53,11 +56,14 @@ const chartConfigMovements: ChartConfig = {
 
 
 export default function ReportsPage() {
+    const { systemSettings } = useStore();
+
     return (
         <div className="flex flex-1 flex-col gap-4">
              <div className="flex items-center">
-                <h1 className="font-heading text-lg font-semibold md:text-2xl">
-                    Relatórios do Almoxarifado
+                <h1 className="flex items-center gap-2 font-heading text-lg font-semibold md:text-2xl">
+                    <FileText className="h-5 w-5" />
+                    {systemSettings.menuNames.reports}
                 </h1>
             </div>
 

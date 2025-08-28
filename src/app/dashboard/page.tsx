@@ -2,7 +2,7 @@
 'use client';
 
 import Image from 'next/image';
-import { PlusCircle, MoreHorizontal, File, Upload, Camera, X, Share2, FileText, FileDown, Mail, MessageSquare, ArrowUpCircle, ArrowDownCircle } from 'lucide-react';
+import { PlusCircle, MoreHorizontal, File, Upload, Camera, X, Share2, FileText, FileDown, Mail, MessageSquare, ArrowUpCircle, ArrowDownCircle, LayoutGrid } from 'lucide-react';
 import { useState, useRef, useEffect } from 'react';
 import { useStore } from '@/lib/store';
 import type { StockItem, ManagementItem } from '@/lib/store';
@@ -76,7 +76,8 @@ export default function DashboardPage() {
     addStockItem, 
     updateStockItem, 
     deleteStockItem, 
-    addMovement 
+    addMovement,
+    systemSettings 
   } = useStore();
   
   const [nameFilter, setNameFilter] = useState('');
@@ -346,8 +347,9 @@ export default function DashboardPage() {
   return (
     <>
       <div className="flex items-center">
-        <h1 className="font-heading text-lg font-semibold md:text-2xl">
-          Painel de Estoque
+        <h1 className="flex items-center gap-2 font-heading text-lg font-semibold md:text-2xl">
+          <LayoutGrid className="h-5 w-5" />
+          {systemSettings.menuNames.stockDashboard}
         </h1>
         <div className="ml-auto flex items-center gap-2">
           <DropdownMenu>

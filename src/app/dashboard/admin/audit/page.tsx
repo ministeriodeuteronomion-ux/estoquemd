@@ -74,7 +74,7 @@ export default function AuditLogPage() {
     <TabsContent value="audit">
         <Card>
         <CardHeader>
-            <CardTitle className="font-heading">Trilha de Auditoria</CardTitle>
+            <CardTitle className="font-heading">Registro de Auditoria</CardTitle>
             <CardDescription>
             Registro de todas as ações de gerenciamento de usuários.
             </CardDescription>

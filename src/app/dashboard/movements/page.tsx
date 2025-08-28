@@ -1,8 +1,9 @@
+
 'use client';
 
 import * as React from 'react';
 import { useStore } from '@/lib/store';
-import { PlusCircle, MoreHorizontal, ArrowUpCircle, ArrowDownCircle, Check, ChevronsUpDown, Share2, FileDown, FileText, Mail, MessageSquare } from 'lucide-react';
+import { PlusCircle, MoreHorizontal, ArrowUpCircle, ArrowDownCircle, Check, ChevronsUpDown, Share2, FileDown, FileText, Mail, MessageSquare, ArrowRightLeft } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -105,7 +106,7 @@ function SearchableItemSelect({
 }
 
 export default function MovementsPage() {
-  const { movements, stockItems, addMovement } = useStore();
+  const { movements, stockItems, addMovement, systemSettings } = useStore();
   const { toast } = useToast();
   const [selectedItemId, setSelectedItemId] = React.useState('');
   const [filterItemId, setFilterItemId] = React.useState('');
@@ -223,7 +224,10 @@ export default function MovementsPage() {
     <div className="grid flex-1 items-start gap-4 md:gap-8">
        <Card>
         <CardHeader>
-          <CardTitle className="font-heading">Nova Movimentação</CardTitle>
+           <CardTitle className="flex items-center gap-2 font-heading">
+                <ArrowRightLeft className="h-5 w-5"/>
+                {systemSettings.menuNames.movements}
+            </CardTitle>
           <CardDescription>Registre a entrada ou saída de itens do estoque.</CardDescription>
         </CardHeader>
         <CardContent>

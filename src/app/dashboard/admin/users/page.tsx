@@ -221,7 +221,7 @@ export default function AdminUsersPage() {
           <div className="flex items-center justify-between">
             <div>
               <CardTitle className="font-heading">
-                Administração de Usuários
+                Gerenciamento de Usuários
               </CardTitle>
               <CardDescription>
                 Crie, edite e gerencie os usuários do sistema.

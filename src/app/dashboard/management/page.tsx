@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -16,7 +17,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { PlusCircle, Trash2 } from 'lucide-react';
+import { PlusCircle, Trash2, Archive } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
 function ManagementSection({
@@ -127,7 +128,8 @@ export default function ManagementPage() {
       categories, addCategory, removeCategory, 
       locations, addLocation, removeLocation, 
       units, addUnit, removeUnit,
-      stockItems 
+      stockItems,
+      systemSettings
   } = useStore();
   const { toast } = useToast();
 
@@ -163,8 +165,9 @@ export default function ManagementPage() {
   return (
     <div className="flex flex-1 flex-col gap-4">
       <div className="flex items-center">
-        <h1 className="font-heading text-lg font-semibold md:text-2xl">
-          Gerenciamento de Cadastros
+        <h1 className="flex items-center gap-2 font-heading text-lg font-semibold md:text-2xl">
+          <Archive className="h-5 w-5" />
+          {systemSettings.menuNames.management}
         </h1>
       </div>
       <Tabs defaultValue="categories">

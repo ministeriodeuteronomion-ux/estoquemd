@@ -17,7 +17,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Switch } from '@/components/ui/switch';
 import { useStore } from '@/lib/store';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Camera } from 'lucide-react';
+import { Camera, Settings } from 'lucide-react';
 
 export default function SettingsPage() {
   const { toast } = useToast();
@@ -98,7 +98,8 @@ export default function SettingsPage() {
   return (
     <div className="flex flex-1 flex-col gap-4">
       <div className="flex items-center">
-        <h1 className="font-heading text-lg font-semibold md:text-2xl">
+        <h1 className="flex items-center gap-2 font-heading text-lg font-semibold md:text-2xl">
+          <Settings className="h-5 w-5" />
           Configurações da Conta
         </h1>
       </div>
