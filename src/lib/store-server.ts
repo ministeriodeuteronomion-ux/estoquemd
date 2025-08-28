@@ -11,7 +11,7 @@ import path from 'node:path';
 import type { StoreState, StockItem } from './store';
 
 // Path to the JSON file that acts as our database.
-const DB_PATH = path.join(process.cwd(), '.firebase', 'hosting', 'db.json');
+const DB_PATH = path.join(process.cwd(), 'stock-app-storage.json');
 
 // Represents the structure of our JSON database file.
 type DbState = Omit<StoreState, keyof StoreActions>;

@@ -556,7 +556,7 @@ export const useStore = create<StoreState>()(
     }),
     {
       name: 'stock-app-storage', // name of the item in the storage (must be unique)
-      storage: createJSONStorage(() => sessionStorage),
+      storage: createJSONStorage(() => localStorage), // Changed to localStorage
     }
   )
 );
