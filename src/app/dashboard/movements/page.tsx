@@ -1,7 +1,8 @@
 'use client';
 
+import * as React from 'react';
 import { useStore } from '@/lib/store';
-import { PlusCircle, MoreHorizontal, ArrowUpCircle, ArrowDownCircle } from 'lucide-react';
+import { PlusCircle, MoreHorizontal, ArrowUpCircle, ArrowDownCircle, Check, ChevronsUpDown } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -28,31 +29,85 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Input } from '@/components/ui/input';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Separator } from '@/components/ui/separator';
 import { useToast } from '@/hooks/use-toast';
-import type { Movement } from '@/lib/store';
+import type { Movement, StockItem } from '@/lib/store';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
+import { cn } from '@/lib/utils';
+
+
+function SearchableItemSelect({ items, onSelect }: { items: StockItem[], onSelect: (value: string) => void }) {
+    const [open, setOpen] = React.useState(false);
+    const [value, setValue] = React.useState('');
+
+    const handleSelect = (currentValue: string) => {
+        const selectedValue = currentValue === value ? '' : currentValue;
+        setValue(selectedValue);
+        onSelect(selectedValue);
+        setOpen(false);
+    }
+    
+    return (
+        <Popover open={open} onOpenChange={setOpen}>
+            <PopoverTrigger asChild>
+                <Button
+                    variant="outline"
+                    role="combobox"
+                    aria-expanded={open}
+                    className="w-full justify-between"
+                >
+                    {value
+                        ? items.find((item) => item.id === value)?.name
+                        : "Selecione um item..."}
+                    <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+                 <Command>
+                    <CommandInput placeholder="Pesquisar item..." />
+                    <CommandList>
+                        <CommandEmpty>Nenhum item encontrado.</CommandEmpty>
+                        <CommandGroup>
+                            {items.map((item) => (
+                                <CommandItem
+                                    key={item.id}
+                                    value={item.name}
+                                    onSelect={() => handleSelect(item.id)}
+                                >
+                                    <Check
+                                        className={cn(
+                                            "mr-2 h-4 w-4",
+                                            value === item.id ? "opacity-100" : "opacity-0"
+                                        )}
+                                    />
+                                    {item.name}
+                                </CommandItem>
+                            ))}
+                        </CommandGroup>
+                    </CommandList>
+                </Command>
+            </PopoverContent>
+        </Popover>
+    );
+}
 
 export default function MovementsPage() {
   const { movements, stockItems, addMovement } = useStore();
   const { toast } = useToast();
+  const [selectedItemId, setSelectedItemId] = React.useState('');
+  const formRef = React.useRef<HTMLFormElement>(null);
+
 
   const handleRegisterMovement = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
-    const itemId = formData.get('item') as string;
     const quantity = parseInt(formData.get('quantity') as string, 10);
     const type = formData.get('type') as 'entry' | 'exit';
 
-    const selectedItem = stockItems.find(item => item.id === itemId);
+    const selectedItem = stockItems.find(item => item.id === selectedItemId);
 
     if (!selectedItem || !quantity || !type) {
         toast({
@@ -82,7 +137,7 @@ export default function MovementsPage() {
     }
 
     const newMovement: Omit<Movement, 'id' | 'date'> = {
-        itemId,
+        itemId: selectedItemId,
         itemName: selectedItem.name,
         type,
         quantity,
@@ -95,7 +150,8 @@ export default function MovementsPage() {
         description: `Uma nova ${type === 'entry' ? 'entrada' : 'saída'} de ${quantity} unidade(s) de "${selectedItem.name}" foi registrada.`,
     });
 
-    e.currentTarget.reset();
+    formRef.current?.reset();
+    setSelectedItemId('');
   }
   
   const sortedMovements = [...movements].sort((a,b) => new Date(b.date).getTime() - new Date(a.date).getTime());
@@ -109,20 +165,11 @@ export default function MovementsPage() {
           <CardDescription>Registre a entrada ou saída de itens do estoque.</CardDescription>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleRegisterMovement} className="grid gap-6">
+          <form ref={formRef} onSubmit={handleRegisterMovement} className="grid gap-6">
             <div className="grid md:grid-cols-3 gap-4">
                 <div className="grid gap-2">
                     <Label htmlFor="item">Item de Estoque</Label>
-                    <Select name="item">
-                        <SelectTrigger id="item">
-                            <SelectValue placeholder="Selecione um item" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            {stockItems.map(item => (
-                                <SelectItem key={item.id} value={item.id}>{item.name}</SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
+                    <SearchableItemSelect items={stockItems} onSelect={setSelectedItemId}/>
                 </div>
                 <div className="grid gap-2">
                     <Label htmlFor="quantity">Quantidade</Label>
