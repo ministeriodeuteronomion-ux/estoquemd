@@ -74,7 +74,7 @@ export default function AiChat() {
       console.error('Error calling AI flow:', error);
       const errorMessage: Message = {
         role: 'model',
-        text: `Desculpe, ocorreu um erro ao processar sua solicitação.`,
+        text: `Desculpe, ocorreu um erro ao processar sua solicitação. Detalhes: ${error.message}`,
       };
       setMessages((prev) => [...prev, errorMessage]);
     } finally {
