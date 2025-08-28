@@ -71,7 +71,7 @@ const stockAgentFlow = ai.defineFlow(
     });
     
     // The final response text from the AI.
-    const responseText = llmResponse.text();
+    const responseText = llmResponse.text;
     
     // Construct the new history including the AI's response.
     const newHistory = [
