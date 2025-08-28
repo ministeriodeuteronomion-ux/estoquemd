@@ -1,7 +1,7 @@
 'use client';
 
 import Image from 'next/image';
-import { PlusCircle, MoreHorizontal, File, Upload, Camera, X } from 'lucide-react';
+import { PlusCircle, MoreHorizontal, File, Upload, Camera, X, Share2, FileText, FileDown, Mail, MessageSquare } from 'lucide-react';
 import { useState, useRef, useEffect } from 'react';
 
 import { Badge } from '@/components/ui/badge';
@@ -30,6 +30,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
+  DropdownMenuGroup,
 } from '@/components/ui/dropdown-menu';
 import {
   Table,
@@ -233,7 +234,7 @@ export default function DashboardPage() {
     );
   });
 
-  const handleExport = () => {
+  const handleExportCsv = () => {
     if (filteredStockItems.length === 0) {
       toast({
         variant: 'destructive',
@@ -274,6 +275,13 @@ export default function DashboardPage() {
     });
   };
 
+  const handleExportPdf = () => {
+    toast({
+        title: 'Em breve!',
+        description: 'A exportação para PDF estará disponível em futuras atualizações.',
+    });
+  };
+
   return (
     <>
       <div className="flex items-center">
@@ -281,12 +289,42 @@ export default function DashboardPage() {
           Painel de Estoque
         </h1>
         <div className="ml-auto flex items-center gap-2">
-          <Button size="sm" variant="outline" className="h-8 gap-1" onClick={handleExport}>
-            <File className="h-3.5 w-3.5" />
-            <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">
-              Exportar
-            </span>
-          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button size="sm" variant="outline" className="h-8 gap-1">
+                <Share2 className="h-3.5 w-3.5" />
+                <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">
+                  Exportar
+                </span>
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuLabel>Opções de Exportação</DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuGroup>
+                <DropdownMenuItem onClick={handleExportCsv}>
+                  <FileDown className="mr-2" />
+                  Exportar para CSV
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={handleExportPdf}>
+                  <FileText className="mr-2" />
+                  Exportar para PDF
+                </DropdownMenuItem>
+              </DropdownMenuGroup>
+              <DropdownMenuSeparator />
+               <DropdownMenuGroup>
+                 <DropdownMenuItem disabled>
+                  <Mail className="mr-2" />
+                  Enviar PDF por Email
+                </DropdownMenuItem>
+                 <DropdownMenuItem disabled>
+                  <MessageSquare className="mr-2" />
+                  Enviar por WhatsApp
+                </DropdownMenuItem>
+               </DropdownMenuGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
+
           <Dialog open={isAddItemDialogOpen} onOpenChange={(open) => {
             setAddItemDialogOpen(open);
             if(!open) resetAddItemForm();
