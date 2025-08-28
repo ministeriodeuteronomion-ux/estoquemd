@@ -156,7 +156,7 @@ export default function DashboardLayout({
   return (
     <SidebarProvider>
       <Sidebar collapsible="icon">
-        <SidebarContent>
+        <SidebarContent className="flex flex-col">
            <SidebarHeader className="border-b">
             <Link href="/" className="flex items-center gap-2 font-semibold">
               {systemSettings.logoUrl ? (
@@ -167,9 +167,21 @@ export default function DashboardLayout({
               <span className="font-heading text-lg group-data-[collapsible=icon]:hidden">Estoque -MD-</span>
             </Link>
           </SidebarHeader>
-          <NavMenu />
-           <SidebarFooter className="mt-auto hidden md:flex">
-             <Card className="group-data-[collapsible=icon]:hidden">
+          <div className="flex-1 overflow-y-auto">
+            <NavMenu />
+          </div>
+           <SidebarFooter className="mt-auto">
+            <SidebarMenu>
+                <SidebarMenuItem>
+                    <SidebarMenuButton asChild tooltip="Logout">
+                        <Link href="/login">
+                            <LogOut className="h-4 w-4"/>
+                            <span className="sr-only sm:not-sr-only">Logout</span>
+                        </Link>
+                    </SidebarMenuButton>
+                </SidebarMenuItem>
+            </SidebarMenu>
+             <Card className="group-data-[collapsible=icon]:hidden mt-2">
               <CardHeader className="p-2 pt-0 md:p-4">
                 <CardTitle className="font-heading">Ajuda e Suporte</CardTitle>
                 <CardDescription>
@@ -212,6 +224,14 @@ export default function DashboardLayout({
                    <span className="font-heading text-lg">Estoque -MD-</span>
                 </Link>
                 <NavMenu inSheet={true} />
+                 <div className="border-t pt-2">
+                    <SidebarMenuButton asChild className="mx-[-0.65rem] flex items-center gap-4 rounded-xl px-3 py-2 text-muted-foreground hover:text-foreground">
+                        <Link href="/login">
+                            <LogOut className="h-5 w-5"/>
+                            Logout
+                        </Link>
+                    </SidebarMenuButton>
+                </div>
               </nav>
               <div className="mt-auto">
                  <Card>
