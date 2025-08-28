@@ -36,11 +36,11 @@ export default function AiChat() {
       const aiResponseText = await stockAgentFlow(input);
       const aiMessage: Message = { sender: 'ai', text: aiResponseText };
       setMessages((prev) => [...prev, aiMessage]);
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error calling AI flow:', error);
       const errorMessage: Message = {
         sender: 'ai',
-        text: 'Desculpe, ocorreu um erro ao processar sua solicitação.',
+        text: `Desculpe, ocorreu um erro ao processar sua solicitação: ${error.message || 'Erro desconhecido.'}`,
       };
       setMessages((prev) => [...prev, errorMessage]);
     } finally {
