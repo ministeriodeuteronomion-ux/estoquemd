@@ -195,7 +195,9 @@ export default function DashboardLayout({
             <DropdownMenuContent align="end">
               <DropdownMenuLabel>Minha Conta</DropdownMenuLabel>
               <DropdownMenuSeparator />
-              <DropdownMenuItem>Configurações</DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link href="/dashboard/settings">Configurações</Link>
+              </DropdownMenuItem>
               <DropdownMenuItem asChild>
                 <a href="https://wa.me/5521987393550" target="_blank">Suporte</a>
               </DropdownMenuItem>
