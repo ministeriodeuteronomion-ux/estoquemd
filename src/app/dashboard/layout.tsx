@@ -3,13 +3,8 @@ import {
   ArrowRightLeft,
   Bell,
   FileText,
-  Home,
   LayoutGrid,
-  LineChart,
-  LogOut,
-  Package,
   Package2,
-  Settings,
   Users,
   Archive,
 } from 'lucide-react';
@@ -19,7 +14,6 @@ import {
   AvatarFallback,
   AvatarImage,
 } from '@/components/ui/avatar';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -36,7 +30,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Input } from '@/components/ui/input';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { Logo } from '@/components/app/logo';
 
