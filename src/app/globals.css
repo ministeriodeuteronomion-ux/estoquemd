@@ -39,38 +39,38 @@
     --sidebar-ring: 222.2 84% 4.9%;
   }
   .dark {
-    --background: 347 55% 18%;
-    --foreground: 41 100% 87%;
-    --card: 347 55% 22%;
-    --card-foreground: 41 100% 87%;
-    --popover: 347 55% 18%;
-    --popover-foreground: 41 100% 87%;
-    --primary: 51 100% 50%;
-    --primary-foreground: 347 55% 10%;
-    --secondary: 347 55% 25%;
-    --secondary-foreground: 41 100% 87%;
-    --muted: 347 55% 25%;
-    --muted-foreground: 41 100% 75%;
-    --accent: 347 55% 28%;
-    --accent-foreground: 41 100% 87%;
+    --background: 351 68% 19%; /* #46141f */
+    --foreground: 49 100% 93%; /* #ffedbc */
+    --card: 351 68% 22%;
+    --card-foreground: 49 100% 93%;
+    --popover: 351 68% 16%;
+    --popover-foreground: 49 100% 93%;
+    --primary: 49 100% 85%;
+    --primary-foreground: 351 68% 10%;
+    --secondary: 351 68% 25%;
+    --secondary-foreground: 49 100% 93%;
+    --muted: 351 68% 25%;
+    --muted-foreground: 49 100% 85%;
+    --accent: 351 68% 28%;
+    --accent-foreground: 49 100% 93%;
     --destructive: 0 63% 31%;
     --destructive-foreground: 0 0% 98%;
-    --border: 347 55% 28%;
-    --input: 347 55% 28%;
-    --ring: 51 100% 50%;
+    --border: 351 68% 28%;
+    --input: 351 68% 28%;
+    --ring: 49 100% 85%;
     --chart-1: 220 70% 50%;
     --chart-2: 160 60% 45%;
     --chart-3: 30 80% 55%;
     --chart-4: 280 65% 60%;
     --chart-5: 340 75% 55%;
-    --sidebar-background: 347 55% 14%;
-    --sidebar-foreground: 41 100% 80%;
-    --sidebar-primary: 51 100% 50%;
-    --sidebar-primary-foreground: 347 55% 10%;
-    --sidebar-accent: 347 55% 22%;
-    --sidebar-accent-foreground: 41 100% 90%;
-    --sidebar-border: 347 55% 22%;
-    --sidebar-ring: 51 100% 50%;
+    --sidebar-background: 351 68% 14%;
+    --sidebar-foreground: 49 100% 90%;
+    --sidebar-primary: 49 100% 85%;
+    --sidebar-primary-foreground: 351 68% 10%;
+    --sidebar-accent: 351 68% 22%;
+    --sidebar-accent-foreground: 49 100% 93%;
+    --sidebar-border: 351 68% 22%;
+    --sidebar-ring: 49 100% 85%;
   }
 }
 
