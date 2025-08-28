@@ -40,7 +40,7 @@ export default function AiChat() {
       console.error('Error calling AI flow:', error);
       const errorMessage: Message = {
         sender: 'ai',
-        text: `Desculpe, ocorreu um erro ao processar sua solicitação: ${error.message || 'Erro desconhecido.'}`,
+        text: `Desculpe, ocorreu um erro ao processar sua solicitação. Por favor, tente novamente mais tarde.`,
       };
       setMessages((prev) => [...prev, errorMessage]);
     } finally {

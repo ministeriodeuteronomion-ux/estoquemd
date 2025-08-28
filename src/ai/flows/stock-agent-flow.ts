@@ -23,7 +23,7 @@ export const stockAgentFlow = ai.defineFlow(
       Usuário: ${query}
       Assistente:`,
       tools: [getStockSummary, findItems, registerMovement],
-      model: 'googleai/gemini-1.5-pro',
+      model: 'googleai/gemini-1.5-flash',
     });
 
     return llmResponse.text;
