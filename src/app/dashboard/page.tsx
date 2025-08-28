@@ -1,7 +1,7 @@
 'use client';
 
 import Image from 'next/image';
-import { PlusCircle, MoreHorizontal, File, Upload, Camera, X, Share2, FileText, FileDown, Mail, MessageSquare } from 'lucide-react';
+import { PlusCircle, MoreHorizontal, File, Upload, Camera, X, Share2, FileText, FileDown, Mail, MessageSquare, ArrowUpCircle, ArrowDownCircle } from 'lucide-react';
 import { useState, useRef, useEffect } from 'react';
 
 import { Badge } from '@/components/ui/badge';
@@ -22,6 +22,7 @@ import {
   DialogTitle,
   DialogFooter,
   DialogClose,
+  DialogDescription,
 } from '@/components/ui/dialog';
 import {
   DropdownMenu,
@@ -52,7 +53,18 @@ import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
-const initialStockItems = [
+type StockItem = {
+    id: string;
+    imageUrl: string;
+    dataAiHint: string;
+    name: string;
+    category: string;
+    quantity: number;
+    unit: string;
+    location: string;
+};
+
+const initialStockItems: StockItem[] = [
   {
     id: '1',
     imageUrl: 'https://picsum.photos/id/10/400/400',
@@ -138,6 +150,10 @@ export default function DashboardPage() {
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [showCamera, setShowCamera] = useState(false);
   const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
+
+  const [isMovementDialogOpen, setMovementDialogOpen] = useState(false);
+  const [selectedItemForMovement, setSelectedItemForMovement] = useState<StockItem | null>(null);
+  const [movementType, setMovementType] = useState<'entry' | 'exit' | null>(null);
 
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -225,6 +241,54 @@ export default function DashboardPage() {
         description: `Item "${newItem.name}" adicionado ao estoque.`,
     });
   }
+
+  const handleMovement = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!selectedItemForMovement || !movementType) return;
+
+    const formData = new FormData(e.currentTarget);
+    const quantity = parseInt(formData.get('quantity') as string, 10);
+
+    if (isNaN(quantity) || quantity <= 0) {
+      toast({
+        variant: 'destructive',
+        title: 'Quantidade Inválida',
+        description: 'Por favor, insira uma quantidade válida.',
+      });
+      return;
+    }
+
+    setStockItems(prevItems =>
+      prevItems.map(item => {
+        if (item.id === selectedItemForMovement.id) {
+          const newQuantity = movementType === 'entry' ? item.quantity + quantity : item.quantity - quantity;
+          if (newQuantity < 0) {
+            toast({
+              variant: 'destructive',
+              title: 'Estoque Insuficiente',
+              description: `Não é possível registrar a saída de ${quantity} ${item.unit}(s) para "${item.name}".`,
+            });
+            return item;
+          }
+          return { ...item, quantity: newQuantity };
+        }
+        return item;
+      })
+    );
+    
+    toast({
+        title: 'Movimentação Registrada!',
+        description: `${movementType === 'entry' ? 'Entrada' : 'Saída'} de ${quantity} ${selectedItemForMovement.unit}(s) para o item "${selectedItemForMovement.name}".`,
+    });
+
+    setMovementDialogOpen(false);
+  };
+
+  const openMovementDialog = (item: StockItem, type: 'entry' | 'exit') => {
+    setSelectedItemForMovement(item);
+    setMovementType(type);
+    setMovementDialogOpen(true);
+  };
 
   const filteredStockItems = stockItems.filter((item) => {
     return (
@@ -460,6 +524,46 @@ export default function DashboardPage() {
               </form>
             </DialogContent>
           </Dialog>
+
+          <Dialog open={isMovementDialogOpen} onOpenChange={setMovementDialogOpen}>
+            <DialogContent>
+                <DialogHeader>
+                <DialogTitle className="flex items-center gap-2">
+                    {movementType === 'entry' ? <ArrowUpCircle className="text-green-500" /> : <ArrowDownCircle className="text-red-500" />}
+                    Registrar {movementType === 'entry' ? 'Entrada' : 'Saída'}
+                </DialogTitle>
+                <DialogDescription>
+                    Item: <strong>{selectedItemForMovement?.name}</strong>
+                    <br />
+                    Estoque atual: {selectedItemForMovement?.quantity} {selectedItemForMovement?.unit}(s)
+                </DialogDescription>
+                </DialogHeader>
+                <form onSubmit={handleMovement} className="grid gap-4 py-4">
+                    <div className="grid grid-cols-4 items-center gap-4">
+                        <Label htmlFor="quantity" className="text-right">
+                        Quantidade
+                        </Label>
+                        <Input
+                        id="quantity"
+                        name="quantity"
+                        type="number"
+                        className="col-span-3"
+                        required
+                        min="1"
+                        />
+                    </div>
+                    <DialogFooter>
+                        <DialogClose asChild>
+                        <Button type="button" variant="secondary">
+                            Cancelar
+                        </Button>
+                        </DialogClose>
+                        <Button type="submit">Confirmar Movimentação</Button>
+                    </DialogFooter>
+                </form>
+            </DialogContent>
+           </Dialog>
+
         </div>
       </div>
 
@@ -586,8 +690,12 @@ export default function DashboardPage() {
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
                         <DropdownMenuLabel>Ações</DropdownMenuLabel>
-                        <DropdownMenuItem>Registrar Entrada</DropdownMenuItem>
-                        <DropdownMenuItem>Registrar Saída</DropdownMenuItem>
+                        <DropdownMenuItem onSelect={() => openMovementDialog(item, 'entry')}>
+                            Registrar Entrada
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onSelect={() => openMovementDialog(item, 'exit')}>
+                            Registrar Saída
+                        </DropdownMenuItem>
                         <DropdownMenuSeparator />
                         <DropdownMenuItem>Editar</DropdownMenuItem>
                         <DropdownMenuItem>Excluir</DropdownMenuItem>
