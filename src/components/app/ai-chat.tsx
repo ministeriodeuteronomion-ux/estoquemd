@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -48,7 +49,7 @@ export default function AiChat() {
   };
 
   return (
-    <Card className="flex h-[32rem] flex-col border-0 shadow-none">
+    <Card className="flex h-[32rem] flex-col border-0 shadow-none bg-background">
       <CardHeader className="text-center">
         <CardTitle className="font-heading flex items-center justify-center gap-2">
           <Bot /> Agente de Estoque
