@@ -11,9 +11,8 @@ import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
 import { useStore, StockItem, Movement } from '@/lib/store';
 
-// Initialize the store to get the latest state. This is a workaround for using
-// Zustand on the server-side within Genkit tools for this prototype.
-const state = useStore.getState();
+// NOTE: We call useStore.getState() inside each tool to ensure we get the
+// latest state from the client-side store on every tool invocation.
 
 export const getStockSummary = ai.defineTool(
   {
@@ -31,6 +30,7 @@ export const getStockSummary = ai.defineTool(
   },
   async () => {
     console.log('[Tool Call]: getStockSummary');
+    const state = useStore.getState();
     const items = state.stockItems;
     return items.map((item: StockItem) => ({
       name: item.name,
@@ -65,6 +65,7 @@ export const findItems = ai.defineTool(
   },
   async ({ query }) => {
     console.log(`[Tool Call]: findItems with query: ${query}`);
+    const state = useStore.getState();
     const lowerCaseQuery = query.toLowerCase();
     
     const results = state.stockItems.filter(item => 
@@ -105,6 +106,7 @@ export const registerMovement = ai.defineTool(
     console.log(
       `[Tool Call]: registerMovement for ${itemName}, type: ${type}, quantity: ${quantity}`
     );
+    const state = useStore.getState();
     const lowerCaseItemName = itemName.toLowerCase();
     const matchingItems = state.stockItems.filter(
         (i: StockItem) => i.name.toLowerCase().includes(lowerCaseItemName)
@@ -137,7 +139,9 @@ export const registerMovement = ai.defineTool(
     // This action will update the store state for the next tool call in the same session.
     state.addMovement(newMovement);
     
-    const updatedItem = state.stockItems.find(i => i.id === item.id);
+    // We need to get the state again to find the updated item quantity
+    const updatedState = useStore.getState();
+    const updatedItem = updatedState.stockItems.find(i => i.id === item.id);
 
 
     return {
