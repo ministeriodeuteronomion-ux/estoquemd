@@ -31,7 +31,7 @@ function ManagementSection({
   description: string;
   items: ManagementItem[];
   addItem: (name: string) => boolean;
-  removeItem: (id: string) => void;
+  removeItem: (id: string, name: string) => void;
   itemName: string;
 }) {
   const [newItemName, setNewItemName] = useState('');
@@ -61,15 +61,6 @@ function ManagementSection({
             description: `${itemName} já existente.`,
         });
     }
-  };
-
-  const handleRemoveItem = (id: string, name: string) => {
-    removeItem(id);
-    toast({
-        variant: 'default',
-        title: 'Removido!',
-        description: `${itemName} "${name}" foi removido(a).`,
-    });
   };
 
   return (
@@ -112,7 +103,7 @@ function ManagementSection({
                   variant="ghost"
                   size="icon"
                   className="h-8 w-8"
-                  onClick={() => handleRemoveItem(item.id, item.name)}
+                  onClick={() => removeItem(item.id, item.name)}
                 >
                   <Trash2 className="h-4 w-4 text-muted-foreground hover:text-destructive" />
                   <span className="sr-only">Remover {item.name}</span>
@@ -132,9 +123,42 @@ function ManagementSection({
 }
 
 export default function ManagementPage() {
-  const { categories, addCategory, removeCategory } = useStore();
-  const { locations, addLocation, removeLocation } = useStore();
-  const { units, addUnit, removeUnit } = useStore();
+  const { 
+      categories, addCategory, removeCategory, 
+      locations, addLocation, removeLocation, 
+      units, addUnit, removeUnit,
+      stockItems 
+  } = useStore();
+  const { toast } = useToast();
+
+  const createRemoveHandler = (
+    type: 'category' | 'location' | 'unit', 
+    removerFn: (id: string) => void
+    ) => {
+    return (id: string, name: string) => {
+      const isInUse = stockItems.some(item => item[type] === name);
+      
+      if (isInUse) {
+        toast({
+          variant: 'destructive',
+          title: 'Exclusão Bloqueada',
+          description: `A ${type.toLowerCase()} "${name}" está vinculada a um ou mais itens e não pode ser removida.`,
+        });
+        return;
+      }
+      
+      removerFn(id);
+      toast({
+          variant: 'default',
+          title: 'Removido!',
+          description: `${type.charAt(0).toUpperCase() + type.slice(1)} "${name}" foi removido(a).`,
+      });
+    };
+  };
+
+  const handleRemoveCategory = createRemoveHandler('category', removeCategory);
+  const handleRemoveLocation = createRemoveHandler('location', removeLocation);
+  const handleRemoveUnit = createRemoveHandler('unit', removeUnit);
 
   return (
     <div className="flex flex-1 flex-col gap-4">
@@ -155,7 +179,7 @@ export default function ManagementPage() {
             description="Gerencie as categorias para organizar seus itens de estoque."
             items={categories}
             addItem={addCategory}
-            removeItem={removeCategory}
+            removeItem={handleRemoveCategory}
             itemName="Categoria"
           />
         </TabsContent>
@@ -165,7 +189,7 @@ export default function ManagementPage() {
             description="Gerencie os locais onde os itens são armazenados."
             items={locations}
             addItem={addLocation}
-            removeItem={removeLocation}
+            removeItem={handleRemoveLocation}
             itemName="Local"
           />
         </TabsContent>
@@ -175,7 +199,7 @@ export default function ManagementPage() {
             description="Gerencie as unidades de medida para os itens (ex: Unidade, Pacote, Kg)."
             items={units}
             addItem={addUnit}
-            removeItem={removeUnit}
+            removeItem={handleRemoveUnit}
             itemName="Unidade"
           />
         </TabsContent>

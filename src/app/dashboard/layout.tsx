@@ -96,8 +96,8 @@ export default function DashboardLayout({
                 </CardDescription>
               </CardHeader>
               <CardContent className="p-2 pt-0 md:p-4 md:pt-0">
-                <Button size="sm" className="w-full">
-                  Contatar Suporte
+                <Button size="sm" className="w-full" asChild>
+                  <a href="https://wa.me/55219837393550" target="_blank">Contatar Suporte</a>
                 </Button>
               </CardContent>
             </Card>
@@ -171,8 +171,8 @@ export default function DashboardLayout({
                         </CardDescription>
                     </CardHeader>
                     <CardContent>
-                        <Button size="sm" className="w-full">
-                        Contatar Suporte
+                        <Button size="sm" className="w-full" asChild>
+                          <a href="https://wa.me/55219837393550" target="_blank">Contatar Suporte</a>
                         </Button>
                     </CardContent>
                 </Card>
