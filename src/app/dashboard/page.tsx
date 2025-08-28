@@ -104,17 +104,28 @@ const initialStockItems = [
   },
 ];
 
+// In a real app, this data would come from a context, state management library, or an API call.
+// For now, we are simulating the data that would be managed on the "Gerenciamento" page.
 const categories = [
-  'Descartáveis',
-  'Curativos',
-  'Medicamentos',
-  'Soluções',
-  'EPIs',
+  { id: 'cat1', name: 'Descartáveis' },
+  { id: 'cat2', name: 'Curativos' },
+  { id: 'cat3', name: 'Medicamentos' },
+  { id: 'cat4', name: 'Soluções' },
+  { id: 'cat5', name: 'EPIs' },
 ];
 const locations = [
-  'Almoxarifado A',
-  'Farmácia Central',
-  'Almoxarifado B',
+  { id: 'loc1', name: 'Almoxarifado A' },
+  { id: 'loc2', name: 'Farmácia Central' },
+  { id: 'loc3', name: 'Almoxarifado B' },
+];
+const units = [
+  { id: 'un1', name: 'Unidade' },
+  { id: 'un2', name: 'Pacote' },
+  { id: 'un3', name: 'Comprimido' },
+  { id: 'un4', name: 'Bolsa' },
+  { id: 'un5', name: 'Par' },
+  { id: 'un6', name: 'Metros' },
+  { id: 'un7', name: 'Kg' },
 ];
 
 export default function DashboardPage() {
@@ -206,8 +217,12 @@ export default function DashboardPage() {
       imageUrl: imagePreview || `https://picsum.photos/seed/${Math.random()}/400/400`,
       dataAiHint: 'new item',
     };
-    setStockItems([...stockItems, newItem]);
+    setStockItems([newItem, ...stockItems]);
     setAddItemDialogOpen(false);
+     toast({
+        title: 'Sucesso!',
+        description: `Item "${newItem.name}" adicionado ao estoque.`,
+    });
   }
 
   const filteredStockItems = stockItems.filter((item) => {
@@ -253,7 +268,7 @@ export default function DashboardPage() {
                     <div className="col-span-3">
                          {imagePreview && !showCamera && (
                             <div className="relative w-full aspect-video rounded-md overflow-hidden group">
-                                <Image src={imagePreview} alt="Pré-visualização do item" layout="fill" objectFit="cover" />
+                                <Image src={imagePreview} alt="Pré-visualização do item" fill objectFit="cover" />
                                 <Button
                                     variant="destructive"
                                     size="icon"
@@ -314,8 +329,8 @@ export default function DashboardPage() {
                     </SelectTrigger>
                     <SelectContent>
                       {categories.map((category) => (
-                        <SelectItem key={category} value={category}>
-                          {category}
+                        <SelectItem key={category.id} value={category.name}>
+                          {category.name}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -325,7 +340,18 @@ export default function DashboardPage() {
                   <Label htmlFor="unit" className="text-right">
                     Unidade
                   </Label>
-                  <Input id="unit" name="unit" className="col-span-3" required placeholder="Ex: Metros, cm, kg, unidade..."/>
+                   <Select name="unit" required>
+                    <SelectTrigger className="col-span-3">
+                      <SelectValue placeholder="Selecione uma unidade" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {units.map((unit) => (
+                        <SelectItem key={unit.id} value={unit.name}>
+                          {unit.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
                  <div className="grid grid-cols-4 items-center gap-4">
                   <Label htmlFor="location" className="text-right">
@@ -337,8 +363,8 @@ export default function DashboardPage() {
                     </SelectTrigger>
                     <SelectContent>
                       {locations.map((location) => (
-                        <SelectItem key={location} value={location}>
-                          {location}
+                        <SelectItem key={location.id} value={location.name}>
+                          {location.name}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -378,8 +404,8 @@ export default function DashboardPage() {
               <SelectContent>
                 <SelectItem value="all">Todas as categorias</SelectItem>
                 {categories.map((category) => (
-                  <SelectItem key={category} value={category}>
-                    {category}
+                  <SelectItem key={category.id} value={category.name}>
+                    {category.name}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -391,8 +417,8 @@ export default function DashboardPage() {
               <SelectContent>
                 <SelectItem value="all">Todos os locais</SelectItem>
                 {locations.map((location) => (
-                  <SelectItem key={location} value={location}>
-                    {location}
+                  <SelectItem key={location.id} value={location.name}>
+                    {location.name}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -497,7 +523,7 @@ export default function DashboardPage() {
         <CardFooter>
           <div className="text-xs text-muted-foreground">
             Mostrando <strong>1-{filteredStockItems.length}</strong> de{' '}
-            <strong>{filteredStockItems.length}</strong> itens
+            <strong>{stockItems.length}</strong> itens
           </div>
         </CardFooter>
       </Card>
