@@ -162,12 +162,12 @@ export default function DashboardPage() {
               value={nameFilter}
               onChange={(e) => setNameFilter(e.target.value)}
             />
-            <Select onValueChange={setCategoryFilter} value={categoryFilter}>
+            <Select onValueChange={(value) => setCategoryFilter(value === 'all' ? '' : value)} value={categoryFilter}>
               <SelectTrigger className="max-w-[180px]">
                 <SelectValue placeholder="Filtrar por categoria" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="">Todas as categorias</SelectItem>
+                <SelectItem value="all">Todas as categorias</SelectItem>
                 {categories.map((category) => (
                   <SelectItem key={category} value={category}>
                     {category}
@@ -175,12 +175,12 @@ export default function DashboardPage() {
                 ))}
               </SelectContent>
             </Select>
-            <Select onValueChange={setLocationFilter} value={locationFilter}>
+            <Select onValueChange={(value) => setLocationFilter(value === 'all' ? '' : value)} value={locationFilter}>
               <SelectTrigger className="max-w-[180px]">
                 <SelectValue placeholder="Filtrar por local" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="">Todos os locais</SelectItem>
+                <SelectItem value="all">Todos os locais</SelectItem>
                 {locations.map((location) => (
                   <SelectItem key={location} value={location}>
                     {location}
