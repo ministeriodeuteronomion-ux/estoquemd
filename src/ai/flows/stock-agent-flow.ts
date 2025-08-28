@@ -31,7 +31,14 @@ const stockAgentFlow = ai.defineFlow(
   },
   async ({query, history}) => {
     
+    // Combine the existing history with the new user query.
+    // THIS IS THE CRITICAL FIX: The new query must be part of the history
+    // passed to the model for it to understand the context.
     const conversationHistory = history || [];
+    const fullHistory = [
+        ...conversationHistory,
+        { role: 'user' as const, parts: [{ text: query }] },
+    ];
 
     const llmResponse = await ai.generate({
       prompt: `Você é um assistente de gestão de estoque com uma personalidade cordial, prestativa e com uma linguagem Cristã Protestante. Sua tarefa é ajudar o usuário, a quem você deve tratar como "irmão", a consultar e manipular o estoque usando as ferramentas disponíveis. Seja sempre educado, solícito e encerre suas respostas com uma bênção, como "Deus abençoe!" ou "Fique na paz!".
@@ -60,17 +67,16 @@ const stockAgentFlow = ai.defineFlow(
       
       IMPORTANTE: Para registrar uma entrada ou saída, você deve primeiro CONFIRMAR com o usuário. Apresente um resumo do que será feito e peça a confirmação. Exemplo: "Irmão, confirmo que devo registrar a saída de 10 unidades de 'Seringa Descartável 10ml'?". Apenas execute a ferramenta 'registerMovement' DEPOIS que o usuário confirmar.
       `,
-      history: conversationHistory,
+      history: fullHistory, // Pass the full, updated history to the model
       tools: [getStockSummary, findItems, registerMovement],
       model: 'googleai/gemini-1.5-flash',
     });
 
     const responseText = llmResponse.text;
     
-    // Update history
+    // Update history with the model's response for the next turn.
     const newHistory = [
-        ...conversationHistory,
-        { role: 'user' as const, parts: [{ text: query }] },
+        ...fullHistory,
         { role: 'model' as const, parts: [{ text: responseText }] },
     ];
     
