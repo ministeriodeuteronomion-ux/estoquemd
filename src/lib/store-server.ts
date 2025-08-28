@@ -76,9 +76,7 @@ let memoryState: DbState | null = null;
  * This is our "database connection" initializer.
  */
 async function ensureStateLoaded() {
-  if (memoryState) {
-    return;
-  }
+  // Always re-read from the file to get the latest state.
   const fileState = await readState();
   if (fileState) {
     memoryState = fileState;
@@ -137,6 +135,8 @@ export async function addStockMovement(
         message: `Estoque insuficiente para "${itemName}". Quantidade atual: ${item.quantity}.`,
         };
     }
+    
+    const stateBeforeChanges = JSON.parse(JSON.stringify(memoryState));
 
     // Update quantity
     const updatedQuantity = type === 'entry' ? item.quantity + quantity : item.quantity - quantity;
@@ -154,11 +154,16 @@ export async function addStockMovement(
     memoryState.movements.unshift(newMovement);
 
     // Save the entire state back to the file
-    await writeState(memoryState);
-
-    return {
-        success: true,
-        message: `Movimentação de ${type === 'entry' ? 'entrada' : 'saída'} para "${itemName}" registrada com sucesso.`,
-        updatedQuantity: updatedQuantity,
-    };
+    try {
+        await writeState(memoryState);
+        return {
+            success: true,
+            message: `Movimentação de ${type === 'entry' ? 'entrada' : 'saída'} para "${itemName}" registrada com sucesso.`,
+            updatedQuantity: updatedQuantity,
+        };
+    } catch(e) {
+        console.error("Failed to write state, reverting memory state.", e)
+        memoryState = stateBeforeChanges;
+        return { success: false, message: 'Ocorreu um erro ao salvar a movimentação no banco de dados.' };
+    }
 }
