@@ -26,7 +26,6 @@ export default function AiChat() {
   const scrollAreaRef = useRef<HTMLDivElement>(null);
 
   const getInitialMessage = (): Message => {
-      const userName = currentUser ? currentUser.name.split(' ')[0] : 'irmão(ã)';
       return {
           role: 'model',
           text: `Olá! Sou o assistente Mathétes. Como posso ajudar?`
@@ -130,7 +129,7 @@ export default function AiChat() {
                 >
                   <Markdown
                     components={{
-                        img: ({node, ...props}) => <img className="w-full rounded-md mt-2" alt={props.alt || ''} {...props} />,
+                        img: ({node, ...props}) => <img className="aspect-square w-full rounded-md mt-2" alt={props.alt || ''} {...props} />,
                     }}
                   >{msg.text}</Markdown>
                 </div>
