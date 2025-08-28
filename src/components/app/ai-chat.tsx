@@ -7,12 +7,11 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Input } from '../ui/input';
 import { Button } from '../ui/button';
 import { ScrollArea } from '../ui/scroll-area';
-import { stockAgentFlow } from '@/ai/flows/stock-agent-flow';
+import { runStockAgentFlow } from '@/ai/flows/stock-agent-flow';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { cn } from '@/lib/utils';
 import Markdown from 'react-markdown';
 import { useStore } from '@/lib/store';
-import Image from 'next/image';
 import { Logo } from './logo';
 
 
@@ -24,6 +23,7 @@ type Message = {
 export default function AiChat() {
   const { systemSettings, users } = useStore();
   const currentUser = users.find(u => u.email === 'lucio.cardoso@deuteronomion.com');
+  const scrollAreaRef = useRef<HTMLDivElement>(null);
 
   const getInitialMessage = () => {
       const userName = currentUser ? currentUser.name.split(' ')[0] : 'irmão(ã)';
@@ -36,7 +36,7 @@ export default function AiChat() {
   const [messages, setMessages] = useState<Message[]>(getInitialMessage);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const scrollAreaRef = useRef<HTMLDivElement>(null);
+
   
   useEffect(() => {
     // When the component opens, reset messages to the initial state
@@ -44,10 +44,12 @@ export default function AiChat() {
     if (messages.length <= 1) {
         setMessages(getInitialMessage());
     }
+     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentUser]);
 
 
   useEffect(() => {
+    // Auto-scroll to the bottom when messages change
     if (scrollAreaRef.current) {
         scrollAreaRef.current.scrollTo({
             top: scrollAreaRef.current.scrollHeight,
@@ -67,14 +69,14 @@ export default function AiChat() {
     setIsLoading(true);
 
     try {
-      const aiResponseText = await stockAgentFlow(input);
+      const aiResponseText = await runStockAgentFlow(input);
       const aiMessage: Message = { sender: 'ai', text: aiResponseText };
       setMessages((prev) => [...prev, aiMessage]);
     } catch (error: any) {
       console.error('Error calling AI flow:', error);
       const errorMessage: Message = {
         sender: 'ai',
-        text: `Desculpe, ocorreu um erro ao processar sua solicitação. Por favor, tente novamente mais tarde.`,
+        text: `Desculpe, ocorreu um erro ao processar sua solicitação: ${error.message}`,
       };
       setMessages((prev) => [...prev, errorMessage]);
     } finally {
@@ -97,13 +99,13 @@ export default function AiChat() {
        </div>
         <CardHeader className="text-center pt-8">
             <CardTitle className="font-heading text-2xl flex items-center justify-center gap-2">
-                <Bot className="h-6 w-6" />
+                <Bot className="h-7 w-7" />
                 Mathétes -MD-
             </CardTitle>
             <p className="text-sm text-muted-foreground">
                 Gestão de Estoque -MD-
             </p>
-            <CardDescription className="pt-2">
+            <CardDescription className="pt-2 text-xs">
             Faça perguntas ou dê comandos sobre o estoque.
             </CardDescription>
         </CardHeader>
@@ -133,7 +135,11 @@ export default function AiChat() {
                       : 'rounded-bl-none bg-muted'
                   )}
                 >
-                  <Markdown>{msg.text}</Markdown>
+                  <Markdown
+                    components={{
+                        img: ({node, ...props}) => <img className="w-full rounded-md" {...props} />,
+                    }}
+                  >{msg.text}</Markdown>
                 </div>
                  {msg.sender === 'user' && (
                   <Avatar className="h-8 w-8">
@@ -166,6 +172,7 @@ export default function AiChat() {
             onChange={(e) => setInput(e.target.value)}
             placeholder="Digite seu comando..."
             disabled={isLoading}
+            className="text-sm"
           />
           <Button type="submit" size="icon" disabled={isLoading}>
             <Send className="h-4 w-4" />
@@ -175,3 +182,4 @@ export default function AiChat() {
     </Card>
   );
 }
+
