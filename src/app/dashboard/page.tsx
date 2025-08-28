@@ -325,7 +325,7 @@ export default function DashboardPage() {
                   <Label htmlFor="unit" className="text-right">
                     Unidade
                   </Label>
-                  <Input id="unit" name="unit" className="col-span-3" required/>
+                  <Input id="unit" name="unit" className="col-span-3" required placeholder="Ex: Metros, cm, kg, unidade..."/>
                 </div>
                  <div className="grid grid-cols-4 items-center gap-4">
                   <Label htmlFor="location" className="text-right">
