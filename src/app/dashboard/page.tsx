@@ -480,7 +480,7 @@ export default function DashboardPage() {
                    <Select name="unit" required defaultValue={editingItem?.unit}>
                     <SelectTrigger className="col-span-3">
                       <SelectValue placeholder="Selecione uma unidade" />
-                    </Trigger>
+                    </SelectTrigger>
                     <SelectContent>
                       {units.map((unit) => (
                         <SelectItem key={unit.id} value={unit.name}>
