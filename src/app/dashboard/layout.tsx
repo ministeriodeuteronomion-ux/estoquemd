@@ -18,6 +18,8 @@ import {
   PanelLeft,
   Cog,
   Bot,
+  MessageSquare,
+  Mail,
 } from 'lucide-react';
 import {
   SidebarProvider,
@@ -146,6 +148,44 @@ function NavMenu({ inSheet = false }: { inSheet?: boolean }) {
   );
 }
 
+function SupportCard({isMobile = false} : {isMobile?: boolean}) {
+    const { systemSettings } = useStore();
+    
+    return (
+        <Card className={isMobile ? "" : "group-data-[collapsible=icon]:hidden mt-2"}>
+            <CardHeader className="p-2 pt-0 md:p-4">
+                <CardTitle className="font-heading">Ajuda e Suporte</CardTitle>
+                <CardDescription>
+                Precisa de ajuda? Entre em contato com nossa equipe de suporte.
+                </CardDescription>
+            </CardHeader>
+            <CardContent className="p-2 pt-0 md:p-4 md:pt-0">
+                 <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                        <Button size="sm" className="w-full">
+                           Contatar Suporte
+                        </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent>
+                         <DropdownMenuLabel>Canais de Suporte</DropdownMenuLabel>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem asChild>
+                             <a href={`https://wa.me/${systemSettings.supportWhatsapp}`} target="_blank" className="flex items-center gap-2 cursor-pointer">
+                                <MessageSquare className="h-4 w-4"/> WhatsApp
+                             </a>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem asChild>
+                           <a href={`mailto:${systemSettings.supportEmail}`} className="flex items-center gap-2 cursor-pointer">
+                                <Mail className="h-4 w-4"/> Email
+                            </a>
+                        </DropdownMenuItem>
+                    </DropdownMenuContent>
+                 </DropdownMenu>
+            </CardContent>
+        </Card>
+    );
+}
+
 
 export default function DashboardLayout({
   children,
@@ -190,19 +230,7 @@ export default function DashboardLayout({
                     </SidebarMenuButton>
                 </SidebarMenuItem>
             </SidebarMenu>
-             <Card className="group-data-[collapsible=icon]:hidden mt-2">
-              <CardHeader className="p-2 pt-0 md:p-4">
-                <CardTitle className="font-heading">Ajuda e Suporte</CardTitle>
-                <CardDescription>
-                  Precisa de ajuda? Entre em contato com nossa equipe de suporte.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="p-2 pt-0 md:p-4 md:pt-0">
-                <Button size="sm" className="w-full" asChild>
-                  <a href={`https://wa.me/${systemSettings.supportWhatsapp}`} target="_blank">Contatar Suporte</a>
-                </Button>
-              </CardContent>
-            </Card>
+            <SupportCard />
           </SidebarFooter>
         </SidebarContent>
       </Sidebar>
@@ -284,19 +312,7 @@ export default function DashboardLayout({
                     </div>
                 </nav>
                 <div className="mt-auto">
-                    <Card>
-                        <CardHeader>
-                            <CardTitle className="font-heading">Ajuda e Suporte</CardTitle>
-                            <CardDescription>
-                            Precisa de ajuda? Entre em contato com nossa equipe de suporte.
-                            </CardDescription>
-                        </CardHeader>
-                        <CardContent>
-                            <Button size="sm" className="w-full" asChild>
-                            <a href={`https://wa.me/${systemSettings.supportWhatsapp}`} target="_blank">Contatar Suporte</a>
-                            </Button>
-                        </CardContent>
-                    </Card>
+                    <SupportCard isMobile={true} />
                 </div>
                 </SheetContent>
             </Sheet>
