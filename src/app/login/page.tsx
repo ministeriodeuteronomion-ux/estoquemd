@@ -80,7 +80,7 @@ export default function LoginPage() {
             <Logo className="mx-auto h-12 w-12 text-primary" />
           )}
           <CardTitle className="font-heading text-2xl">
-            Bem-vindo ao Estoque-MD
+            Bem-vindo ao Estoque -MD-
           </CardTitle>
           <CardDescription>
             Insira seu e-mail para acessar o painel

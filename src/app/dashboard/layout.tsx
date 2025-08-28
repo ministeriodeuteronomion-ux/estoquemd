@@ -164,7 +164,7 @@ export default function DashboardLayout({
               ) : (
                 <Logo className="h-6 w-6 text-primary" />
               )}
-              <span className="font-heading text-lg group-data-[collapsible=icon]:hidden">Estoque-MD</span>
+              <span className="font-heading text-lg group-data-[collapsible=icon]:hidden">Estoque -MD-</span>
             </Link>
           </SidebarHeader>
           <NavMenu />
@@ -209,7 +209,7 @@ export default function DashboardLayout({
                   ) : (
                     <Logo className="h-6 w-6 text-primary" />
                   )}
-                   <span className="font-heading text-lg">Estoque-MD</span>
+                   <span className="font-heading text-lg">Estoque -MD-</span>
                 </Link>
                 <NavMenu inSheet={true} />
               </nav>

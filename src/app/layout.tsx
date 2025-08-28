@@ -15,7 +15,7 @@ const fontSpaceGrotesk = Space_Grotesk({
 });
 
 export const metadata: Metadata = {
-  title: 'Estoque-MD',
+  title: 'Estoque -MD-',
   description: 'Gerenciamento de estoque de materiais e medicamentos.',
 };
 

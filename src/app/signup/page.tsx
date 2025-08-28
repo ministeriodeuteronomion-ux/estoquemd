@@ -73,7 +73,7 @@ export default function SignupPage() {
           )}
           <CardTitle className="font-heading text-2xl">Criar Conta</CardTitle>
           <CardDescription>
-            Crie sua conta para acessar o Estoque-MD
+            Crie sua conta para acessar o Estoque -MD-
           </CardDescription>
         </CardHeader>
         <CardContent>
