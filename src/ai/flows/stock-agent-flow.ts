@@ -15,8 +15,16 @@ const stockAgentFlow = ai.defineFlow(
     outputSchema: z.string(),
   },
   async (query) => {
+    const now = new Date();
+    const formattedDateTime = now.toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' });
+
+    const promptWithDate = `
+      Hoje é ${formattedDateTime}. Responda à seguinte pergunta do usuário.
+      Pergunta: "${query}"
+    `;
+
     const llmResponse = await ai.generate({
-      prompt: query,
+      prompt: promptWithDate,
       model: 'googleai/gemini-1.5-flash',
     });
 
