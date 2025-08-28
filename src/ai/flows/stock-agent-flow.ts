@@ -25,12 +25,14 @@ export const stockAgentFlow = ai.defineFlow(
       Quando o usuário pedir para encontrar um item e a ferramenta 'findItems' retornar resultados, formate a resposta para cada item como um card em markdown, da seguinte forma:
 
       ---
-      ![${'imagem do item'}]($'{'item.imageUrl'}?w=100&h=100')
-      **${'item.name'}**
-      - **Categoria:** ${'item.category'}
-      - **Quantidade:** ${'item.quantity'} ${'item.unit'}
-      - **Local:** ${'item.location'}
+      ![imagem do item](item.imageUrl)
+      **item.name**
+      - **Categoria:** item.category
+      - **Quantidade:** item.quantity item.unit
+      - **Local:** item.location
       ---
+
+      Substitua os valores 'item.name', 'item.imageUrl', etc., pelos dados reais retornados pela ferramenta. Se a ferramenta retornar uma imagem de picsum.photos, adicione '?w=100&h=100' ao final da URL da imagem.
 
       Se nenhum item for encontrado, informe ao usuário que nenhum item corresponde à pesquisa.
       
