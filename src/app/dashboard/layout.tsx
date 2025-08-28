@@ -33,11 +33,20 @@ import {
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { Logo } from '@/components/app/logo';
 
+// Mocked user data for demonstration purposes
+// To test as a regular user, change 'role' to 'User'
+const currentUser = {
+  name: 'Administrador',
+  role: 'Admin',
+};
+
 export default function DashboardLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const isAdmin = currentUser.role === 'Admin';
+
   return (
     <div className="grid min-h-screen w-full md:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr]">
       <div className="hidden border-r md:block">
@@ -78,13 +87,15 @@ export default function DashboardLayout({
                 <Archive className="h-4 w-4" />
                 Gerenciamento
               </Link>
-              <Link
-                href="/dashboard/admin/users"
-                className="flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all hover:text-primary"
-              >
-                <Users className="h-4 w-4" />
-                Administração
-              </Link>
+              {isAdmin && (
+                <Link
+                  href="/dashboard/admin/users"
+                  className="flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all hover:text-primary"
+                >
+                  <Users className="h-4 w-4" />
+                  Administração
+                </Link>
+              )}
             </nav>
           </div>
           <div className="mt-auto p-4">
@@ -154,13 +165,15 @@ export default function DashboardLayout({
                   <Archive className="h-5 w-5" />
                   Gerenciamento
                 </Link>
-                <Link
-                  href="/dashboard/admin/users"
-                  className="mx-[-0.65rem] flex items-center gap-4 rounded-xl px-3 py-2 text-muted-foreground hover:text-foreground"
-                >
-                  <Users className="h-5 w-5" />
-                  Administração
-                </Link>
+                {isAdmin && (
+                  <Link
+                    href="/dashboard/admin/users"
+                    className="mx-[-0.65rem] flex items-center gap-4 rounded-xl px-3 py-2 text-muted-foreground hover:text-foreground"
+                  >
+                    <Users className="h-5 w-5" />
+                    Administração
+                  </Link>
+                )}
               </nav>
               <div className="mt-auto">
                  <Card>
