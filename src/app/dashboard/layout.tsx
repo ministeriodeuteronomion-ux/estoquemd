@@ -15,7 +15,20 @@ import {
   History,
   LifeBuoy,
   LogOut,
+  PanelLeft,
 } from 'lucide-react';
+import {
+  SidebarProvider,
+  Sidebar,
+  SidebarTrigger,
+  SidebarContent,
+  SidebarHeader,
+  SidebarMenu,
+  SidebarMenuItem,
+  SidebarMenuButton,
+  SidebarFooter,
+  SidebarInset,
+} from '@/components/ui/sidebar';
 
 import {
   Avatar,
@@ -42,6 +55,82 @@ import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { Logo } from '@/components/app/logo';
 import { useStore } from '@/lib/store';
 
+function NavMenu({ inSheet = false }: { inSheet?: boolean }) {
+  const currentUser = useStore(state => state.users.find(u => u.email === 'lucio.cardoso@deuteronomion.com'));
+  const isSuperAdmin = currentUser?.role === 'Super Admin';
+  const isAdmin = isSuperAdmin || currentUser?.role === 'Admin';
+  
+  const menuItemClass = inSheet ? "mx-[-0.65rem] flex items-center gap-4 rounded-xl px-3 py-2 text-muted-foreground hover:text-foreground" : "";
+  const iconClass = inSheet ? "h-5 w-5" : "h-4 w-4";
+
+  return (
+    <>
+      <SidebarMenu>
+        <SidebarMenuItem>
+          <SidebarMenuButton asChild className={menuItemClass} tooltip="Painel de Estoque">
+            <Link href="/dashboard">
+              <LayoutGrid className={iconClass} />
+              <span className="sr-only group-data-[collapsible=icon]:not:sr-only md:group-data-[collapsible=icon]:sr-only">Painel de Estoque</span>
+            </Link>
+          </SidebarMenuButton>
+        </SidebarMenuItem>
+         <SidebarMenuItem>
+          <SidebarMenuButton asChild className={menuItemClass} tooltip="Movimentações">
+            <Link href="/dashboard/movements">
+              <ArrowRightLeft className={iconClass} />
+              <span className="sr-only group-data-[collapsible=icon]:not:sr-only md:group-data-[collapsible=icon]:sr-only">Movimentações</span>
+            </Link>
+          </SidebarMenuButton>
+        </SidebarMenuItem>
+         <SidebarMenuItem>
+          <SidebarMenuButton asChild className={menuItemClass} tooltip="Relatórios">
+            <Link href="/dashboard/reports">
+              <FileText className={iconClass} />
+              <span className="sr-only group-data-[collapsible=icon]:not:sr-only md:group-data-[collapsible=icon]:sr-only">Relatórios</span>
+            </Link>
+          </SidebarMenuButton>
+        </SidebarMenuItem>
+         <SidebarMenuItem>
+          <SidebarMenuButton asChild className={menuItemClass} tooltip="Gerenciamento">
+            <Link href="/dashboard/management">
+              <Archive className={iconClass} />
+              <span className="sr-only group-data-[collapsible=icon]:not:sr-only md:group-data-[collapsible=icon]:sr-only">Gerenciamento</span>
+            </Link>
+          </SidebarMenuButton>
+        </SidebarMenuItem>
+      </SidebarMenu>
+
+      {isAdmin && (
+        <>
+          <div className="mx-4 my-2 border-t group-data-[collapsible=icon]:hidden"></div>
+          <span className="px-5 py-2 text-xs font-semibold text-muted-foreground group-data-[collapsible=icon]:hidden">
+            ÁREA DO ADMINISTRADOR
+          </span>
+          <SidebarMenu>
+            <SidebarMenuItem>
+               <SidebarMenuButton asChild className={menuItemClass} tooltip="Usuários">
+                 <Link href="/dashboard/admin/users">
+                  <Users className={iconClass} />
+                   <span className="sr-only group-data-[collapsible=icon]:not:sr-only md:group-data-[collapsible=icon]:sr-only">Usuários</span>
+                </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+             <SidebarMenuItem>
+               <SidebarMenuButton asChild className={menuItemClass} tooltip="Trilha de Auditoria">
+                 <Link href="/dashboard/admin/audit">
+                  <History className={iconClass} />
+                   <span className="sr-only group-data-[collapsible=icon]:not:sr-only md:group-data-[collapsible=icon]:sr-only">Trilha de Auditoria</span>
+                </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          </SidebarMenu>
+        </>
+      )}
+    </>
+  );
+}
+
+
 export default function DashboardLayout({
   children,
 }: {
@@ -50,73 +139,19 @@ export default function DashboardLayout({
   const currentUser = useStore(state => state.users.find(u => u.email === 'lucio.cardoso@deuteronomion.com'));
   const isAdmin = currentUser?.role === 'Admin' || currentUser?.role === 'Super Admin';
 
-
   return (
-    <div className="grid min-h-screen w-full md:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr]">
-      <div className="hidden border-r md:block">
-        <div className="flex h-full max-h-screen flex-col gap-2">
-          <div className="flex h-14 items-center border-b px-4 lg:h-[60px] lg:px-6">
+    <SidebarProvider>
+      <Sidebar collapsible="icon">
+        <SidebarContent>
+           <SidebarHeader className="border-b">
             <Link href="/" className="flex items-center gap-2 font-semibold">
               <Logo className="h-6 w-6 text-primary" />
-              <span className="font-heading text-lg">Estoque-MD</span>
+              <span className="font-heading text-lg group-data-[collapsible=icon]:hidden">Estoque-MD</span>
             </Link>
-          </div>
-          <div className="flex-1">
-            <nav className="grid items-start px-2 text-sm font-medium lg:px-4">
-              <Link
-                href="/dashboard"
-                className="flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all hover:text-primary"
-              >
-                <LayoutGrid className="h-4 w-4" />
-                Painel de Estoque
-              </Link>
-              <Link
-                href="/dashboard/movements"
-                className="flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all hover:text-primary"
-              >
-                <ArrowRightLeft className="h-4 w-4" />
-                Movimentações
-              </Link>
-              <Link
-                href="/dashboard/reports"
-                className="flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all hover:text-primary"
-              >
-                <FileText className="h-4 w-4" />
-                Relatórios
-              </Link>
-              <Link
-                href="/dashboard/management"
-                className="flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all hover:text-primary"
-              >
-                <Archive className="h-4 w-4" />
-                Gerenciamento
-              </Link>
-              {isAdmin && (
-                 <div className="mx-2 my-4 border-t"></div>
-              )}
-              {isAdmin && (
-                <>
-                  <span className="px-3 py-2 text-xs font-semibold text-muted-foreground">ÁREA DO ADMINISTRADOR</span>
-                  <Link
-                    href="/dashboard/admin/users"
-                    className="flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all hover:text-primary"
-                  >
-                    <Users className="h-4 w-4" />
-                    Usuários
-                  </Link>
-                   <Link
-                    href="/dashboard/admin/audit"
-                    className="flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all hover:text-primary"
-                  >
-                    <History className="h-4 w-4" />
-                    Trilha de Auditoria
-                  </Link>
-                </>
-              )}
-            </nav>
-          </div>
-          <div className="mt-auto p-4">
-            <Card>
+          </SidebarHeader>
+          <NavMenu />
+           <SidebarFooter className="mt-auto hidden md:flex">
+             <Card className="group-data-[collapsible=icon]:hidden">
               <CardHeader className="p-2 pt-0 md:p-4">
                 <CardTitle className="font-heading">Ajuda e Suporte</CardTitle>
                 <CardDescription>
@@ -129,19 +164,19 @@ export default function DashboardLayout({
                 </Button>
               </CardContent>
             </Card>
-          </div>
-        </div>
-      </div>
-      <div className="flex flex-col">
-        <header className="flex h-14 items-center gap-4 border-b bg-muted/40 px-4 lg:h-[60px] lg:px-6">
-          <Sheet>
+          </SidebarFooter>
+        </SidebarContent>
+      </Sidebar>
+      <SidebarInset>
+         <header className="flex h-14 items-center gap-4 border-b bg-muted/40 px-4 lg:h-[60px] lg:px-6">
+           <Sheet>
             <SheetTrigger asChild>
               <Button
                 variant="outline"
                 size="icon"
                 className="shrink-0 md:hidden"
               >
-                <Package2 className="h-5 w-5" />
+                <PanelLeft className="h-5 w-5" />
                 <span className="sr-only">Toggle navigation menu</span>
               </Button>
             </SheetTrigger>
@@ -154,56 +189,7 @@ export default function DashboardLayout({
                   <Logo className="h-6 w-6 text-primary" />
                    <span className="font-heading text-lg">Estoque-MD</span>
                 </Link>
-                <Link
-                  href="/dashboard"
-                  className="mx-[-0.65rem] flex items-center gap-4 rounded-xl px-3 py-2 text-muted-foreground hover:text-foreground"
-                >
-                  <LayoutGrid className="h-5 w-5" />
-                  Painel de Estoque
-                </Link>
-                <Link
-                  href="/dashboard/movements"
-                  className="mx-[-0.65rem] flex items-center gap-4 rounded-xl px-3 py-2 text-muted-foreground hover:text-foreground"
-                >
-                  <ArrowRightLeft className="h-5 w-5" />
-                  Movimentações
-                </Link>
-                 <Link
-                  href="/dashboard/reports"
-                  className="mx-[-0.65rem] flex items-center gap-4 rounded-xl px-3 py-2 text-muted-foreground hover:text-foreground"
-                >
-                  <FileText className="h-5 w-5" />
-                  Relatórios
-                </Link>
-                <Link
-                  href="/dashboard/management"
-                  className="mx-[-0.65rem] flex items-center gap-4 rounded-xl px-3 py-2 text-muted-foreground hover:text-foreground"
-                >
-                  <Archive className="h-5 w-5" />
-                  Gerenciamento
-                </Link>
-                {isAdmin && (
-                  <div className="my-2 border-t"></div>
-                )}
-                {isAdmin && (
-                  <>
-                    <span className="px-3 text-sm font-semibold text-muted-foreground">ÁREA DO ADMINISTRADOR</span>
-                    <Link
-                      href="/dashboard/admin/users"
-                      className="mx-[-0.65rem] flex items-center gap-4 rounded-xl px-3 py-2 text-muted-foreground hover:text-foreground"
-                    >
-                      <Users className="h-5 w-5" />
-                      Usuários
-                    </Link>
-                     <Link
-                      href="/dashboard/admin/audit"
-                      className="mx-[-0.65rem] flex items-center gap-4 rounded-xl px-3 py-2 text-muted-foreground hover:text-foreground"
-                    >
-                      <History className="h-5 w-5" />
-                      Trilha de Auditoria
-                    </Link>
-                  </>
-                )}
+                <NavMenu inSheet={true} />
               </nav>
               <div className="mt-auto">
                  <Card>
@@ -222,6 +208,7 @@ export default function DashboardLayout({
               </div>
             </SheetContent>
           </Sheet>
+          <SidebarTrigger className="hidden md:flex" />
           <div className="w-full flex-1">
             {/* Can add a global search here if needed */}
           </div>
@@ -264,7 +251,7 @@ export default function DashboardLayout({
         <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">
           {children}
         </main>
-      </div>
-    </div>
+      </SidebarInset>
+    </SidebarProvider>
   );
 }
