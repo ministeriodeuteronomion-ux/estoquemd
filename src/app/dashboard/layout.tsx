@@ -13,6 +13,8 @@ import {
   Archive,
   Settings,
   History,
+  LifeBuoy,
+  LogOut,
 } from 'lucide-react';
 
 import {
@@ -246,11 +248,15 @@ export default function DashboardLayout({
                 </Link>
               </DropdownMenuItem>
               <DropdownMenuItem asChild>
-                <a href="https://wa.me/5521987393550" target="_blank" className="flex items-center gap-2">Suporte</a>
+                <a href="https://wa.me/5521987393550" target="_blank" className="flex items-center gap-2">
+                  <LifeBuoy className="h-4 w-4"/> Suporte
+                </a>
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem asChild>
-                <Link href="/login">Logout</Link>
+                <Link href="/login" className="flex items-center gap-2">
+                  <LogOut className="h-4 w-4"/> Logout
+                </Link>
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
