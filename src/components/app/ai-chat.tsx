@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Input } from '../ui/input';
 import { Button } from '../ui/button';
 import { ScrollArea } from '../ui/scroll-area';
-import { runStockAgentFlow } from '@/ai/flows/stock-agent-flow';
+import { runStockAgentFlow, ConversationHistory } from '@/ai/flows/stock-agent-flow';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { cn } from '@/lib/utils';
 import Markdown from 'react-markdown';
@@ -16,7 +16,7 @@ import { Logo } from './logo';
 
 
 type Message = {
-  sender: 'user' | 'ai';
+  role: 'user' | 'model';
   text: string;
 };
 
@@ -25,31 +25,19 @@ export default function AiChat() {
   const currentUser = users.find(u => u.email === 'lucio.cardoso@deuteronomion.com');
   const scrollAreaRef = useRef<HTMLDivElement>(null);
 
-  const getInitialMessage = () => {
+  const getInitialMessage = (): Message => {
       const userName = currentUser ? currentUser.name.split(' ')[0] : 'irmão(ã)';
-      return [{
-          sender: 'ai' as const,
+      return {
+          role: 'model',
           text: `A paz do Senhor, irmão ${userName}! Em que posso abençoar seu dia?`
-      }];
+      };
   }
 
-  const [messages, setMessages] = useState<Message[]>(getInitialMessage);
+  const [messages, setMessages] = useState<Message[]>([getInitialMessage()]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
 
-  
   useEffect(() => {
-    // When the component opens, reset messages to the initial state
-    // This ensures the greeting appears every time the chat is opened.
-    if (messages.length <= 1) {
-        setMessages(getInitialMessage());
-    }
-     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentUser]);
-
-
-  useEffect(() => {
-    // Auto-scroll to the bottom when messages change
     if (scrollAreaRef.current) {
         scrollAreaRef.current.scrollTo({
             top: scrollAreaRef.current.scrollHeight,
@@ -61,22 +49,31 @@ export default function AiChat() {
 
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!input.trim()) return;
+    if (!input.trim() || isLoading) return;
 
-    const userMessage: Message = { sender: 'user', text: input };
+    const userMessage: Message = { role: 'user', text: input };
     setMessages((prev) => [...prev, userMessage]);
+    
+    const currentInput = input;
     setInput('');
     setIsLoading(true);
 
     try {
-      const aiResponseText = await runStockAgentFlow(input);
-      const aiMessage: Message = { sender: 'ai', text: aiResponseText };
-      setMessages((prev) => [...prev, aiMessage]);
+        const history: ConversationHistory = messages.map(m => ({
+            role: m.role,
+            parts: [{ text: m.text }],
+        }));
+        
+      const result = await runStockAgentFlow(currentInput, history);
+      const aiMessage: Message = { role: 'model', text: result.response };
+
+      setMessages(prev => [...prev, aiMessage]);
+
     } catch (error: any) {
       console.error('Error calling AI flow:', error);
       const errorMessage: Message = {
-        sender: 'ai',
-        text: `Desculpe, ocorreu um erro ao processar sua solicitação: ${error.message}`,
+        role: 'model',
+        text: `Desculpe, ocorreu um erro ao processar sua solicitação.`,
       };
       setMessages((prev) => [...prev, errorMessage]);
     } finally {
@@ -110,19 +107,19 @@ export default function AiChat() {
             </CardDescription>
         </CardHeader>
       <CardContent className="flex-1 overflow-hidden">
-        <ScrollArea className="h-full pr-4" ref={scrollAreaRef}>
+        <ScrollArea className="h-full pr-4" viewportRef={scrollAreaRef}>
           <div className="space-y-4">
             {messages.map((msg, index) => (
               <div
                 key={index}
                 className={cn(
                   'flex items-start gap-3',
-                  msg.sender === 'user' ? 'justify-end' : 'justify-start'
+                  msg.role === 'user' ? 'justify-end' : 'justify-start'
                 )}
               >
-                {msg.sender === 'ai' && (
+                {msg.role === 'model' && (
                   <Avatar className="h-8 w-8">
-                    <AvatarFallback>
+                     <AvatarFallback className="bg-primary text-primary-foreground">
                       <Bot className="h-5 w-5" />
                     </AvatarFallback>
                   </Avatar>
@@ -130,18 +127,18 @@ export default function AiChat() {
                 <div
                   className={cn(
                     'max-w-xs rounded-lg px-3 py-2 text-sm',
-                    msg.sender === 'user'
+                    msg.role === 'user'
                       ? 'rounded-br-none bg-primary text-primary-foreground'
                       : 'rounded-bl-none bg-muted'
                   )}
                 >
                   <Markdown
                     components={{
-                        img: ({node, ...props}) => <img className="w-full rounded-md" {...props} />,
+                        img: ({node, ...props}) => <img className="w-full rounded-md mt-2" alt={props.alt || ''} {...props} />,
                     }}
                   >{msg.text}</Markdown>
                 </div>
-                 {msg.sender === 'user' && (
+                 {msg.role === 'user' && (
                   <Avatar className="h-8 w-8">
                     <AvatarFallback>
                         <User className="h-5 w-5" />
@@ -153,7 +150,7 @@ export default function AiChat() {
             {isLoading && (
               <div className="flex items-start gap-3 justify-start">
                  <Avatar className="h-8 w-8">
-                    <AvatarFallback>
+                    <AvatarFallback  className="bg-primary text-primary-foreground">
                       <Bot className="h-5 w-5" />
                     </AvatarFallback>
                   </Avatar>
@@ -182,4 +179,3 @@ export default function AiChat() {
     </Card>
   );
 }
-

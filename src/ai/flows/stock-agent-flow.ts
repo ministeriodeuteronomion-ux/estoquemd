@@ -9,23 +9,29 @@ import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
 import { getStockSummary, findItems, registerMovement } from '../tools/stock-tools';
 
-// Keep a simple history in memory for the conversation context
-const conversationHistory: { role: 'user' | 'model'; parts: { text: string }[] }[] = [];
+// Define the schema for the conversation history
+const HistorySchema = z.array(
+    z.object({
+      role: z.enum(['user', 'model']),
+      parts: z.array(z.object({ text: z.string() })),
+    })
+);
 
 const stockAgentFlow = ai.defineFlow(
   {
     name: 'stockAgentFlow',
-    inputSchema: z.string().describe('A consulta do usuário em linguagem natural sobre o estoque.'),
-    outputSchema: z.string().describe('A resposta da IA para a consulta do usuário.'),
+    inputSchema: z.object({
+        query: z.string().describe('A consulta do usuário em linguagem natural sobre o estoque.'),
+        history: HistorySchema.optional().describe('O histórico da conversa até agora.'),
+    }),
+    outputSchema: z.object({
+        response: z.string().describe('A resposta da IA para a consulta do usuário.'),
+        history: HistorySchema.describe('O histórico da conversa atualizado.'),
+    }),
   },
-  async (query) => {
+  async ({query, history}) => {
     
-    // Add user query to history
-    conversationHistory.push({ role: 'user', parts: [{ text: query }] });
-    // Keep history from getting too long
-    if (conversationHistory.length > 10) {
-      conversationHistory.splice(0, 2); // Remove the oldest user/model pair
-    }
+    const conversationHistory = history || [];
 
     const llmResponse = await ai.generate({
       prompt: `Você é um assistente de gestão de estoque com uma personalidade cordial, prestativa e com uma linguagem Cristã Protestante. Sua tarefa é ajudar o usuário, a quem você deve tratar como "irmão", a consultar e manipular o estoque usando as ferramentas disponíveis. Seja sempre educado, solícito e encerre suas respostas com uma bênção, como "Deus abençoe!" ou "Fique na paz!".
@@ -60,15 +66,24 @@ const stockAgentFlow = ai.defineFlow(
     });
 
     const responseText = llmResponse.text;
-
-    // Add model response to history
-    conversationHistory.push({ role: 'model', parts: [{ text: responseText }] });
     
-    return responseText;
+    // Update history
+    const newHistory = [
+        ...conversationHistory,
+        { role: 'user' as const, parts: [{ text: query }] },
+        { role: 'model' as const, parts: [{ text: responseText }] },
+    ];
+    
+    return {
+        response: responseText,
+        history: newHistory
+    };
   }
 );
 
+export type ConversationHistory = z.infer<typeof HistorySchema>;
+
 // We need a separate function to be callable from the client component.
-export async function runStockAgentFlow(query: string): Promise<string> {
-    return stockAgentFlow(query);
+export async function runStockAgentFlow(query: string, history: ConversationHistory): Promise<{ response: string; history: ConversationHistory}> {
+    return stockAgentFlow({query, history});
 }
