@@ -31,6 +31,8 @@ const stockAgentFlow = ai.defineFlow(
   },
   async ({query, history}) => {
     
+    // Correctly assemble the history BEFORE sending it to the model.
+    // The user's latest query must be part of the history.
     const fullHistory = [
         ...(history || []),
         { role: 'user' as const, parts: [{ text: query }] },
@@ -67,9 +69,11 @@ const stockAgentFlow = ai.defineFlow(
       tools: [getStockSummary, findItems, registerMovement],
       model: 'googleai/gemini-1.5-flash',
     });
-
+    
+    // The final response text from the AI.
     const responseText = llmResponse.text;
     
+    // Construct the new history including the AI's response.
     const newHistory = [
         ...fullHistory,
         { role: 'model' as const, parts: [{ text: responseText }] },
