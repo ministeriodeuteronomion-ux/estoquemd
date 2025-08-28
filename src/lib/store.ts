@@ -164,7 +164,7 @@ const initialUsers: User[] = [
     id: 'user-2',
     name: 'Carlos Pereira',
     email: 'carlos.p@example.com',
-    role: 'User',
+    role: 'Admin',
     status: 'Active',
     avatarUrl: 'https://picsum.photos/id/1011/50/50',
      preferences: {
@@ -240,6 +240,16 @@ type StoreState = {
 };
 
 const generateId = (prefix: string) => `${prefix}${new Date().getTime()}${Math.random()}`;
+
+const translateStatus = (status: UserStatus): string => {
+    switch (status) {
+        case 'Active': return 'Ativo';
+        case 'Blocked': return 'Bloqueado';
+        case 'Pending Approval': return 'Aguardando Aprovação';
+        case 'Rejected': return 'Rejeitado';
+        default: return status;
+    }
+}
 
 export const useStore = create<StoreState>()(
     (set, get) => ({
@@ -354,7 +364,7 @@ export const useStore = create<StoreState>()(
                 targetUserId: newUser.id,
                 targetUserName: newUser.name,
                 action: 'Cadastro de Usuário',
-                details: `Usuário criado com a função '${newUser.role}' e status '${newUser.status}'.`
+                details: `Usuário criado com a função '${newUser.role}' e status '${translateStatus(newUser.status)}'.`
             });
         },
 
@@ -373,7 +383,7 @@ export const useStore = create<StoreState>()(
             if(originalUser.name !== user.name) changes.push(`Nome alterado de "${originalUser.name}" para "${user.name}".`);
             if(originalUser.email !== user.email) changes.push(`Email alterado.`);
             if(originalUser.role !== user.role) changes.push(`Função alterada de "${originalUser.role}" para "${user.role}".`);
-            if(originalUser.status !== user.status) changes.push(`Status alterado de "${originalUser.status}" para "${user.status}".`);
+            if(originalUser.status !== user.status) changes.push(`Status alterado de "${translateStatus(originalUser.status)}" para "${translateStatus(user.status)}".`);
 
              get().logUserActivity({
                 performingUserId: performingUser.id,
@@ -435,7 +445,7 @@ export const useStore = create<StoreState>()(
                     targetUserId: user.id,
                     targetUserName: user.name,
                     action: 'Aprovação de Usuário',
-                    details: `Status alterado de "${previousStatus}" para "Active".`,
+                    details: `Status alterado de "${translateStatus(previousStatus)}" para "${translateStatus('Active')}".`,
                     previousState: { status: previousStatus },
                     canBeUndone: true,
                 });
@@ -460,7 +470,7 @@ export const useStore = create<StoreState>()(
                 targetUserId: userToReject.id,
                 targetUserName: userToReject.name,
                 action: 'Rejeição de Usuário',
-                details: `Status alterado de "${previousStatus}" para "Rejected".`,
+                details: `Status alterado de "${translateStatus(previousStatus)}" para "${translateStatus('Rejected')}".`,
                 previousState: { status: previousStatus },
                 canBeUndone: true,
             });
@@ -495,7 +505,7 @@ export const useStore = create<StoreState>()(
                 targetUserId: targetUser.id,
                 targetUserName: targetUser.name,
                 action: 'Ação Desfeita',
-                details: `Status de ${targetUser.name} revertido para "${originalStatus}" (Ref. Log: ${logId})`,
+                details: `Status de ${targetUser.name} revertido para "${translateStatus(originalStatus)}" (Ref. Log: ${logId})`,
             });
             return true;
         },
