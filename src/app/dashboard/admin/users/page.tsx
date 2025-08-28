@@ -8,6 +8,9 @@ import {
   Shield,
   UserX,
   UserCheck,
+  Clock,
+  ThumbsUp,
+  ThumbsDown,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -55,10 +58,11 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useStore, User as UserType } from '@/lib/store';
+import { cn } from '@/lib/utils';
 
 
 export default function AdminUsersPage() {
-  const { users, addUser, updateUser, toggleUserStatus: toggleStatusInStore } = useStore();
+  const { users, addUser, updateUser, toggleUserStatus: toggleStatusInStore, approveUser, rejectUser } = useStore();
   const [isUserDialogOpen, setUserDialogOpen] = useState(false);
   const [editingUser, setEditingUser] = useState<UserType | null>(null);
   const { toast } = useToast();
@@ -83,7 +87,7 @@ export default function AdminUsersPage() {
       updateUser({ ...editingUser, name, email, role });
       toast({ title: 'Usuário atualizado com sucesso!' });
     } else {
-      addUser({ name, email, role });
+      addUser({ name, email, role, status: 'Active' });
       toast({ title: 'Usuário criado com sucesso!' });
     }
     setUserDialogOpen(false);
@@ -97,14 +101,56 @@ export default function AdminUsersPage() {
 
   const toggleUserStatus = (user: UserType) => {
     toggleStatusInStore(user.id);
-    const newStatus = user.status === 'Active' ? 'Blocked' : 'Active';
+    const newStatus = user.status === 'Active' ? 'Bloqueado' : 'Ativo';
      toast({
         title: `Status Alterado`,
-        description: `O usuário ${user.name} foi ${
-          newStatus === 'Active' ? 'reativado' : 'bloqueado'
-        }.`,
+        description: `O usuário ${user.name} foi ${newStatus.toLowerCase()}.`,
       });
   };
+
+  const handleApprove = (user: UserType) => {
+    approveUser(user.id);
+    toast({
+        title: 'Usuário Aprovado!',
+        description: `${user.name} agora tem acesso ao sistema.`
+    });
+  }
+
+  const handleReject = (user: UserType) => {
+    rejectUser(user.id);
+    toast({
+        variant: 'destructive',
+        title: 'Usuário Rejeitado',
+        description: `O cadastro de ${user.name} foi removido.`
+    });
+  }
+  
+  const getStatusVariant = (status: UserType['status']) => {
+    switch (status) {
+        case 'Active': return 'secondary';
+        case 'Blocked': return 'destructive';
+        case 'Pending Approval': return 'default';
+        default: return 'outline';
+    }
+  }
+
+  const getStatusText = (status: UserType['status']) => {
+     switch (status) {
+        case 'Active': return 'Ativo';
+        case 'Blocked': return 'Bloqueado';
+        case 'Pending Approval': return 'Aguardando Aprovação';
+        default: return status;
+    }
+  }
+
+  const getStatusIcon = (status: UserType['status']) => {
+      switch (status) {
+        case 'Active': return <UserCheck className="h-3.5 w-3.5" />;
+        case 'Blocked': return <UserX className="h-3.5 w-3.5" />;
+        case 'Pending Approval': return <Clock className="h-3.5 w-3.5" />;
+        default: return null;
+    }
+  }
 
   return (
     <>
@@ -240,17 +286,11 @@ export default function AdminUsersPage() {
                   </TableCell>
                   <TableCell>
                     <Badge
-                      variant={
-                        user.status === 'Active' ? 'secondary' : 'destructive'
-                      }
+                      variant={getStatusVariant(user.status)}
                        className="gap-1"
                     >
-                      {user.status === 'Active' ? (
-                         <UserCheck className="h-3.5 w-3.5" />
-                      ) : (
-                         <UserX className="h-3.5 w-3.5" />
-                      )}
-                      {user.status === 'Active' ? 'Ativo' : 'Bloqueado'}
+                      {getStatusIcon(user.status)}
+                      {getStatusText(user.status)}
                     </Badge>
                   </TableCell>
                   <TableCell>
@@ -268,16 +308,29 @@ export default function AdminUsersPage() {
                       <DropdownMenuContent align="end">
                         <DropdownMenuLabel>Ações</DropdownMenuLabel>
                         <DropdownMenuSeparator />
-                        <DropdownMenuItem onClick={() => openUserDialog(user)}>
-                          Editar Usuário
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          onClick={() => toggleUserStatus(user)}
-                        >
-                          {user.status === 'Active'
-                            ? 'Bloquear Usuário'
-                            : 'Reativar Usuário'}
-                        </DropdownMenuItem>
+                        {user.status === 'Pending Approval' ? (
+                          <>
+                            <DropdownMenuItem onClick={() => handleApprove(user)}>
+                                <ThumbsUp className="mr-2 h-4 w-4" /> Aprovar
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => handleReject(user)} className="text-destructive">
+                                <ThumbsDown className="mr-2 h-4 w-4" /> Rejeitar
+                            </DropdownMenuItem>
+                          </>
+                        ) : (
+                           <>
+                             <DropdownMenuItem onClick={() => openUserDialog(user)}>
+                                Editar Usuário
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              onClick={() => toggleUserStatus(user)}
+                            >
+                              {user.status === 'Active'
+                                ? 'Bloquear Usuário'
+                                : 'Reativar Usuário'}
+                            </DropdownMenuItem>
+                          </>
+                        )}
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </TableCell>

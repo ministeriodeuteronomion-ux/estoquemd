@@ -31,7 +31,7 @@ export type User = {
   name: string;
   email: string;
   role: 'Admin' | 'User';
-  status: 'Active' | 'Blocked';
+  status: 'Active' | 'Blocked' | 'Pending Approval';
   avatarUrl?: string;
 };
 
@@ -117,7 +117,7 @@ const initialUnits: ManagementItem[] = [
   { id: 'un4', name: 'Bolsa' },
   { id: 'un5', name: 'Par' },
   { id: 'un6', name: 'Metros' },
-  { id_un7: 'un7', name: 'Kg' },
+  { id: 'un7', name: 'Kg' },
 ];
 
 const initialUsers: User[] = [
@@ -145,6 +145,14 @@ const initialUsers: User[] = [
     status: 'Blocked',
     avatarUrl: 'https://picsum.photos/id/1027/50/50',
   },
+   {
+    id: 'user-4',
+    name: 'Mariana Costa',
+    email: 'mariana.c@example.com',
+    role: 'User',
+    status: 'Pending Approval',
+    avatarUrl: 'https://picsum.photos/id/1028/50/50',
+  },
 ];
 
 
@@ -165,9 +173,11 @@ type StoreState = {
     removeLocation: (id: string) => void;
     addUnit: (name: string) => boolean;
     removeUnit: (id: string) => void;
-    addUser: (user: Omit<User, 'id' | 'status'>) => void;
+    addUser: (user: Omit<User, 'id' | 'status' | 'role'> & {role?: 'Admin' | 'User', status?: 'Active' | 'Blocked' | 'Pending Approval'}) => void;
     updateUser: (user: User) => void;
     toggleUserStatus: (id: string) => void;
+    approveUser: (id: string) => void;
+    rejectUser: (id: string) => void;
 };
 
 const generateId = (prefix: string) => `${prefix}${new Date().getTime()}${Math.random()}`;
@@ -256,7 +266,13 @@ export const useStore = create<StoreState>()(
         })),
 
         addUser: (user) => set(produce((state: StoreState) => {
-            const newUser = { ...user, id: generateId('user'), status: 'Active' as const };
+            const newUser: User = { 
+                ...user, 
+                id: generateId('user'), 
+                status: user.status || 'Active',
+                role: user.role || 'User',
+                avatarUrl: user.avatarUrl || `https://picsum.photos/seed/${Math.random()}/50/50`
+            };
             state.users.unshift(newUser);
         })),
 
@@ -269,9 +285,20 @@ export const useStore = create<StoreState>()(
 
         toggleUserStatus: (id) => set(produce((state: StoreState) => {
             const index = state.users.findIndex(u => u.id === id);
-            if(index !== -1) {
+            if(index !== -1 && state.users[index].status !== 'Pending Approval') {
                 state.users[index].status = state.users[index].status === 'Active' ? 'Blocked' : 'Active';
             }
-        }))
+        })),
+        
+        approveUser: (id: string) => set(produce((state: StoreState) => {
+            const user = state.users.find(u => u.id === id);
+            if (user && user.status === 'Pending Approval') {
+                user.status = 'Active';
+            }
+        })),
+
+        rejectUser: (id: string) => set(produce((state: StoreState) => {
+            state.users = state.users.filter(u => u.id !== id);
+        })),
     })
 );

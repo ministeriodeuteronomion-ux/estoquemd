@@ -1,3 +1,7 @@
+'use client';
+
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import {
@@ -10,8 +14,47 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Logo } from '@/components/app/logo';
+import { useStore } from '@/lib/store';
+import { useToast } from '@/hooks/use-toast';
 
 export default function SignupPage() {
+  const router = useRouter();
+  const { toast } = useToast();
+  const { addUser } = useStore();
+
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const formData = new FormData(e.currentTarget);
+    const name = formData.get('full-name') as string;
+    const email = formData.get('email') as string;
+    
+    // For now, we'll ignore the password as it's not stored
+    // const password = formData.get('password') as string;
+
+    if (!name || !email) {
+      toast({
+        variant: 'destructive',
+        title: 'Campos obrigatórios',
+        description: 'Por favor, preencha nome e email.',
+      });
+      return;
+    }
+
+    addUser({ 
+      name, 
+      email, 
+      role: 'User', 
+      status: 'Pending Approval' 
+    });
+
+    toast({
+      title: 'Cadastro enviado!',
+      description: 'Sua conta foi criada e está aguardando aprovação de um administrador.',
+    });
+
+    router.push('/login');
+  };
+
   return (
     <div className="flex min-h-screen items-center justify-center bg-background p-4">
       <Card className="mx-auto w-full max-w-sm">
@@ -23,15 +66,16 @@ export default function SignupPage() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="grid gap-4">
+          <form onSubmit={handleSubmit} className="grid gap-4">
             <div className="grid gap-2">
               <Label htmlFor="full-name">Nome Completo</Label>
-              <Input id="full-name" placeholder="Seu Nome" required />
+              <Input id="full-name" name="full-name" placeholder="Seu Nome" required />
             </div>
             <div className="grid gap-2">
               <Label htmlFor="email">Email</Label>
               <Input
                 id="email"
+                name="email"
                 type="email"
                 placeholder="m@example.com"
                 required
@@ -39,12 +83,12 @@ export default function SignupPage() {
             </div>
             <div className="grid gap-2">
               <Label htmlFor="password">Senha</Label>
-              <Input id="password" type="password" />
+              <Input id="password" name="password" type="password" required/>
             </div>
-            <Button type="submit" className="w-full" asChild>
-               <Link href="/dashboard">Criar conta</Link>
+            <Button type="submit" className="w-full">
+               Criar conta
             </Button>
-          </div>
+          </form>
           <div className="mt-4 text-center text-sm">
             Já tem uma conta?{' '}
             <Link href="/login" className="underline">
