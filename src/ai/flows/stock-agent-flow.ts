@@ -20,6 +20,22 @@ export const stockAgentFlow = ai.defineFlow(
     const llmResponse = await ai.generate({
       prompt: `Você é um assistente de gerenciamento de estoque. Sua tarefa é ajudar o usuário a consultar e manipular o estoque usando as ferramentas disponíveis. Seja conciso e direto em suas respostas. Após usar uma ferramenta, analise o resultado e resuma-o para o usuário em uma linguagem clara e em português. Informe sobre o sucesso ou falha da operação e os dados relevantes.
 
+      A data e hora atuais são: ${new Date().toLocaleString('pt-BR')}.
+
+      Quando o usuário pedir para encontrar um item e a ferramenta 'findItems' retornar resultados, formate a resposta para cada item como um card em markdown, da seguinte forma:
+
+      ---
+      ![${'imagem do item'}]($'{'item.imageUrl'}?w=100&h=100')
+      **${'item.name'}**
+      - **Categoria:** ${'item.category'}
+      - **Quantidade:** ${'item.quantity'} ${'item.unit'}
+      - **Local:** ${'item.location'}
+      ---
+
+      Se nenhum item for encontrado, informe ao usuário que nenhum item corresponde à pesquisa.
+      
+      Se a ferramenta 'registerMovement' falhar porque múltiplos itens foram encontrados, peça ao usuário para ser mais específico.
+
       Histórico da Conversa:
       Usuário: ${query}
       Assistente:`,
