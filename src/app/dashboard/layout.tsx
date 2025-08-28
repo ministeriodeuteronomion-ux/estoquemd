@@ -156,17 +156,23 @@ export default function DashboardLayout({
   const { systemSettings } = useStore();
   const isAdmin = currentUser?.role === 'Admin' || currentUser?.role === 'Super Admin';
 
+  const LogoTrigger = ({className} : {className?: string}) => (
+     <div className={className}>
+        {systemSettings.logoUrl ? (
+        <Image src={systemSettings.logoUrl} alt="Logo" width={28} height={28} className="h-7 w-7" />
+        ) : (
+        <Logo className="h-7 w-7 text-primary" />
+        )}
+        <span className="sr-only">Toggle navigation menu</span>
+    </div>
+  )
+
   return (
     <SidebarProvider>
       <Sidebar collapsible="icon">
         <SidebarContent className="flex flex-col">
            <SidebarHeader className="border-b">
             <Link href="/" className="flex items-center gap-2 font-semibold">
-              {systemSettings.logoUrl ? (
-                <Image src={systemSettings.logoUrl} alt="Logo" width={24} height={24} className="h-6 w-6" />
-              ) : (
-                <Logo className="h-6 w-6 text-primary" />
-              )}
               <span className="font-heading text-lg group-data-[collapsible=icon]:hidden">Estoque -MD-</span>
             </Link>
           </SidebarHeader>
@@ -204,14 +210,9 @@ export default function DashboardLayout({
          <header className="flex h-14 items-center gap-4 border-b bg-muted/40 px-4 lg:h-[60px] lg:px-6">
            <Sheet>
             <SheetTrigger asChild>
-              <Button
-                variant="outline"
-                size="icon"
-                className="shrink-0 md:hidden"
-              >
-                <PanelLeft className="h-5 w-5" />
-                <span className="sr-only">Toggle navigation menu</span>
-              </Button>
+                <Button variant="outline" size="icon" className="shrink-0 md:hidden h-10 w-10 rounded-full">
+                    <LogoTrigger />
+                </Button>
             </SheetTrigger>
             <SheetContent side="left" className="flex flex-col">
               <nav className="grid gap-2 text-lg font-medium">
@@ -253,7 +254,13 @@ export default function DashboardLayout({
               </div>
             </SheetContent>
           </Sheet>
-          <SidebarTrigger className="hidden md:flex" />
+          
+          <SidebarTrigger asChild className="hidden md:flex h-10 w-10 rounded-full">
+              <Button variant="outline" size="icon">
+                <LogoTrigger />
+              </Button>
+          </SidebarTrigger>
+
           <div className="w-full flex-1">
             {/* Can add a global search here if needed */}
           </div>
