@@ -82,7 +82,7 @@ export default function AdminUsersPage() {
   const { toast } = useToast();
 
   const loggedInUser = useStore.getState().users.find(u => u.email === 'lucio.cardoso@deuteronomion.com');
-  const isSuperAdmin = loggedInUser?.email === 'lucio.cardoso@deuteronomion.com';
+  const isSuperAdmin = loggedInUser?.role === 'Super Admin';
 
 
   const handleUserSubmit = (e: React.FormEvent<HTMLFormElement>) => {
@@ -206,6 +206,12 @@ export default function AdminUsersPage() {
         default: return null;
     }
   }
+  
+  const getRoleVariant = (role: UserType['role']) => {
+      if (role === 'Super Admin') return 'default';
+      if (role === 'Admin') return 'secondary';
+      return 'outline';
+  }
 
   return (
     <>
@@ -228,7 +234,7 @@ export default function AdminUsersPage() {
               }}
             >
               <DialogTrigger asChild>
-                <Button size="sm" className="gap-1" onClick={() => openUserDialog(null)}>
+                <Button size="sm" className="gap-1" onClick={() => openUserDialog(null)} disabled={!isSuperAdmin}>
                   <PlusCircle className="h-3.5 w-3.5" />
                   <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">
                     Criar Usuário
@@ -274,16 +280,14 @@ export default function AdminUsersPage() {
                     <Select
                       name="role"
                       defaultValue={editingUser?.role || 'User'}
-                      disabled={editingUser?.role === 'Admin' && !isSuperAdmin}
+                      disabled={!isSuperAdmin}
                     >
                       <SelectTrigger className="col-span-3">
                         <SelectValue placeholder="Selecione uma função" />
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="User">Usuário</SelectItem>
-                        {isSuperAdmin && (
-                            <SelectItem value="Admin">Administrador</SelectItem>
-                        )}
+                        <SelectItem value="Admin">Administrador</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
@@ -333,10 +337,10 @@ export default function AdminUsersPage() {
                   </TableCell>
                   <TableCell>
                     <Badge
-                      variant={user.role === 'Admin' ? 'default' : 'secondary'}
+                      variant={getRoleVariant(user.role)}
                       className="gap-1"
                     >
-                      {user.role === 'Admin' ? (
+                      {user.role.includes('Admin') ? (
                         <Shield className="h-3.5 w-3.5" />
                       ) : (
                         <User className="h-3.5 w-3.5" />
@@ -378,11 +382,18 @@ export default function AdminUsersPage() {
                             </>
                         ) : (
                             <>
-                                <DropdownMenuItem onClick={() => openUserDialog(user)}>
+                                <DropdownMenuItem 
+                                    onClick={() => openUserDialog(user)}
+                                    disabled={!isSuperAdmin && (user.role === 'Admin' || user.role === 'Super Admin')}
+                                >
                                     Editar
                                 </DropdownMenuItem>
                                 {user.id !== loggedInUser?.id && (
-                                    <DropdownMenuItem onClick={() => openDeleteDialog(user)} className="text-destructive">
+                                    <DropdownMenuItem 
+                                        onClick={() => openDeleteDialog(user)} 
+                                        className="text-destructive"
+                                        disabled={!isSuperAdmin && (user.role === 'Admin' || user.role === 'Super Admin')}
+                                    >
                                     <Trash2 className="mr-2 h-4 w-4" /> Excluir
                                     </DropdownMenuItem>
                                 )}

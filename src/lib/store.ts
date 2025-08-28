@@ -34,11 +34,13 @@ export type UserPreferences = {
     newsAndUpdatesEmails: boolean;
 };
 
+export type UserRole = 'Super Admin' | 'Admin' | 'User';
+
 export type User = {
   id: string;
   name: string;
   email: string;
-  role: 'Admin' | 'User';
+  role: UserRole;
   status: UserStatus;
   avatarUrl?: string;
   preferences?: UserPreferences;
@@ -150,7 +152,7 @@ const initialUsers: User[] = [
     id: 'user-1',
     name: 'Lúcio Cardoso',
     email: 'lucio.cardoso@deuteronomion.com',
-    role: 'Admin',
+    role: 'Super Admin',
     status: 'Active',
     avatarUrl: 'https://picsum.photos/id/1005/50/50',
     preferences: {
