@@ -11,6 +11,9 @@ import { stockAgentFlow } from '@/ai/flows/stock-agent-flow';
 import { Avatar, AvatarFallback } from '../ui/avatar';
 import { cn } from '@/lib/utils';
 import Markdown from 'react-markdown';
+import { useStore } from '@/lib/store';
+import Image from 'next/image';
+import { Logo } from './logo';
 
 
 type Message = {
@@ -22,6 +25,7 @@ export default function AiChat() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const { systemSettings } = useStore();
 
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -52,7 +56,12 @@ export default function AiChat() {
     <Card className="flex h-[32rem] flex-col border-0 shadow-none bg-background">
       <CardHeader className="text-center">
         <CardTitle className="font-heading flex items-center justify-center gap-2">
-          <Bot /> Agente de Estoque
+            {systemSettings.logoUrl ? (
+                <Image src={systemSettings.logoUrl} alt="Logo" width={24} height={24} className="h-6 w-6" />
+            ) : (
+                <Logo className="h-6 w-6 text-primary" />
+            )}
+          Agente de Estoque -MD-
         </CardTitle>
         <CardDescription>
           Faça perguntas ou dê comandos sobre o estoque.
