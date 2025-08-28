@@ -1,5 +1,7 @@
+
 'use client';
 
+import * as React from 'react';
 import {
   Card,
   CardContent,
@@ -11,15 +13,39 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Separator } from '@/components/ui/separator';
 import { useToast } from '@/hooks/use-toast';
 import { Switch } from '@/components/ui/switch';
+import { useStore } from '@/lib/store';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Camera } from 'lucide-react';
 
 export default function SettingsPage() {
   const { toast } = useToast();
+  const fileInputRef = React.useRef<HTMLInputElement>(null);
+
+  const { updateUserProfile, updateUserPreferences } = useStore();
+  
+  // In a real app, you'd get this from your auth context
+  const currentUser = useStore(state => state.users.find(u => u.email === 'lucio.cardoso@deuteronomion.com'));
+
+  const [name, setName] = React.useState(currentUser?.name || '');
+  const [avatar, setAvatar] = React.useState(currentUser?.avatarUrl || '');
+  const [preferences, setPreferences] = React.useState(
+    currentUser?.preferences || { lowStockEmailAlerts: false, newsAndUpdatesEmails: false }
+  );
+
+  React.useEffect(() => {
+    if (currentUser) {
+      setName(currentUser.name);
+      setAvatar(currentUser.avatarUrl || '');
+      setPreferences(currentUser.preferences || { lowStockEmailAlerts: false, newsAndUpdatesEmails: false });
+    }
+  }, [currentUser]);
 
   const handleProfileSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (!currentUser) return;
+    updateUserProfile(currentUser.id, { name, avatarUrl: avatar });
     toast({
       title: 'Perfil Atualizado',
       description: 'Suas informações de perfil foram salvas com sucesso.',
@@ -28,11 +54,46 @@ export default function SettingsPage() {
 
   const handlePasswordSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    const formData = new FormData(e.currentTarget);
+    const currentPassword = formData.get('currentPassword');
+    const newPassword = formData.get('newPassword');
+    // In a real app, you'd have actual password verification logic here.
+    // For the prototype, we'll just check if the new password is not empty.
+    if (!newPassword) {
+      toast({
+        variant: 'destructive',
+        title: 'Senha Inválida',
+        description: 'A nova senha não pode estar em branco.',
+      });
+      return;
+    }
+    (e.target as HTMLFormElement).reset();
     toast({
       title: 'Senha Alterada',
       description: 'Sua senha foi alterada com sucesso.',
     });
   };
+
+  const handlePreferencesSubmit = () => {
+    if (!currentUser) return;
+    updateUserPreferences(currentUser.id, preferences);
+    toast({ title: "Preferências Salvas!" });
+  };
+
+  const handleAvatarChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files[0]) {
+      const file = e.target.files[0];
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setAvatar(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  if (!currentUser) {
+    return <div>Carregando...</div>;
+  }
 
   return (
     <div className="flex flex-1 flex-col gap-4">
@@ -50,23 +111,47 @@ export default function SettingsPage() {
             </CardDescription>
           </CardHeader>
           <form onSubmit={handleProfileSubmit}>
-            <CardContent className="space-y-4">
-              <div className="grid gap-2">
-                <Label htmlFor="fullName">Nome Completo</Label>
-                <Input
-                  id="fullName"
-                  defaultValue="Administrador"
-                  placeholder="Seu nome completo"
-                />
+            <CardContent className="space-y-6">
+              <div className="flex items-center gap-4">
+                <div className="relative">
+                    <Avatar className="h-20 w-20">
+                        <AvatarImage src={avatar} alt={currentUser.name} />
+                        <AvatarFallback>{currentUser.name.charAt(0)}</AvatarFallback>
+                    </Avatar>
+                    <Button 
+                        type="button" 
+                        size="icon" 
+                        className="absolute bottom-0 right-0 rounded-full h-7 w-7"
+                        onClick={() => fileInputRef.current?.click()}
+                    >
+                        <Camera className="h-4 w-4"/>
+                    </Button>
+                    <input 
+                        type="file" 
+                        ref={fileInputRef} 
+                        className="hidden"
+                        accept="image/*"
+                        onChange={handleAvatarChange}
+                    />
+                </div>
+                <div className="grid gap-2 flex-1">
+                    <Label htmlFor="fullName">Nome Completo</Label>
+                    <Input
+                    id="fullName"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="Seu nome completo"
+                    />
+                </div>
               </div>
               <div className="grid gap-2">
                 <Label htmlFor="email">Email</Label>
                 <Input
                   id="email"
                   type="email"
-                  defaultValue="admin@estoque-md.com"
-                  placeholder="Seu email"
+                  value={currentUser.email}
                   readOnly
+                  disabled
                 />
               </div>
             </CardContent>
@@ -87,15 +172,15 @@ export default function SettingsPage() {
             <CardContent className="space-y-4">
               <div className="grid gap-2">
                 <Label htmlFor="currentPassword">Senha Atual</Label>
-                <Input id="currentPassword" type="password" />
+                <Input id="currentPassword" name="currentPassword" type="password" />
               </div>
               <div className="grid gap-2">
                 <Label htmlFor="newPassword">Nova Senha</Label>
-                <Input id="newPassword" type="password" />
+                <Input id="newPassword" name="newPassword" type="password" />
               </div>
               <div className="grid gap-2">
                 <Label htmlFor="confirmPassword">Confirmar Nova Senha</Label>
-                <Input id="confirmPassword" type="password" />
+                <Input id="confirmPassword" name="confirmPassword" type="password" />
               </div>
             </CardContent>
             <CardFooter className="border-t px-6 py-4">
@@ -114,25 +199,33 @@ export default function SettingsPage() {
           <CardContent className="space-y-4">
              <div className="flex items-center justify-between rounded-lg border p-4">
                 <div className="space-y-0.5">
-                    <Label className="text-base">Alertas por E-mail</Label>
+                    <Label htmlFor="low-stock-alerts" className="text-base">Alertas por E-mail</Label>
                     <p className="text-sm text-muted-foreground">
                         Receba um e-mail quando o estoque de um item estiver baixo.
                     </p>
                 </div>
-                <Switch defaultChecked/>
+                <Switch 
+                    id="low-stock-alerts"
+                    checked={preferences.lowStockEmailAlerts}
+                    onCheckedChange={(checked) => setPreferences(p => ({...p, lowStockEmailAlerts: checked}))}
+                />
              </div>
              <div className="flex items-center justify-between rounded-lg border p-4">
                 <div className="space-y-0.5">
-                    <Label className="text-base">Notícias e Atualizações</Label>
+                    <Label htmlFor="news-updates" className="text-base">Notícias e Atualizações</Label>
                     <p className="text-sm text-muted-foreground">
                         Receba e-mails sobre novas funcionalidades e atualizações do sistema.
                     </p>
                 </div>
-                <Switch />
+                <Switch 
+                    id="news-updates"
+                    checked={preferences.newsAndUpdatesEmails}
+                    onCheckedChange={(checked) => setPreferences(p => ({...p, newsAndUpdatesEmails: checked}))}
+                />
              </div>
           </CardContent>
            <CardFooter className="border-t px-6 py-4">
-              <Button onClick={() => toast({title: "Preferências Salvas!"})}>Salvar Preferências</Button>
+              <Button onClick={handlePreferencesSubmit}>Salvar Preferências</Button>
             </CardFooter>
         </Card>
       </div>

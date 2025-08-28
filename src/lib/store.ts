@@ -29,6 +29,11 @@ export type Movement = {
 
 export type UserStatus = 'Active' | 'Blocked' | 'Pending Approval' | 'Rejected';
 
+export type UserPreferences = {
+    lowStockEmailAlerts: boolean;
+    newsAndUpdatesEmails: boolean;
+};
+
 export type User = {
   id: string;
   name: string;
@@ -36,6 +41,7 @@ export type User = {
   role: 'Admin' | 'User';
   status: UserStatus;
   avatarUrl?: string;
+  preferences?: UserPreferences;
 };
 
 export type UserActivityLog = {
@@ -147,6 +153,10 @@ const initialUsers: User[] = [
     role: 'Admin',
     status: 'Active',
     avatarUrl: 'https://picsum.photos/id/1005/50/50',
+    preferences: {
+        lowStockEmailAlerts: true,
+        newsAndUpdatesEmails: false,
+    }
   },
   {
     id: 'user-2',
@@ -155,6 +165,10 @@ const initialUsers: User[] = [
     role: 'User',
     status: 'Active',
     avatarUrl: 'https://picsum.photos/id/1011/50/50',
+     preferences: {
+        lowStockEmailAlerts: true,
+        newsAndUpdatesEmails: true,
+    }
   },
   {
     id: 'user-3',
@@ -163,6 +177,10 @@ const initialUsers: User[] = [
     role: 'User',
     status: 'Blocked',
     avatarUrl: 'https://picsum.photos/id/1027/50/50',
+     preferences: {
+        lowStockEmailAlerts: false,
+        newsAndUpdatesEmails: false,
+    }
   },
    {
     id: 'user-4',
@@ -171,6 +189,10 @@ const initialUsers: User[] = [
     role: 'User',
     status: 'Pending Approval',
     avatarUrl: 'https://picsum.photos/id/1028/50/50',
+     preferences: {
+        lowStockEmailAlerts: true,
+        newsAndUpdatesEmails: true,
+    }
   },
    {
     id: 'user-5',
@@ -179,6 +201,10 @@ const initialUsers: User[] = [
     role: 'User',
     status: 'Pending Approval',
     avatarUrl: 'https://picsum.photos/id/1029/50/50',
+     preferences: {
+        lowStockEmailAlerts: true,
+        newsAndUpdatesEmails: false,
+    }
   },
 ];
 
@@ -201,8 +227,10 @@ type StoreState = {
     removeLocation: (id: string) => void;
     addUnit: (name: string) => boolean;
     removeUnit: (id: string) => void;
-    addUser: (user: Omit<User, 'id' | 'avatarUrl' | 'status' | 'role'> & {role?: 'Admin' | 'User', status?: UserStatus}, performingUser: User) => void;
+    addUser: (user: Omit<User, 'id' | 'avatarUrl' | 'status' | 'role' | 'preferences'> & {role?: 'Admin' | 'User', status?: UserStatus}, performingUser: User) => void;
     updateUser: (user: User, performingUser: User) => void;
+    updateUserProfile: (userId: string, data: { name?: string; avatarUrl?: string }) => void;
+    updateUserPreferences: (userId: string, preferences: UserPreferences) => void;
     deleteUser: (id: string, performingUser: User) => void;
     approveUser: (id: string, performingUser: User) => void;
     rejectUser: (id: string, performingUser: User) => void;
@@ -309,7 +337,11 @@ export const useStore = create<StoreState>()(
                 id: generateId('user'), 
                 status: user.status || 'Pending Approval',
                 role: user.role || 'User',
-                avatarUrl: `https://picsum.photos/seed/${Math.random()}/50/50`
+                avatarUrl: `https://picsum.photos/seed/${Math.random()}/50/50`,
+                preferences: {
+                    lowStockEmailAlerts: true,
+                    newsAndUpdatesEmails: false,
+                }
             };
              set(produce((state: StoreState) => {
                 state.users.unshift(newUser);
@@ -349,6 +381,25 @@ export const useStore = create<StoreState>()(
                 action: 'Atualização de Usuário',
                 details: changes.join(' ') || 'Nenhuma alteração detectada.'
             });
+        },
+        
+        updateUserProfile: (userId, data) => {
+            set(produce((state: StoreState) => {
+                const user = state.users.find(u => u.id === userId);
+                if (user) {
+                    if (data.name) user.name = data.name;
+                    if (data.avatarUrl) user.avatarUrl = data.avatarUrl;
+                }
+            }));
+        },
+
+        updateUserPreferences: (userId, preferences) => {
+            set(produce((state: StoreState) => {
+                const user = state.users.find(u => u.id === userId);
+                if (user) {
+                    user.preferences = preferences;
+                }
+            }));
         },
 
         deleteUser: (id, performingUser) => {
