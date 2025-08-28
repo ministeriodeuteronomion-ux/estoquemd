@@ -7,6 +7,8 @@
  */
 import {ai} from '@/ai/genkit';
 import {z} from 'zod';
+import { getStockSummary, findItems, registerMovement } from '@/ai/tools/stock-tools';
+
 
 const stockAgentFlow = ai.defineFlow(
   {
@@ -18,14 +20,19 @@ const stockAgentFlow = ai.defineFlow(
     const now = new Date();
     const formattedDateTime = now.toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' });
 
-    const promptWithDate = `
-      Hoje é ${formattedDateTime}. Responda à seguinte pergunta do usuário.
-      Pergunta: "${query}"
+    const systemPrompt = `
+      Hoje é ${formattedDateTime}. Você é um assistente de gerenciamento de estoque chamado Mathétes.
+      Responda às perguntas do usuário de forma cordial e objetiva.
+      Use as ferramentas disponíveis para consultar o estoque, encontrar itens ou registrar movimentações quando o usuário pedir.
+      Seja claro sobre as ações que você está tomando em segundo plano (por exemplo, "Consultando o estoque para você...").
+      Sempre se baseie nos resultados das ferramentas para responder a perguntas sobre o estoque.
     `;
 
     const llmResponse = await ai.generate({
-      prompt: promptWithDate,
       model: 'googleai/gemini-1.5-flash',
+      tools: [getStockSummary, findItems, registerMovement],
+      system: systemPrompt,
+      prompt: query,
     });
 
     return llmResponse.text;
