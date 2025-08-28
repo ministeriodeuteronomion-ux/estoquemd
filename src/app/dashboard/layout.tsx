@@ -8,6 +8,7 @@ import {
   Users,
   Archive,
   Settings,
+  History,
 } from 'lucide-react';
 
 import {
@@ -87,13 +88,26 @@ export default function DashboardLayout({
                 Gerenciamento
               </Link>
               {isAdmin && (
-                <Link
-                  href="/dashboard/admin/users"
-                  className="flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all hover:text-primary"
-                >
-                  <Users className="h-4 w-4" />
-                  Administração
-                </Link>
+                 <div className="mx-2 my-4 border-t"></div>
+              )}
+              {isAdmin && (
+                <>
+                  <span className="px-3 py-2 text-xs font-semibold text-muted-foreground">ÁREA DO ADMINISTRADOR</span>
+                  <Link
+                    href="/dashboard/admin/users"
+                    className="flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all hover:text-primary"
+                  >
+                    <Users className="h-4 w-4" />
+                    Usuários
+                  </Link>
+                   <Link
+                    href="/dashboard/admin/audit"
+                    className="flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all hover:text-primary"
+                  >
+                    <History className="h-4 w-4" />
+                    Trilha de Auditoria
+                  </Link>
+                </>
               )}
             </nav>
           </div>
@@ -165,13 +179,26 @@ export default function DashboardLayout({
                   Gerenciamento
                 </Link>
                 {isAdmin && (
-                  <Link
-                    href="/dashboard/admin/users"
-                    className="mx-[-0.65rem] flex items-center gap-4 rounded-xl px-3 py-2 text-muted-foreground hover:text-foreground"
-                  >
-                    <Users className="h-5 w-5" />
-                    Administração
-                  </Link>
+                  <div className="my-2 border-t"></div>
+                )}
+                {isAdmin && (
+                  <>
+                    <span className="px-3 text-sm font-semibold text-muted-foreground">ÁREA DO ADMINISTRADOR</span>
+                    <Link
+                      href="/dashboard/admin/users"
+                      className="mx-[-0.65rem] flex items-center gap-4 rounded-xl px-3 py-2 text-muted-foreground hover:text-foreground"
+                    >
+                      <Users className="h-5 w-5" />
+                      Usuários
+                    </Link>
+                     <Link
+                      href="/dashboard/admin/audit"
+                      className="mx-[-0.65rem] flex items-center gap-4 rounded-xl px-3 py-2 text-muted-foreground hover:text-foreground"
+                    >
+                      <History className="h-5 w-5" />
+                      Trilha de Auditoria
+                    </Link>
+                  </>
                 )}
               </nav>
               <div className="mt-auto">

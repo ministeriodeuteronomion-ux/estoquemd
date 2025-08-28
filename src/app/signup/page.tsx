@@ -14,7 +14,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Logo } from '@/components/app/logo';
-import { useStore } from '@/lib/store';
+import { useStore, User } from '@/lib/store';
 import { useToast } from '@/hooks/use-toast';
 
 export default function SignupPage() {
@@ -28,8 +28,15 @@ export default function SignupPage() {
     const name = formData.get('full-name') as string;
     const email = formData.get('email') as string;
     
-    // For now, we'll ignore the password as it's not stored
-    // const password = formData.get('password') as string;
+    // In a real app, you would have a more secure way to identify the performing user.
+    // For this prototype, we'll use a mock "system" user for the signup action.
+    const systemUser: User = {
+        id: 'system',
+        name: 'Sistema',
+        email: 'system@internal.com',
+        role: 'Admin',
+        status: 'Active'
+    };
 
     if (!name || !email) {
       toast({
@@ -43,9 +50,7 @@ export default function SignupPage() {
     addUser({ 
       name, 
       email, 
-      role: 'User', 
-      status: 'Pending Approval' 
-    });
+    }, systemUser);
 
     toast({
       title: 'Cadastro enviado!',

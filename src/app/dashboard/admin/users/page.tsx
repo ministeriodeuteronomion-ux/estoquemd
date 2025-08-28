@@ -69,7 +69,6 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useStore, User as UserType } from '@/lib/store';
-import { cn } from '@/lib/utils';
 
 
 export default function AdminUsersPage() {
@@ -87,6 +86,7 @@ export default function AdminUsersPage() {
 
   const handleUserSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (!loggedInUser) return;
     const formData = new FormData(e.currentTarget);
     const name = formData.get('name') as string;
     const email = formData.get('email') as string;
@@ -102,10 +102,10 @@ export default function AdminUsersPage() {
     }
 
     if (editingUser) {
-      updateUser({ ...editingUser, name, email, role });
+      updateUser({ ...editingUser, name, email, role }, loggedInUser);
       toast({ title: 'Usuário atualizado com sucesso!' });
     } else {
-      addUser({ name, email, role, status: 'Active' });
+      addUser({ name, email, role, status: 'Active' }, loggedInUser);
       toast({ title: 'Usuário criado com sucesso!' });
     }
     setUserDialogOpen(false);
@@ -149,7 +149,7 @@ export default function AdminUsersPage() {
       return;
     }
 
-    deleteUser(deletingUser.id);
+    deleteUser(deletingUser.id, loggedInUser);
     toast({
         title: 'Usuário Excluído',
         description: `O usuário "${deletingUser.name}" foi removido do sistema.`,
@@ -159,7 +159,8 @@ export default function AdminUsersPage() {
   };
   
   const handleApproveUser = (userId: string) => {
-    approveUser(userId);
+    if (!loggedInUser) return;
+    approveUser(userId, loggedInUser);
     toast({
         title: 'Usuário Aprovado',
         description: 'O usuário agora tem acesso ao sistema.',
@@ -167,7 +168,8 @@ export default function AdminUsersPage() {
   }
 
   const handleRejectUser = (user: UserType) => {
-    rejectUser(user.id);
+    if (!loggedInUser) return;
+    rejectUser(user.id, loggedInUser);
     toast({
         title: 'Usuário Rejeitado',
         description: `O cadastro de "${user.name}" foi rejeitado e removido.`,
