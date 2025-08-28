@@ -73,7 +73,7 @@ import { cn } from '@/lib/utils';
 
 
 export default function AdminUsersPage() {
-  const { users, addUser, updateUser, deleteUser } = useStore();
+  const { users, addUser, updateUser, deleteUser, approveUser, rejectUser } = useStore();
   const [isUserDialogOpen, setUserDialogOpen] = useState(false);
   const [editingUser, setEditingUser] = useState<UserType | null>(null);
   const [deletingUser, setDeletingUser] = useState<UserType | null>(null);
@@ -158,6 +158,24 @@ export default function AdminUsersPage() {
     setDeletingUser(null);
   };
   
+  const handleApproveUser = (userId: string) => {
+    approveUser(userId);
+    toast({
+        title: 'Usuário Aprovado',
+        description: 'O usuário agora tem acesso ao sistema.',
+    });
+  }
+
+  const handleRejectUser = (user: UserType) => {
+    rejectUser(user.id);
+    toast({
+        title: 'Usuário Rejeitado',
+        description: `O cadastro de "${user.name}" foi rejeitado e removido.`,
+        variant: 'destructive'
+    });
+  }
+
+
   const getStatusVariant = (status: UserType['status']) => {
     switch (status) {
         case 'Active': return 'secondary';
@@ -343,13 +361,26 @@ export default function AdminUsersPage() {
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
                         <DropdownMenuLabel>Ações</DropdownMenuLabel>
-                        <DropdownMenuItem onClick={() => openUserDialog(user)}>
-                            Editar
-                        </DropdownMenuItem>
-                        {user.id !== loggedInUser?.id && (
-                             <DropdownMenuItem onClick={() => openDeleteDialog(user)} className="text-destructive">
-                               <Trash2 className="mr-2 h-4 w-4" /> Excluir
-                            </DropdownMenuItem>
+                        {user.status === 'Pending Approval' ? (
+                            <>
+                                <DropdownMenuItem onClick={() => handleApproveUser(user.id)}>
+                                    <ThumbsUp className="mr-2 h-4 w-4" /> Aprovar
+                                </DropdownMenuItem>
+                                <DropdownMenuItem onClick={() => handleRejectUser(user)} className="text-destructive">
+                                    <ThumbsDown className="mr-2 h-4 w-4" /> Rejeitar
+                                </DropdownMenuItem>
+                            </>
+                        ) : (
+                            <>
+                                <DropdownMenuItem onClick={() => openUserDialog(user)}>
+                                    Editar
+                                </DropdownMenuItem>
+                                {user.id !== loggedInUser?.id && (
+                                    <DropdownMenuItem onClick={() => openDeleteDialog(user)} className="text-destructive">
+                                    <Trash2 className="mr-2 h-4 w-4" /> Excluir
+                                    </DropdownMenuItem>
+                                )}
+                           </>
                         )}
                       </DropdownMenuContent>
                     </DropdownMenu>
