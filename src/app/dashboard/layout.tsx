@@ -213,7 +213,7 @@ export default function DashboardLayout({
                 </Link>
               </DropdownMenuItem>
               <DropdownMenuItem asChild>
-                <a href="https://wa.me/5521987393550" target="_blank">Suporte</a>
+                <a href="https://wa.me/5521987393550" target="_blank" className="flex items-center gap-2">Suporte</a>
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem asChild>
