@@ -32,6 +32,9 @@ import {
   SidebarMenuButton,
   SidebarFooter,
   SidebarInset,
+  SidebarMenuSub,
+  SidebarMenuSubButton,
+  SidebarMenuSubContent,
 } from '@/components/ui/sidebar';
 
 import {
@@ -54,6 +57,10 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuPortal,
 } from '@/components/ui/dropdown-menu';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { Logo } from '@/components/app/logo';
@@ -258,18 +265,35 @@ export default function DashboardLayout({
                     <DropdownMenuLabel>Minha Conta</DropdownMenuLabel>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem asChild>
-                        <Link href="/dashboard/settings" className="flex items-center gap-2">
+                        <Link href="/dashboard/settings" className="flex items-center gap-2 cursor-pointer">
                         <Settings className="h-4 w-4"/> Configurações
                         </Link>
                     </DropdownMenuItem>
-                    <DropdownMenuItem asChild>
-                        <a href={`https://wa.me/${systemSettings.supportWhatsapp}`} target="_blank" className="flex items-center gap-2">
-                        <LifeBuoy className="h-4 w-4"/> Suporte
-                        </a>
-                    </DropdownMenuItem>
+                    
+                     <DropdownMenuSub>
+                        <DropdownMenuSubTrigger className="flex items-center gap-2 cursor-pointer">
+                            <LifeBuoy className="h-4 w-4"/>
+                            <span>Suporte</span>
+                        </DropdownMenuSubTrigger>
+                        <DropdownMenuPortal>
+                            <DropdownMenuSubContent>
+                                <DropdownMenuItem asChild>
+                                    <a href={`https://wa.me/${systemSettings.supportWhatsapp}`} target="_blank" className="flex items-center gap-2 cursor-pointer">
+                                        <MessageSquare className="h-4 w-4"/> WhatsApp
+                                    </a>
+                                </DropdownMenuItem>
+                                <DropdownMenuItem asChild>
+                                    <a href={`mailto:${systemSettings.supportEmail}`} className="flex items-center gap-2 cursor-pointer">
+                                        <Mail className="h-4 w-4"/> Email
+                                    </a>
+                                </DropdownMenuItem>
+                            </DropdownMenuSubContent>
+                        </DropdownMenuPortal>
+                    </DropdownMenuSub>
+
                     <DropdownMenuSeparator />
                     <DropdownMenuItem asChild>
-                        <Link href="/login" className="flex items-center gap-2">
+                        <Link href="/login" className="flex items-center gap-2 cursor-pointer">
                         <LogOut className="h-4 w-4"/> Logout
                         </Link>
                     </DropdownMenuItem>
@@ -303,12 +327,16 @@ export default function DashboardLayout({
                     </Link>
                     <NavMenu inSheet={true} />
                     <div className="border-t pt-2">
-                        <SidebarMenuButton asChild className="mx-[-0.65rem] flex items-center gap-4 rounded-xl px-3 py-2 text-muted-foreground hover:text-foreground">
-                            <Link href="/login">
-                                <LogOut className="h-5 w-5"/>
-                                Logout
-                            </Link>
-                        </SidebarMenuButton>
+                        <SidebarMenu>
+                           <SidebarMenuItem>
+                                <SidebarMenuButton asChild className="mx-[-0.65rem] flex items-center gap-4 rounded-xl px-3 py-2 text-muted-foreground hover:text-foreground">
+                                    <Link href="/login">
+                                        <LogOut className="h-5 w-5"/>
+                                        Logout
+                                    </Link>
+                                </SidebarMenuButton>
+                            </SidebarMenuItem>
+                        </SidebarMenu>
                     </div>
                 </nav>
                 <div className="mt-auto">
