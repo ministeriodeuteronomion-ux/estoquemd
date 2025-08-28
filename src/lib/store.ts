@@ -153,6 +153,14 @@ const initialUsers: User[] = [
     status: 'Pending Approval',
     avatarUrl: 'https://picsum.photos/id/1028/50/50',
   },
+   {
+    id: 'user-5',
+    name: 'Novo Usuário',
+    email: 'lfcs@1080.com',
+    role: 'User',
+    status: 'Pending Approval',
+    avatarUrl: 'https://picsum.photos/id/1029/50/50',
+  },
 ];
 
 

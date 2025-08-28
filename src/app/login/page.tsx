@@ -27,9 +27,7 @@ export default function LoginPage() {
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
     const email = formData.get('email') as string;
-    // Password check is ignored for now as it's not in the user data
-    // const password = formData.get('password') as string;
-
+    
     const user = users.find(u => u.email.toLowerCase() === email.toLowerCase());
 
     if (!user) {
@@ -48,6 +46,16 @@ export default function LoginPage() {
             description: 'Este usuário está bloqueado. Por favor, contate o suporte.',
         });
         return;
+    }
+
+     if (user.status === 'Pending Approval') {
+      toast({
+        variant: 'destructive',
+        title: 'Acesso Pendente',
+        description:
+          'Seu cadastro ainda não foi aprovado por um administrador.',
+      });
+      return;
     }
 
     toast({
@@ -84,17 +92,17 @@ export default function LoginPage() {
               />
             </div>
             <div className="grid gap-2">
-              <div className="flex items-center">
-                <Label htmlFor="password">Senha</Label>
-                <Link
+               <div className="flex items-center">
+                 <Label htmlFor="password">Senha</Label>
+                 <Link
                   href="/forgot-password"
                   className="ml-auto inline-block text-sm underline"
                 >
                   Esqueceu a senha?
                 </Link>
-              </div>
-              <Input id="password" name="password" type="password" required />
-            </div>
+               </div>
+               <Input id="password" name="password" type="password" defaultValue="qualquercoisa" required />
+             </div>
             <Button type="submit" className="w-full">
               Login
             </Button>
