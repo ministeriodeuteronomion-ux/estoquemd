@@ -1,6 +1,8 @@
+
 'use client';
 
 import Link from 'next/link';
+import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -14,10 +16,12 @@ import { Label } from '@/components/ui/label';
 import { Logo } from '@/components/app/logo';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
+import { useStore } from '@/lib/store';
 
 export default function ForgotPasswordPage() {
   const { toast } = useToast();
   const router = useRouter();
+  const { systemSettings } = useStore();
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -32,7 +36,11 @@ export default function ForgotPasswordPage() {
     <div className="flex min-h-screen items-center justify-center bg-background p-4">
       <Card className="mx-auto w-full max-w-sm">
         <CardHeader className="space-y-2 text-center">
-          <Logo className="mx-auto h-12 w-12 text-primary" />
+           {systemSettings.logoUrl ? (
+            <Image src={systemSettings.logoUrl} alt="Logo do Sistema" width={48} height={48} className="mx-auto h-12 w-12" />
+          ) : (
+            <Logo className="mx-auto h-12 w-12 text-primary" />
+          )}
           <CardTitle className="font-heading text-2xl">
             Recuperar Senha
           </CardTitle>

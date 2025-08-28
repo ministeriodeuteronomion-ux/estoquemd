@@ -1,8 +1,10 @@
+
 'use client';
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -20,7 +22,7 @@ import { useToast } from '@/hooks/use-toast';
 export default function SignupPage() {
   const router = useRouter();
   const { toast } = useToast();
-  const { addUser } = useStore();
+  const { addUser, systemSettings } = useStore();
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -64,7 +66,11 @@ export default function SignupPage() {
     <div className="flex min-h-screen items-center justify-center bg-background p-4">
       <Card className="mx-auto w-full max-w-sm">
         <CardHeader className="space-y-2 text-center">
-          <Logo className="mx-auto h-12 w-12 text-primary" />
+           {systemSettings.logoUrl ? (
+            <Image src={systemSettings.logoUrl} alt="Logo do Sistema" width={48} height={48} className="mx-auto h-12 w-12" />
+          ) : (
+            <Logo className="mx-auto h-12 w-12 text-primary" />
+          )}
           <CardTitle className="font-heading text-2xl">Criar Conta</CardTitle>
           <CardDescription>
             Crie sua conta para acessar o Estoque-MD
