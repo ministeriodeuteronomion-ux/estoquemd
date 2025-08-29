@@ -44,6 +44,9 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
 } from '@/components/ui/dropdown-menu';
 import {
   Table,
@@ -64,6 +67,8 @@ import {
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import jsPDF from 'jspdf';
+import autoTable from 'jspdf-autotable';
 
 
 export default function DashboardPage() {
@@ -298,9 +303,66 @@ export default function DashboardPage() {
   };
 
   const handleExportPdf = () => {
+    if (filteredStockItems.length === 0) {
+      toast({
+        variant: 'destructive',
+        title: 'Nenhum item para exportar',
+        description: 'A tabela está vazia ou os filtros não retornaram resultados.',
+      });
+      return;
+    }
+
+    const doc = new jsPDF();
+    const pageWidth = doc.internal.pageSize.getWidth();
+
+    // Cabeçalho
+    if (systemSettings.logoUrl) {
+        try {
+            doc.addImage(systemSettings.logoUrl, 'PNG', 15, 10, 20, 20);
+        } catch (e) {
+            console.error("Erro ao adicionar a imagem do logo ao PDF:", e);
+             toast({
+                variant: 'destructive',
+                title: 'Erro no Logo',
+                description: 'Não foi possível carregar a imagem do logo para o PDF.',
+            });
+        }
+    }
+    doc.setFontSize(18);
+    doc.setFont('helvetica', 'bold');
+    doc.text('Relatório de Itens em Estoque', pageWidth / 2, 22, { align: 'center' });
+    doc.setFontSize(10);
+    doc.setFont('helvetica', 'normal');
+    doc.text(`Gerado em: ${new Date().toLocaleDateString()}`, pageWidth - 15, 22, { align: 'right' });
+
+
+    // Tabela
+    autoTable(doc, {
+      startY: 40,
+      head: [['Nome', 'Categoria', 'Qtd.', 'Unidade', 'Local']],
+      body: filteredStockItems.map(item => [
+        item.name,
+        item.category,
+        item.quantity,
+        item.unit,
+        item.location,
+      ]),
+      headStyles: {
+        fillColor: [52, 25, 34] // Cor primária do tema
+      },
+      styles: {
+        fontSize: 9,
+      },
+      alternateRowStyles: {
+        fillColor: [245, 245, 245]
+      }
+    });
+
+    doc.save('estoque.pdf');
+
     toast({
-        title: 'Em breve!',
-        description: 'A exportação para PDF estará disponível em futuras atualizações.',
+        title: 'Exportação Concluída',
+        description: 'O arquivo PDF com os itens do estoque foi baixado.',
     });
   };
 
@@ -645,7 +707,3 @@ export default function DashboardPage() {
     </>
   );
 }
-
-    
-
-    
