@@ -12,7 +12,7 @@ import { StockItem } from '@/lib/store';
 
 const AgentOutputSchema = z.object({
   text: z.string().describe('A resposta em texto para o usuário.'),
-  action: z.string().optional().describe('Uma ação sugerida para o frontend realizar.'),
+  action: z.string().describe('Uma ação sugerida para o frontend realizar.'),
   item: z.object({
       id: z.string(),
       name: z.string(),
@@ -57,7 +57,7 @@ const stockAgentFlow = ai.defineFlow(
       }
     });
 
-    const output = llmResponse.output();
+    const output = llmResponse.output;
 
     if (!output) {
       return { text: 'Não foi possível processar sua solicitação.' };
