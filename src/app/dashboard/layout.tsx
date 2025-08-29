@@ -19,6 +19,7 @@ import {
   Cog,
   MessageSquare,
   Mail,
+  Bot,
 } from 'lucide-react';
 import {
   SidebarProvider,
@@ -370,7 +371,16 @@ export default function DashboardLayout({
           {children}
         </main>
         <MovementDialog />
+         <Button
+            size="icon"
+            className="fixed bottom-6 right-6 h-14 w-14 rounded-full shadow-lg z-50"
+        >
+            <Bot className="h-7 w-7" />
+            <span className="sr-only">Abrir Chat de IA</span>
+        </Button>
       </SidebarInset>
     </SidebarProvider>
   );
 }
+
+    
