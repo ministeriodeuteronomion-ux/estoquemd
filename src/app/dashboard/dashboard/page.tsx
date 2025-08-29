@@ -108,6 +108,18 @@ export default function DashboardPage() {
 
     const totalItems = useMemo(() => stockItems.reduce((acc, item) => acc + item.quantity, 0), [stockItems]);
     const lowStockItems = useMemo(() => stockItems.filter(item => item.quantity < item.minimumQuantity).length, [stockItems]);
+    const expiringSoonItems = useMemo(() => {
+        const today = new Date();
+        const thirtyDaysFromNow = new Date();
+        thirtyDaysFromNow.setDate(today.getDate() + 30);
+
+        return stockItems.filter(item => {
+            if (!item.expirationDate) return false;
+            const expiration = new Date(item.expirationDate);
+            return expiration > today && expiration <= thirtyDaysFromNow;
+        }).length;
+    }, [stockItems]);
+
 
     return (
         <div className="flex flex-1 flex-col gap-4">
@@ -163,8 +175,8 @@ export default function DashboardPage() {
                         </svg>
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold">0</div>
-                        <p className="text-xs text-muted-foreground">Funcionalidade a ser implementada.</p>
+                        <div className="text-2xl font-bold">{expiringSoonItems}</div>
+                        <p className="text-xs text-muted-foreground">Itens que vencem nos próximos 30 dias.</p>
                     </CardContent>
                 </Card>
             </div>
@@ -228,3 +240,5 @@ export default function DashboardPage() {
         </div>
     );
 }
+
+    

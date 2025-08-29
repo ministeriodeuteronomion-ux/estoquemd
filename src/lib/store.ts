@@ -11,8 +11,9 @@ export type StockItem = {
     category: string;
     quantity: number;
     unit: string;
-    location: string;
+    location?: string; // Tornou-se opcional
     minimumQuantity: number;
+    expirationDate?: string; // Adicionado campo de data de validade
 };
 
 export type ManagementItem = {
@@ -108,6 +109,7 @@ const initialStockItems: StockItem[] = [
     unit: 'Unidade',
     location: 'CX M 01',
     minimumQuantity: 50,
+    expirationDate: new Date(new Date().setDate(new Date().getDate() + 15)).toISOString(), // Expira em 15 dias
   },
   {
     id: '2',
@@ -119,6 +121,7 @@ const initialStockItems: StockItem[] = [
     unit: 'Pacote',
     location: 'CX G 01',
     minimumQuantity: 100,
+    expirationDate: new Date(new Date().setMonth(new Date().getMonth() + 6)).toISOString(), // Expira em 6 meses
   },
   {
     id: '3',
@@ -139,8 +142,8 @@ const initialStockItems: StockItem[] = [
     category: 'Soluções',
     quantity: 80,
     unit: 'Bolsa',
-    location: 'CX G 02',
     minimumQuantity: 20,
+    expirationDate: new Date(new Date().setDate(new Date().getDate() + 25)).toISOString(), // Expira em 25 dias
   },
   {
     id: '5',
@@ -619,14 +622,22 @@ export const useStore = create<StoreState>()(
       partialize: (state) =>
         Object.fromEntries(
           Object.entries(state).map(([key, value]) => {
-            if (key === 'systemSettings' && typeof value === 'object' && value !== null && 'logoUrl' in value) {
-              return [key, { ...value, logoUrl: null }];
+             if (key === 'systemSettings' && typeof value === 'object' && value !== null && 'logoUrl' in value) {
+                // Return a version of systemSettings with a null logoUrl
+                return [key, { ...value, logoUrl: null }];
             }
-             if (key === 'stockItems' && Array.isArray(value)) {
-              return [key, value.map((item: StockItem) => ({ ...item, imageUrl: '' }))];
+            if (key === 'stockItems' && Array.isArray(value)) {
+              return [key, value.map((item: StockItem) => {
+                const { imageUrl, ...rest } = item;
+                // Return item without imageUrl if it's a base64 string, otherwise keep it.
+                 return (typeof imageUrl === 'string' && imageUrl.startsWith('data:image')) ? rest : item;
+              })];
             }
             if (key === 'users' && Array.isArray(value)) {
-               return [key, value.map((user: User) => ({ ...user, avatarUrl: '' }))];
+               return [key, value.map((user: User) => {
+                   const { avatarUrl, ...rest } = user;
+                   return (typeof avatarUrl === 'string' && avatarUrl.startsWith('data:image')) ? rest : user;
+               })];
             }
             return [key, value];
           })
@@ -645,3 +656,5 @@ export const useStore = create<StoreState>()(
     }
   )
 );
+
+    

@@ -2,10 +2,11 @@
 'use client';
 
 import Image from 'next/image';
-import { PlusCircle, MoreHorizontal, File, Upload, Camera, X, Share2, FileText, FileDown, ArrowUpCircle, ArrowDownCircle, LayoutGrid, Download } from 'lucide-react';
+import { PlusCircle, MoreHorizontal, File, Upload, Camera, X, Share2, FileText, FileDown, ArrowUpCircle, ArrowDownCircle, LayoutGrid, Download, CalendarIcon } from 'lucide-react';
 import { useState, useRef, useEffect } from 'react';
 import { useStore } from '@/lib/store';
 import type { StockItem, ManagementItem } from '@/lib/store';
+import { format } from 'date-fns';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -61,11 +62,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Calendar } from '@/components/ui/calendar';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
+import { cn } from '@/lib/utils';
 
 
 export default function DashboardPage() {
@@ -90,6 +94,7 @@ export default function DashboardPage() {
   const [isDeleteDialogOpen, setDeleteDialogOpen] = useState(false);
 
   const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [expirationDate, setExpirationDate] = useState<Date | undefined>(undefined);
   const [showCamera, setShowCamera] = useState(false);
   const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
 
@@ -141,6 +146,7 @@ export default function DashboardPage() {
   useEffect(() => {
       if(editingItem){
           setImagePreview(editingItem.imageUrl);
+          setExpirationDate(editingItem.expirationDate ? new Date(editingItem.expirationDate) : undefined);
           setItemDialogOpen(true);
       }
   }, [editingItem])
@@ -175,6 +181,7 @@ export default function DashboardPage() {
     setImagePreview(null);
     setShowCamera(false);
     setEditingItem(null);
+    setExpirationDate(undefined);
     if(fileInputRef.current) fileInputRef.current.value = "";
   }
   
@@ -188,14 +195,15 @@ export default function DashboardPage() {
     const minimumQuantity = parseInt(formData.get('minimumQuantity') as string, 10) || 0;
 
     if (isEditing && editingItem) {
-        const updatedItem = {
+        const updatedItem: StockItem = {
             ...editingItem,
             name,
             category,
             unit,
-            location,
+            location: location || undefined,
             minimumQuantity,
             imageUrl: imagePreview || editingItem.imageUrl,
+            expirationDate: expirationDate?.toISOString(),
         };
         updateStockItem(updatedItem);
         toast({
@@ -203,16 +211,16 @@ export default function DashboardPage() {
             description: `Item "${updatedItem.name}" atualizado.`,
         });
     } else {
-         const newItem = {
-          id: '',
+         const newItem: Omit<StockItem, 'id'> = {
           name,
           category,
           quantity: 0,
           unit,
-          location,
+          location: location || undefined,
           minimumQuantity,
           imageUrl: imagePreview || `https://picsum.photos/seed/${Math.random()}/400/400`,
           dataAiHint: 'new item',
+          expirationDate: expirationDate?.toISOString(),
         };
         addStockItem(newItem);
         toast({
@@ -266,7 +274,7 @@ export default function DashboardPage() {
       });
       return null;
     }
-    const headers = ['Nome', 'Categoria', 'Quantidade', 'Unidade', 'Local'];
+    const headers = ['Nome', 'Categoria', 'Quantidade', 'Unidade', 'Local', 'Data de Validade'];
     const csvRows = [
       headers.join(','), 
       ...filteredStockItems.map(item => 
@@ -275,7 +283,8 @@ export default function DashboardPage() {
           `"${item.category.replace(/"/g, '""')}"`,
           item.quantity,
           `"${item.unit.replace(/"/g, '""')}"`,
-          `"${item.location.replace(/"/g, '""')}"`
+          `"${(item.location || '').replace(/"/g, '""')}"`,
+          `"${item.expirationDate ? format(new Date(item.expirationDate), 'dd/MM/yyyy') : ''}"`
         ].join(',')
       )
     ];
@@ -337,16 +346,17 @@ export default function DashboardPage() {
 
     autoTable(doc, {
       startY: 40,
-      head: [['Nome', 'Categoria', 'Qtd.', 'Unidade', 'Local']],
+      head: [['Nome', 'Categoria', 'Qtd.', 'Unidade', 'Local', 'Validade']],
       body: filteredStockItems.map(item => [
         item.name,
         item.category,
         item.quantity,
         item.unit,
-        item.location
+        item.location || '-',
+        item.expirationDate ? format(new Date(item.expirationDate), 'dd/MM/yyyy') : '-'
       ]),
       headStyles: {
-        fillColor: [52, 25, 34] // Cor primária do tema
+        fillColor: [52, 25, 34] 
       },
       styles: {
         fontSize: 9,
@@ -364,12 +374,8 @@ export default function DashboardPage() {
   };
 
   const getThumbnailSrc = (item: StockItem) => {
-    // Return placeholder if imageUrl is not available or is a placeholder itself.
     if (!item.imageUrl || item.imageUrl.startsWith('https://picsum.photos')) return item.imageUrl;
-    // Don't return empty strings, return null instead
     if (item.imageUrl === '') return null;
-    // For other images, we can't generate a thumbnail URL easily, so we use the original.
-    // The main optimization is not saving large base64 strings in localStorage.
     return item.imageUrl;
   };
 
@@ -517,13 +523,40 @@ export default function DashboardPage() {
                         <Input id="minimumQuantity" name="minimumQuantity" type="number" className="col-span-2" required defaultValue={editingItem?.minimumQuantity} />
                     </div>
                 </div>
+                <div className="grid grid-cols-4 items-center gap-4">
+                  <Label htmlFor="expirationDate" className="text-right">
+                    Validade
+                  </Label>
+                   <Popover>
+                        <PopoverTrigger asChild>
+                            <Button
+                            variant={"outline"}
+                            className={cn(
+                                "col-span-3 justify-start text-left font-normal",
+                                !expirationDate && "text-muted-foreground"
+                            )}
+                            >
+                            <CalendarIcon className="mr-2 h-4 w-4" />
+                            {expirationDate ? format(expirationDate, "dd/MM/yyyy") : <span>Selecione uma data</span>}
+                            </Button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-auto p-0">
+                            <Calendar
+                            mode="single"
+                            selected={expirationDate}
+                            onSelect={setExpirationDate}
+                            initialFocus
+                            />
+                        </PopoverContent>
+                    </Popover>
+                </div>
                  <div className="grid grid-cols-4 items-center gap-4">
                   <Label htmlFor="location" className="text-right">
                     Local
                   </Label>
-                   <Select name="location" required defaultValue={editingItem?.location}>
+                   <Select name="location" defaultValue={editingItem?.location}>
                     <SelectTrigger className="col-span-3">
-                      <SelectValue placeholder="Selecione um local" />
+                      <SelectValue placeholder="Selecione um local (opcional)" />
                     </SelectTrigger>
                     <SelectContent>
                       {locations.map((location) => (
@@ -617,9 +650,7 @@ export default function DashboardPage() {
                 <TableHead className="hidden md:table-cell">
                   Quantidade
                 </TableHead>
-                <TableHead className="hidden md:table-cell">
-                  Unidade
-                </TableHead>
+                <TableHead className="hidden md:table-cell">Validade</TableHead>
                 <TableHead className="hidden md:table-cell">Local</TableHead>
                 <TableHead>
                   <span className="sr-only">Ações</span>
@@ -629,6 +660,9 @@ export default function DashboardPage() {
             <TableBody>
               {filteredStockItems.map((item) => {
                 const thumbnailSrc = getThumbnailSrc(item);
+                const isExpired = item.expirationDate && new Date(item.expirationDate) < new Date();
+                const isExpiringSoon = item.expirationDate && new Date(item.expirationDate) < new Date(new Date().setDate(new Date().getDate() + 30));
+
                 return (
                 <TableRow key={item.id}>
                   <TableCell className="hidden sm:table-cell">
@@ -675,13 +709,13 @@ export default function DashboardPage() {
                     <Badge variant="outline">{item.category}</Badge>
                   </TableCell>
                   <TableCell className="hidden md:table-cell">
-                    {item.quantity}
+                    {item.quantity} {item.unit}(s)
+                  </TableCell>
+                  <TableCell className={cn("hidden md:table-cell", {"text-destructive": isExpired, "text-amber-600": isExpiringSoon && !isExpired})}>
+                    {item.expirationDate ? format(new Date(item.expirationDate), 'dd/MM/yyyy') : '-'}
                   </TableCell>
                   <TableCell className="hidden md:table-cell">
-                    {item.unit}
-                  </TableCell>
-                  <TableCell className="hidden md:table-cell">
-                    {item.location}
+                    {item.location || '-'}
                   </TableCell>
                   <TableCell>
                     <DropdownMenu>
@@ -733,3 +767,5 @@ export default function DashboardPage() {
     </>
   );
 }
+
+    
