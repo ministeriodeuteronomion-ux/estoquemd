@@ -84,11 +84,11 @@ export type ChatMessage = {
   role: 'user' | 'model';
   text: string;
   action?: string;
-  item?: {
+  items?: {
     id: string;
     name: string;
     imageUrl: string;
-  };
+  }[];
 };
 
 export type MovementDialogState = {

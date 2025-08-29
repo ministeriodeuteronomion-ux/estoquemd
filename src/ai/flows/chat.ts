@@ -1,3 +1,4 @@
+
 'use server';
 /**
  * @fileOverview A simple chat flow that can use tools.
@@ -5,7 +6,7 @@
 
 import { ai } from '@/ai/genkit';
 import { z } from 'zod';
-import { StockItem } from '@/lib/store';
+import type { StockItem } from '@/lib/store';
 
 // Define o schema do item de estoque para ser usado no fluxo
 const StockItemSchema = z.object({
@@ -43,20 +44,11 @@ const searchStockTool = ai.defineTool(
         return [];
     }
     
-    // Split the search query into individual words
     const queryWords = lowerCaseQuery.split(/\s+/).filter(Boolean);
 
     return stockItems.filter(item => {
-        const itemNameLower = item.name.toLowerCase();
-        const categoryLower = item.category.toLowerCase();
-        const locationLower = item.location?.toLowerCase() || '';
-
-        // Check if any of the query words are present in the item's details
-        return queryWords.some(word => 
-            itemNameLower.includes(word) || 
-            categoryLower.includes(word) || 
-            locationLower.includes(word)
-        );
+        const itemText = `${item.name} ${item.category} ${item.location || ''}`.toLowerCase();
+        return queryWords.every(word => itemText.includes(word));
     });
   }
 );
@@ -68,7 +60,15 @@ const ChatInputSchema = z.object({
 });
 export type ChatInput = z.infer<typeof ChatInputSchema>;
 
-const ChatOutputSchema = z.string();
+const ChatOutputSchema = z.object({
+  text: z.string(),
+  items: z.array(z.object({
+    id: z.string(),
+    name: z.string(),
+    imageUrl: z.string(),
+  })).optional(),
+  action: z.string().optional(),
+});
 export type ChatOutput = z.infer<typeof ChatOutputSchema>;
 
 
@@ -84,10 +84,19 @@ export async function chat(input: ChatInput): Promise<ChatOutput> {
     system: `Você é um assistente virtual com uma cosmovisão cristã protestante. Use uma linguagem que reflita essa perspectiva, mas evite ser repetitivo ou excessivamente formal. Não inicie ou termine cada resposta com saudações ou despedidas. Vá direto ao ponto, de forma prestativa e sábia. A data e hora atual é: ${currentDateTime}.
 
 Regras Importantes:
-1. Busca de Itens: Se o usuário perguntar sobre itens no estoque (quantidade, localização, etc.), use a ferramenta 'searchStock' para encontrar a informação e responda com base nos resultados. Se não encontrar nada, informe que o item não foi encontrado. Se encontrar vários itens, liste-os de forma clara. Seja proativo na busca.
-2. Compliance de Movimentação: Se o usuário pedir para realizar uma ação de "entrada de estoque", "saída de estoque", "adicionar item", "remover item" ou qualquer variação que implique em movimentar o estoque, você DEVE responder que, por razões de compliance e rastreabilidade, essa ação deve ser feita manualmente na tela apropriada. Em seguida, anexe o seguinte marcador de ação na sua resposta, sem nenhuma modificação: [ACTION:GO_TO_MOVEMENTS]. Exemplo de resposta: "Por questões de compliance, a entrada e saída de itens deve ser registrada manualmente. Você pode fazer isso na tela de movimentações." e então anexe o marcador.`,
+1.  **Busca de Itens**: Se o usuário perguntar sobre itens no estoque (quantidade, localização, etc.), use a ferramenta 'searchStock' para encontrar a informação.
+    *   Se encontrar itens, responda com as informações e liste os itens encontrados no campo 'items' da resposta.
+    *   Se não encontrar nada, informe que o item não foi encontrado. Seja direto.
+2.  **Compliance de Movimentação**: Se o usuário pedir para realizar uma ação de "entrada de estoque", "saída de estoque", "adicionar item", "remover item" ou qualquer variação que implique em movimentar o estoque, você DEVE responder que, por razões de compliance e rastreabilidade, essa ação deve ser feita manually na tela apropriada. Em seguida, popule o campo 'action' com o valor 'GO_TO_MOVEMENTS'. Exemplo de resposta: "Por questões de compliance, a entrada e saída de itens deve ser registrada manualmente. Você pode fazer isso na tela de movimentações." e o campo 'action' como 'GO_TO_MOVEMENTS'.`,
     prompt: input.query,
+    output: {
+        schema: ChatOutputSchema
+    }
   });
+  
+  if(!llmResponse.output) {
+      return { text: "Não foi possível processar sua solicitação." };
+  }
 
-  return llmResponse.text;
+  return llmResponse.output;
 }

@@ -15,6 +15,7 @@ import { useStore, ChatMessage } from '@/lib/store';
 import { Logo } from './logo';
 import { chat } from '@/ai/flows/chat';
 import Link from 'next/link';
+import Image from 'next/image';
 
 
 export default function AiChat() {
@@ -58,21 +59,11 @@ export default function AiChat() {
         stockItems: stockItems,
       });
       
-      let messageText = result;
-      let action: string | undefined = undefined;
-
-      const actionRegex = /\[ACTION:(.*?)\]/;
-      const match = result.match(actionRegex);
-
-      if (match) {
-        messageText = result.replace(actionRegex, '').trim();
-        action = match[1];
-      }
-      
       const aiMessage: ChatMessage = { 
           role: 'model', 
-          text: messageText,
-          action: action,
+          text: result.text,
+          items: result.items,
+          action: result.action,
       };
       setChatHistory([...chatHistory, userMessage, aiMessage]);
 
@@ -145,6 +136,18 @@ export default function AiChat() {
                   )}
                 >
                   <Markdown className="prose prose-sm dark:prose-invert break-words">{msg.text}</Markdown>
+                  
+                  {msg.items && msg.items.length > 0 && (
+                    <div className="mt-2 space-y-2">
+                      {msg.items.map(item => (
+                        <div key={item.id} className="flex items-center gap-2 rounded-md border p-2">
+                          <Image src={item.imageUrl} alt={item.name} width={40} height={40} className="rounded-md aspect-square object-cover" />
+                          <span className="text-xs font-medium">{item.name}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  
                    {msg.role === 'model' && msg.action === 'GO_TO_MOVEMENTS' && (
                       <Button asChild size="sm" className="mt-2 w-full">
                         <Link href="/dashboard/movements">
