@@ -389,7 +389,7 @@ export default function DashboardLayout({
             <PopoverContent 
                 side="top" 
                 align="end" 
-                className="w-80 sm:w-96 p-0 mb-2"
+                className="w-60 sm:w-72 p-0 mb-2"
                 onOpenAutoFocus={(e) => e.preventDefault()}
             >
                 <AiChatDialog />
