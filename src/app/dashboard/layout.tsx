@@ -66,6 +66,7 @@ import { Logo } from '@/components/app/logo';
 import { useStore } from '@/lib/store';
 import Image from 'next/image';
 import MovementDialog from '@/components/app/movement-dialog';
+import { useRouter } from 'next/navigation';
 
 
 function NavMenu({ inSheet = false }: { inSheet?: boolean }) {
@@ -198,6 +199,7 @@ export default function DashboardLayout({
 }: {
   children: React.ReactNode;
 }) {
+  const router = useRouter();
   const { users, systemSettings } = useStore(state => ({
     users: state.users,
     systemSettings: state.systemSettings,
@@ -265,10 +267,11 @@ export default function DashboardLayout({
                     <DropdownMenuContent align="end">
                     <DropdownMenuLabel>Minha Conta</DropdownMenuLabel>
                     <DropdownMenuSeparator />
-                    <DropdownMenuItem asChild>
-                        <Link href="/dashboard/settings" className="flex items-center gap-2 cursor-pointer">
+                    <DropdownMenuItem
+                        onSelect={() => router.push('/dashboard/settings')}
+                        className="flex items-center gap-2 cursor-pointer"
+                    >
                         <Settings className="h-4 w-4"/> Configurações
-                        </Link>
                     </DropdownMenuItem>
                     
                      <DropdownMenuSub>
