@@ -405,13 +405,24 @@ export const useStore = create<StoreState>()((set, get) => ({
 
     addManagementItem: async (collectionName, name) => {
         const state = get();
-        const existingItems = state[collectionName];
-        if (existingItems.some(item => item.name.trim().toLowerCase() === name.trim().toLowerCase())) {
-            return false;
+        const trimmedName = name.trim();
+        let existingItems: ManagementItem[];
+        
+        switch(collectionName) {
+            case 'categories': existingItems = state.categories; break;
+            case 'locations': existingItems = state.locations; break;
+            case 'units': existingItems = state.units; break;
+            default: return false;
         }
+
+        const isDuplicate = existingItems.some(item => item.name.trim().toLowerCase() === trimmedName.toLowerCase());
+        if (isDuplicate) {
+            return false; // Indicate that item is a duplicate
+        }
+
         try {
-            const docRef = await addDoc(collection(db, collectionName), { name });
-            const newItem = { id: docRef.id, name };
+            const docRef = await addDoc(collection(db, collectionName), { name: trimmedName });
+            const newItem = { id: docRef.id, name: trimmedName };
             set(produce((draft: StoreState) => {
                 draft[collectionName].push(newItem);
                 draft[collectionName].sort((a, b) => a.name.localeCompare(b.name));
@@ -424,50 +435,45 @@ export const useStore = create<StoreState>()((set, get) => ({
     },
 
     removeManagementItem: async (collectionName, id) => {
-        const { stockItems } = get();
-        
-        let itemToRemove: ManagementItem | undefined;
+        const state = get();
+        const { stockItems } = state;
         let itemsList: ManagementItem[];
-        
+        let fieldName: 'category' | 'location' | 'unit';
+
         switch(collectionName) {
             case 'categories':
-                itemsList = get().categories;
+                itemsList = state.categories;
+                fieldName = 'category';
                 break;
             case 'locations':
-                itemsList = get().locations;
+                itemsList = state.locations;
+                fieldName = 'location';
                 break;
             case 'units':
-                itemsList = get().units;
+                itemsList = state.units;
+                fieldName = 'unit';
                 break;
             default:
+                console.error("Invalid collection name for removal:", collectionName);
                 return false;
         }
-        
-        itemToRemove = itemsList.find(i => i.id === id);
 
-        if (!itemToRemove) return false;
+        const itemToRemove = itemsList.find(i => i.id === id);
+        if (!itemToRemove) {
+            console.error("Item to remove not found in state:", id);
+            return false;
+        }
 
-        const fieldName = collectionName.slice(0, -1) as 'category' | 'location' | 'unit';
-        const isInUse = stockItems.some(item => item[fieldName] === itemToRemove?.name);
-
+        const isInUse = stockItems.some(item => item[fieldName] === itemToRemove.name);
         if (isInUse) {
+            console.log(`Cannot remove "${itemToRemove.name}", it is in use.`);
             return false;
         }
 
         try {
             await deleteDoc(doc(db, collectionName, id));
             set(produce((draft: StoreState) => {
-                switch(collectionName) {
-                    case 'categories':
-                        draft.categories = draft.categories.filter(item => item.id !== id);
-                        break;
-                    case 'locations':
-                         draft.locations = draft.locations.filter(item => item.id !== id);
-                        break;
-                    case 'units':
-                         draft.units = draft.units.filter(item => item.id !== id);
-                        break;
-                }
+                draft[collectionName] = draft[collectionName].filter(item => item.id !== id);
             }));
             return true;
         } catch (error) {
