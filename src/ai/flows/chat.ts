@@ -25,13 +25,13 @@ const StockItemSchema = z.object({
   dataAiHint: z.string(),
 });
 
-export const ChatInputSchema = z.object({
+const ChatInputSchema = z.object({
   query: z.string(),
   stockItems: z.array(StockItemSchema),
 });
 export type ChatInput = z.infer<typeof ChatInputSchema>;
 
-export const ChatOutputSchema = z.object({
+const ChatOutputSchema = z.object({
   text: z.string(),
   items: z
     .array(
