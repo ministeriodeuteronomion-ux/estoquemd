@@ -50,7 +50,8 @@ export async function sendEmailFlow(input: SendEmailInput) {
 
         if (error) {
             console.error('Erro ao enviar e-mail com Resend:', error);
-            throw new Error(`Falha ao enviar e-mail via Resend: ${error.message}`);
+            // Corrigido para lidar com o objeto de erro corretamente
+            throw new Error(`Falha ao enviar e-mail via Resend: ${JSON.stringify(error)}`);
         }
         
         console.log('E-mail enviado com sucesso via Resend:', data);
