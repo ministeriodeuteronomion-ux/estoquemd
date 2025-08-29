@@ -20,7 +20,7 @@ const SendEmailInputSchema = z.object({
 export type SendEmailInput = z.infer<typeof SendEmailInputSchema>;
 
 
-export const sendEmailFlow = ai.defineFlow(
+const sender = ai.defineFlow(
   {
     name: 'sendEmailFlow',
     inputSchema: SendEmailInputSchema,
@@ -69,3 +69,8 @@ export const sendEmailFlow = ai.defineFlow(
     }
   }
 );
+
+
+export async function sendEmailFlow(input: SendEmailInput) {
+    return await sender(input);
+}
