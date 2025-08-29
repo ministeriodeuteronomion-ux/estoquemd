@@ -19,12 +19,16 @@ import { useStore } from '@/lib/store';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Camera, Settings, Eye, EyeOff } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import { auth } from '@/lib/firebase';
+import { EmailAuthProvider, reauthenticateWithCredential, updatePassword } from 'firebase/auth';
 
 export default function SettingsPage() {
   const { toast } = useToast();
   const router = useRouter();
   const fileInputRef = React.useRef<HTMLInputElement>(null);
   const [isUploading, setIsUploading] = React.useState(false);
+  const [isChangingPassword, setIsChangingPassword] = React.useState(false);
+
   const [showCurrentPassword, setShowCurrentPassword] = React.useState(false);
   const [showNewPassword, setShowNewPassword] = React.useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = React.useState(false);
@@ -75,27 +79,67 @@ export default function SettingsPage() {
     }
   };
 
-  const handlePasswordSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const handlePasswordSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    setIsChangingPassword(true);
+
     const formData = new FormData(e.currentTarget);
-    const currentPassword = formData.get('currentPassword');
-    const newPassword = formData.get('newPassword');
-    // In a real app, you'd have actual password verification logic here.
-    // For the prototype, we'll just check if the new password is not empty.
-    if (!newPassword) {
-      toast({
-        variant: 'destructive',
-        title: 'Senha Inválida',
-        description: 'A nova senha não pode estar em branco.',
-      });
+    const currentPassword = formData.get('currentPassword') as string;
+    const newPassword = formData.get('newPassword') as string;
+    const confirmPassword = formData.get('confirmPassword') as string;
+
+    if (!currentPassword || !newPassword || !confirmPassword) {
+      toast({ variant: 'destructive', title: 'Campos Vazios', description: 'Por favor, preencha todos os campos de senha.' });
+      setIsChangingPassword(false);
       return;
     }
-    (e.target as HTMLFormElement).reset();
-    toast({
-      title: 'Senha Alterada',
-      description: 'Sua senha foi alterada com sucesso.',
-    });
-    router.push('/dashboard');
+
+    if (newPassword !== confirmPassword) {
+      toast({ variant: 'destructive', title: 'Senhas não coincidem', description: 'A nova senha e a confirmação não são iguais.' });
+      setIsChangingPassword(false);
+      return;
+    }
+
+    const user = auth.currentUser;
+    if (!user || !user.email) {
+      toast({ variant: 'destructive', title: 'Erro', description: 'Usuário não autenticado. Por favor, faça login novamente.' });
+      setIsChangingPassword(false);
+      router.push('/login');
+      return;
+    }
+
+    try {
+      // Re-authenticate the user
+      const credential = EmailAuthProvider.credential(user.email, currentPassword);
+      await reauthenticateWithCredential(user, credential);
+
+      // If re-authentication is successful, update the password
+      await updatePassword(user, newPassword);
+      
+      (e.target as HTMLFormElement).reset();
+      toast({
+        title: 'Senha Alterada',
+        description: 'Sua senha foi alterada com sucesso.',
+      });
+      router.push('/dashboard');
+
+    } catch (error: any) {
+      let description = 'Ocorreu um erro desconhecido.';
+      switch (error.code) {
+        case 'auth/wrong-password':
+          description = 'A senha atual está incorreta. Verifique e tente novamente.';
+          break;
+        case 'auth/weak-password':
+          description = 'A nova senha é muito fraca. Ela deve ter pelo menos 6 caracteres.';
+          break;
+        default:
+          console.error("Password Change Error:", error);
+          description = 'Não foi possível alterar a senha. Tente novamente mais tarde.';
+      }
+      toast({ variant: 'destructive', title: 'Erro ao Alterar Senha', description });
+    } finally {
+      setIsChangingPassword(false);
+    }
   };
 
   const handlePreferencesSubmit = () => {
@@ -200,7 +244,7 @@ export default function SettingsPage() {
               <div className="grid gap-2">
                 <Label htmlFor="currentPassword">Senha Atual</Label>
                 <div className="relative">
-                    <Input id="currentPassword" name="currentPassword" type={showCurrentPassword ? 'text' : 'password'} className="pr-10" />
+                    <Input id="currentPassword" name="currentPassword" type={showCurrentPassword ? 'text' : 'password'} className="pr-10" required disabled={isChangingPassword}/>
                      <Button
                         type="button"
                         variant="ghost"
@@ -216,7 +260,7 @@ export default function SettingsPage() {
               <div className="grid gap-2">
                 <Label htmlFor="newPassword">Nova Senha</Label>
                 <div className="relative">
-                    <Input id="newPassword" name="newPassword" type={showNewPassword ? 'text' : 'password'} className="pr-10" />
+                    <Input id="newPassword" name="newPassword" type={showNewPassword ? 'text' : 'password'} className="pr-10" required disabled={isChangingPassword}/>
                      <Button
                         type="button"
                         variant="ghost"
@@ -232,7 +276,7 @@ export default function SettingsPage() {
               <div className="grid gap-2">
                 <Label htmlFor="confirmPassword">Confirmar Nova Senha</Label>
                  <div className="relative">
-                    <Input id="confirmPassword" name="confirmPassword" type={showConfirmPassword ? 'text' : 'password'} className="pr-10" />
+                    <Input id="confirmPassword" name="confirmPassword" type={showConfirmPassword ? 'text' : 'password'} className="pr-10" required disabled={isChangingPassword}/>
                      <Button
                         type="button"
                         variant="ghost"
@@ -247,7 +291,9 @@ export default function SettingsPage() {
               </div>
             </CardContent>
             <CardFooter className="border-t px-6 py-4">
-              <Button type="submit">Alterar Senha</Button>
+              <Button type="submit" disabled={isChangingPassword}>
+                {isChangingPassword ? 'Alterando...' : 'Alterar Senha'}
+              </Button>
             </CardFooter>
           </form>
         </Card>
@@ -296,3 +342,5 @@ export default function SettingsPage() {
     </div>
   );
 }
+
+    
