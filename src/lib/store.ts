@@ -89,97 +89,15 @@ export type MovementDialogState = {
 };
 
 
-const initialStockItems: StockItem[] = [
-  {
-    id: '1',
-    imageUrl: 'https://picsum.photos/id/10/400/400',
-    dataAiHint: 'syringe medical',
-    name: 'Seringa Descartável 10ml',
-    category: 'Descartáveis',
-    quantity: 150,
-    unit: 'Unidade',
-    location: 'CX M 01',
-    minimumQuantity: 50,
-    expirationDate: new Date(new Date().setDate(new Date().getDate() + 15)).toISOString(), // Expira em 15 dias
-  },
-  {
-    id: '2',
-    imageUrl: 'https://picsum.photos/id/20/400/400',
-    dataAiHint: 'gauze bandage',
-    name: 'Gaze Estéril 7,5x7,5cm',
-    category: 'Curativos',
-    quantity: 500,
-    unit: 'Pacote',
-    location: 'CX G 01',
-    minimumQuantity: 100,
-    expirationDate: new Date(new Date().setMonth(new Date().getMonth() + 6)).toISOString(), // Expira em 6 meses
-  },
-  {
-    id: '3',
-    imageUrl: 'https://picsum.photos/id/30/400/400',
-    dataAiHint: 'pills medicine',
-    name: 'Paracetamol 500mg',
-    category: 'Medicamentos',
-    quantity: 55, // Quantidade baixa para teste
-    unit: 'Comprimido',
-    location: 'CX P 01',
-    minimumQuantity: 50,
-  },
-  {
-    id: '4',
-    imageUrl: 'https://picsum.photos/id/40/400/400',
-    dataAiHint: 'saline solution',
-    name: 'Soro Fisiológico 0,9% 500ml',
-    category: 'Soluções',
-    quantity: 80,
-    unit: 'Bolsa',
-    minimumQuantity: 20,
-    expirationDate: new Date(new Date().setDate(new Date().getDate() + 25)).toISOString(), // Expira em 25 dias
-  },
-  {
-    id: '5',
-    imageUrl: 'https://picsum.photos/id/50/400/400',
-    dataAiHint: 'gloves medical',
-    name: 'Luva Cirúrgica Estéril Tam. 7,5',
-    category: 'EPIs',
-    quantity: 300,
-    unit: 'Par',
-    location: 'CX M 01',
-    minimumQuantity: 100,
-  },
-];
+const initialStockItems: StockItem[] = [];
 
-const initialMovements: Movement[] = [
-    { id: 'm1', itemId: '3', itemName: 'Paracetamol 500mg', type: 'entry', quantity: 500, date: '2024-07-28T00:00:00.000Z' },
-    { id: 'm2', itemId: '5', itemName: 'Luva Cirúrgica Estéril Tam. 7,5', type: 'exit', quantity: 100, date: '2024-07-28T00:00:00.000Z' },
-    { id: 'm3', itemId: '2', itemName: 'Gaze Estéril 7,5x7,5cm', type: 'entry', quantity: 200, date: '2024-07-27T00:00:00-03:00' },
-];
+const initialMovements: Movement[] = [];
 
-const initialCategories: ManagementItem[] = [
-  { id: 'cat1', name: 'Descartáveis' },
-  { id: 'cat2', name: 'Curativos' },
-  { id: 'cat3', name: 'Medicamentos' },
-  { id: 'cat4', name: 'Soluções' },
-  { id: 'cat5', name: 'EPIs' },
-];
+const initialCategories: ManagementItem[] = [];
 
-const initialLocations: ManagementItem[] = [
-  { id: 'loc1', name: 'CX G 01' },
-  { id: 'loc2', name: 'CX G 02' },
-  { id: 'loc3', name: 'CX M 01' },
-  { id: 'loc4', name: 'CX P 01' },
-  { id: 'loc5', name: 'CX P 02' },
-];
+const initialLocations: ManagementItem[] = [];
 
-const initialUnits: ManagementItem[] = [
-  { id: 'un1', name: 'Unidade' },
-  { id: 'un2', name: 'Pacote' },
-  { id: 'un3', name: 'Comprimido' },
-  { id: 'un4', name: 'Bolsa' },
-  { id: 'un5', name: 'Par' },
-  { id: 'un6', name: 'Metros' },
-  { id: 'un7', name: 'Kg' },
-];
+const initialUnits: ManagementItem[] = [];
 
 const initialUsers: User[] = [
   {
@@ -190,54 +108,6 @@ const initialUsers: User[] = [
     status: 'Active',
     avatarUrl: 'https://picsum.photos/id/1005/50/50',
     preferences: {
-        lowStockEmailAlerts: true,
-        newsAndUpdatesEmails: false,
-    }
-  },
-  {
-    id: 'user-2',
-    name: 'Carlos Pereira',
-    email: 'carlos.p@example.com',
-    role: 'Admin',
-    status: 'Active',
-    avatarUrl: 'https://picsum.photos/id/1011/50/50',
-     preferences: {
-        lowStockEmailAlerts: true,
-        newsAndUpdatesEmails: true,
-    }
-  },
-  {
-    id: 'user-3',
-    name: 'Ana Souza',
-    email: 'ana.s@example.com',
-    role: 'User',
-    status: 'Blocked',
-    avatarUrl: 'https://picsum.photos/id/1027/50/50',
-     preferences: {
-        lowStockEmailAlerts: false,
-        newsAndUpdatesEmails: false,
-    }
-  },
-   {
-    id: 'user-4',
-    name: 'Mariana Costa',
-    email: 'mariana.c@example.com',
-    role: 'User',
-    status: 'Pending Approval',
-    avatarUrl: 'https://picsum.photos/id/1028/50/50',
-     preferences: {
-        lowStockEmailAlerts: true,
-        newsAndUpdatesEmails: true,
-    }
-  },
-   {
-    id: 'user-5',
-    name: 'Novo Usuário',
-    email: 'lfcs@1080.com',
-    role: 'User',
-    status: 'Pending Approval',
-    avatarUrl: 'https://picsum.photos/id/1029/50/50',
-     preferences: {
         lowStockEmailAlerts: true,
         newsAndUpdatesEmails: false,
     }
