@@ -195,11 +195,11 @@ export default function AiChat() {
                     <Markdown>{msg.text}</Markdown>
                    )}
                    {msg.action === 'show_movement_buttons' && (
-                    <div className="mt-2 flex gap-2 border-t pt-2">
-                      <Button size="sm" variant="outline" onClick={() => router.push('/dashboard/movements')}>
+                    <div className="mt-2 flex flex-col gap-2 border-t pt-2">
+                      <Button size="sm" variant="outline" onClick={() => router.push('/dashboard/movements')} className="justify-start">
                         <ArrowUpCircle className="mr-2 h-4 w-4" /> Registrar Entrada
                       </Button>
-                      <Button size="sm" variant="outline" onClick={() => router.push('/dashboard/movements')}>
+                      <Button size="sm" variant="outline" onClick={() => router.push('/dashboard/movements')} className="justify-start">
                         <ArrowDownCircle className="mr-2 h-4 w-4" /> Registrar Saída
                       </Button>
                     </div>
