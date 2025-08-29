@@ -34,7 +34,6 @@ import {
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
-  AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
@@ -559,6 +558,7 @@ export default function DashboardPage() {
                       <SelectValue placeholder="Selecione um local (opcional)" />
                     </SelectTrigger>
                     <SelectContent>
+                      <SelectItem value="">Nenhum</SelectItem>
                       {locations.map((location) => (
                         <SelectItem key={location.id} value={location.name}>
                           {location.name}
@@ -767,5 +767,3 @@ export default function DashboardPage() {
     </>
   );
 }
-
-    
