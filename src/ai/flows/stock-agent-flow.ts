@@ -50,7 +50,7 @@ const stockAgentFlow = ai.defineFlow(
       prompt: query,
     });
     
-    const toolCalls = llmResponse.toolCalls();
+    const toolCalls = llmResponse.toolCalls;
     const registerMovementCall = toolCalls.find(tc => tc.tool.name === 'registerMovement');
     const toolOutput = registerMovementCall?.output as any;
 
