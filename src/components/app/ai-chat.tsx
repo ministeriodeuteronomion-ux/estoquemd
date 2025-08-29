@@ -29,7 +29,7 @@ const ItemCard = ({ text }: { text: string }) => {
     }
 
     const description = parts[0];
-    const imageUrl = parts[1].trim(); // Trim whitespace from the URL
+    const imageUrl = parts[1].trim();
     const itemName = description.split('.')[0] || "Imagem do Item";
 
 
@@ -73,6 +73,7 @@ export default function AiChat() {
   const { systemSettings, users } = useStore();
   const currentUser = users.find(u => u.email === 'lucio.cardoso@deuteronomion.com');
   const scrollAreaRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   const getInitialMessage = (): Message => {
       return {
@@ -122,6 +123,7 @@ export default function AiChat() {
       setMessages((prev) => [...prev, errorMessage]);
     } finally {
       setIsLoading(false);
+      inputRef.current?.focus();
     }
   };
 
@@ -210,6 +212,7 @@ export default function AiChat() {
       <CardFooter className="pt-4">
         <form onSubmit={handleSendMessage} className="flex w-full items-center gap-2">
           <Input
+            ref={inputRef}
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder="Digite seu comando..."
