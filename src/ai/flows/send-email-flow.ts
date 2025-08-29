@@ -7,7 +7,6 @@
  * - SendEmailInput - O tipo de entrada para o fluxo.
  */
 
-import { ai } from '@/ai/genkit';
 import { z } from 'zod';
 import { Resend } from 'resend';
 
@@ -20,13 +19,7 @@ const SendEmailInputSchema = z.object({
 export type SendEmailInput = z.infer<typeof SendEmailInputSchema>;
 
 
-const sender = ai.defineFlow(
-  {
-    name: 'sendEmailFlow',
-    inputSchema: SendEmailInputSchema,
-    outputSchema: z.any(),
-  },
-  async (input) => {
+export async function sendEmailFlow(input: SendEmailInput) {
     const resendApiKey = process.env.RESEND_API_KEY;
 
     // Se a chave não estiver presente ou for um placeholder, simula o envio.
@@ -67,10 +60,4 @@ const sender = ai.defineFlow(
         // Lança o erro para que o chamador possa tratá-lo
         throw error;
     }
-  }
-);
-
-
-export async function sendEmailFlow(input: SendEmailInput) {
-    return await sender(input);
 }
