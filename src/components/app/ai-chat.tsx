@@ -3,7 +3,7 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { Bot, Send, Loader2, User, MessageSquare } from 'lucide-react';
+import { Bot, Send, Loader2, User, MessageSquare, ArrowRightLeft } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '../ui/card';
 import { Input } from '../ui/input';
 import { Button } from '../ui/button';
@@ -55,9 +55,21 @@ export default function AiChat() {
     try {
       const result = await chat(input);
       
+      let messageText = result;
+      let action: string | undefined = undefined;
+
+      const actionRegex = /\[ACTION:(.*?)\]/;
+      const match = result.match(actionRegex);
+
+      if (match) {
+        messageText = result.replace(actionRegex, '').trim();
+        action = match[1];
+      }
+      
       const aiMessage: ChatMessage = { 
           role: 'model', 
-          text: result,
+          text: messageText,
+          action: action,
       };
       setChatHistory([...chatHistory, userMessage, aiMessage]);
 
@@ -129,7 +141,15 @@ export default function AiChat() {
                       : 'rounded-bl-none bg-muted'
                   )}
                 >
-                  <Markdown>{msg.text}</Markdown>
+                  <Markdown className="prose prose-sm dark:prose-invert break-words">{msg.text}</Markdown>
+                   {msg.role === 'model' && msg.action === 'GO_TO_MOVEMENTS' && (
+                      <Button asChild size="sm" className="mt-2 w-full">
+                        <Link href="/dashboard/movements">
+                          <ArrowRightLeft className="mr-2 h-4 w-4" />
+                          Ir para Movimentações
+                        </Link>
+                      </Button>
+                    )}
                 </div>
                  {msg.role === 'user' && (
                   <Avatar className="h-8 w-8">
