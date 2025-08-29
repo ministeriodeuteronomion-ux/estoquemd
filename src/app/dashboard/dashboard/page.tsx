@@ -32,7 +32,7 @@ import {
   ChartConfig,
 } from '@/components/ui/chart';
 import { useStore, StockItem } from '@/lib/store';
-import { FileText, FilterX, Layers, Share2, FileDown, FileText as FileTextIcon, MoreHorizontal } from 'lucide-react';
+import { FileText, FilterX, Layers, Share2, FileDown, FileText as FileTextIcon, MoreHorizontal, X } from 'lucide-react';
 import { useMemo, useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
