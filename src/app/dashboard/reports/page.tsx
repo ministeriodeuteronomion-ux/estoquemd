@@ -17,46 +17,87 @@ import {
 } from '@/components/ui/chart';
 import { useStore } from '@/lib/store';
 import { FileText } from 'lucide-react';
-
-const inventoryByCategoryData = [
-  { category: 'Medicamentos', total: 2000 },
-  { category: 'Curativos', total: 500 },
-  { category: 'EPIs', total: 300 },
-  { category: 'Descartáveis', total: 150 },
-  { category: 'Soluções', total: 80 },
-];
-
-const chartConfigByCategory: ChartConfig = {
-  total: {
-    label: 'Total',
-    color: 'hsl(var(--chart-1))',
-  },
-};
-
-const movementsData = [
-    { date: '25/07', entry: 150, exit: 30 },
-    { date: '26/07', entry: 300, exit: 120 },
-    { date: '27/07', entry: 200, exit: 50 },
-    { date: '28/07', entry: 500, exit: 200 },
-    { date: '29/07', entry: 80, exit: 90 },
-    { date: '30/07', entry: 400, exit: 150 },
-    { date: '31/07', entry: 250, exit: 180 },
-];
-
-const chartConfigMovements: ChartConfig = {
-    entry: {
-        label: "Entradas",
-        color: "hsl(var(--chart-2))",
-    },
-    exit: {
-        label: "Saídas",
-        color: "hsl(var(--destructive))",
-    },
-};
+import { useMemo } from 'react';
 
 
 export default function ReportsPage() {
-    const { systemSettings } = useStore();
+    const { systemSettings, stockItems, movements } = useStore();
+
+    const chartConfigByCategory: ChartConfig = useMemo(() => {
+        const config: ChartConfig = {};
+        stockItems.forEach(item => {
+            if (!config[item.category]) {
+                // Simple hashing for color generation
+                let hash = 0;
+                for (let i = 0; i < item.category.length; i++) {
+                    hash = item.category.charCodeAt(i) + ((hash << 5) - hash);
+                }
+                const color = `hsl(${hash % 360}, 70%, 50%)`;
+                config[item.category] = { label: item.category, color };
+            }
+        });
+        return config;
+    }, [stockItems]);
+
+    const inventoryByCategoryData = useMemo(() => {
+         const categoryTotals = stockItems.reduce((acc, item) => {
+            if (!acc[item.category]) {
+                acc[item.category] = 0;
+            }
+            acc[item.category] += item.quantity;
+            return acc;
+        }, {} as Record<string, number>);
+
+        return Object.entries(categoryTotals).map(([category, total]) => ({
+            category,
+            total,
+            fill: chartConfigByCategory[category]?.color || 'hsl(var(--chart-1))'
+        }));
+
+    }, [stockItems, chartConfigByCategory]);
+    
+    const movementsByDate = useMemo(() => {
+        const last7Days = Array.from({ length: 7 }, (_, i) => {
+            const d = new Date();
+            d.setDate(d.getDate() - i);
+            return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+        }).reverse();
+
+        const data = last7Days.map(date => ({
+            date,
+            entry: 0,
+            exit: 0,
+        }));
+
+        movements.forEach(movement => {
+            const movementDate = new Date(movement.date).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+            const dayData = data.find(d => d.date === movementDate);
+            if (dayData) {
+                if (movement.type === 'entry') {
+                    dayData.entry += movement.quantity;
+                } else {
+                    dayData.exit += movement.quantity;
+                }
+            }
+        });
+        
+        return data;
+
+    }, [movements]);
+
+    const chartConfigMovements: ChartConfig = {
+        entry: {
+            label: "Entradas",
+            color: "hsl(var(--chart-2))",
+        },
+        exit: {
+            label: "Saídas",
+            color: "hsl(var(--destructive))",
+        },
+    };
+
+    const totalItems = useMemo(() => stockItems.reduce((acc, item) => acc + item.quantity, 0), [stockItems]);
+    const lowStockItems = useMemo(() => stockItems.filter(item => item.quantity < 10).length, [stockItems]);
 
     return (
         <div className="flex flex-1 flex-col gap-4">
@@ -81,8 +122,8 @@ export default function ReportsPage() {
                         </svg>
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold">3.030</div>
-                        <p className="text-xs text-muted-foreground">+2.5% em relação ao mês passado</p>
+                        <div className="text-2xl font-bold">{totalItems.toLocaleString()}</div>
+                        <p className="text-xs text-muted-foreground">Soma de todos os itens cadastrados.</p>
                     </CardContent>
                 </Card>
                 <Card>
@@ -95,8 +136,8 @@ export default function ReportsPage() {
                         </svg>
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold">12</div>
-                        <p className="text-xs text-muted-foreground">+5 em relação à semana passada</p>
+                        <div className="text-2xl font-bold">{lowStockItems}</div>
+                        <p className="text-xs text-muted-foreground">Itens com quantidade menor que 10.</p>
                     </CardContent>
                 </Card>
                  <Card>
@@ -112,8 +153,8 @@ export default function ReportsPage() {
                         </svg>
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold">23</div>
-                        <p className="text-xs text-muted-foreground">Ação necessária para evitar perdas</p>
+                        <div className="text-2xl font-bold">0</div>
+                        <p className="text-xs text-muted-foreground">Funcionalidade a ser implementada.</p>
                     </CardContent>
                 </Card>
             </div>
@@ -127,7 +168,7 @@ export default function ReportsPage() {
                     <CardContent className="pl-2">
                          <ChartContainer config={chartConfigMovements} className="aspect-auto h-[250px] w-full">
                             <LineChart
-                                data={movementsData}
+                                data={movementsByDate}
                                 margin={{ top: 5, right: 20, left: -10, bottom: 0 }}
                             >
                                 <CartesianGrid vertical={false} />
@@ -164,7 +205,11 @@ export default function ReportsPage() {
                                 />
                                 <XAxis dataKey="total" type="number" hide />
                                 <ChartTooltip cursor={false} content={<ChartTooltipContent />} />
-                                <Bar dataKey="total" layout="vertical" radius={5} fill="var(--color-total)" />
+                                <Bar dataKey="total" layout="vertical" radius={5}>
+                                     {inventoryByCategoryData.map((entry) => (
+                                        <YAxis key={entry.category} fill={entry.fill} />
+                                    ))}
+                                </Bar>
                             </BarChart>
                         </ChartContainer>
                     </CardContent>
@@ -173,3 +218,5 @@ export default function ReportsPage() {
         </div>
     );
 }
+
+    

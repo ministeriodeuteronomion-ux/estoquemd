@@ -2,7 +2,7 @@
 'use client';
 
 import Image from 'next/image';
-import { PlusCircle, MoreHorizontal, File, Upload, Camera, X, Share2, FileText, FileDown, ArrowUpCircle, ArrowDownCircle, LayoutGrid } from 'lucide-react';
+import { PlusCircle, MoreHorizontal, File, Upload, Camera, X, Share2, FileText, FileDown, ArrowUpCircle, ArrowDownCircle, LayoutGrid, Download } from 'lucide-react';
 import { useState, useRef, useEffect } from 'react';
 import { useStore } from '@/lib/store';
 import type { StockItem, ManagementItem } from '@/lib/store';
@@ -300,68 +300,26 @@ export default function DashboardPage() {
   };
 
   const handleExportPdf = () => {
-    if (filteredStockItems.length === 0) {
-      toast({
-        variant: 'destructive',
-        title: 'Nenhum item para exportar',
-        description: 'A tabela está vazia ou os filtros não retornaram resultados.',
-      });
-      return;
-    }
-
-    const doc = new jsPDF();
-    const pageWidth = doc.internal.pageSize.getWidth();
-
-    // Cabeçalho
-    if (systemSettings.logoUrl) {
-        try {
-            doc.addImage(systemSettings.logoUrl, 'PNG', 15, 10, 20, 20);
-        } catch (e) {
-            console.error("Erro ao adicionar a imagem do logo ao PDF:", e);
-             toast({
-                variant: 'destructive',
-                title: 'Erro no Logo',
-                description: 'Não foi possível carregar a imagem do logo para o PDF.',
-            });
-        }
-    }
-    doc.setFontSize(18);
-    doc.setFont('helvetica', 'bold');
-    doc.text('Relatório de Itens em Estoque', pageWidth / 2, 22, { align: 'center' });
-    doc.setFontSize(10);
-    doc.setFont('helvetica', 'normal');
-    doc.text(`Gerado em: ${new Date().toLocaleDateString()}`, pageWidth - 15, 22, { align: 'right' });
-
-
-    // Tabela
-    autoTable(doc, {
-      startY: 40,
-      head: [['Nome', 'Categoria', 'Qtd.', 'Unidade', 'Local']],
-      body: filteredStockItems.map(item => [
-        item.name,
-        item.category,
-        item.quantity,
-        item.unit,
-        item.location,
-      ]),
-      headStyles: {
-        fillColor: [52, 25, 34] // Cor primária do tema
-      },
-      styles: {
-        fontSize: 9,
-      },
-      alternateRowStyles: {
-        fillColor: [245, 245, 245]
-      }
-    });
-
-    doc.save('MD - Estoque.pdf');
-
     toast({
-        title: 'Exportação Concluída',
-        description: 'O arquivo PDF com os itens do estoque foi baixado.',
+        title: 'Funcionalidade em Breve',
+        description: 'A exportação para PDF será implementada em futuras versões.',
     });
   };
+
+  const getThumbnailSrc = (item: StockItem) => {
+    if (item.imageUrl.includes('picsum.photos')) {
+      // Example URL: https://picsum.photos/id/10/400/400
+      // We want to convert it to https://picsum.photos/id/10/40/40
+      const parts = item.imageUrl.split('/');
+      if (parts.length >= 6) {
+        return `https://picsum.photos/id/${parts[4]}/40/40`;
+      }
+    }
+    // For user-uploaded images (Base64) or other URLs, use the original image.
+    // The performance impact is minimal now that we don't persist these in localStorage.
+    return item.imageUrl;
+  };
+
 
   return (
     <>
@@ -381,16 +339,16 @@ export default function DashboardPage() {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuLabel>Opções de Exportação</DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={handleExportCsv}>
-                <FileDown className="mr-2 h-4 w-4" />
-                <span>Exportar para CSV</span>
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={handleExportPdf}>
-                <FileText className="mr-2 h-4 w-4" />
-                <span>Exportar para PDF</span>
-              </DropdownMenuItem>
+                <DropdownMenuLabel>Opções de Exportação</DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={handleExportCsv}>
+                    <Download className="mr-2 h-4 w-4" />
+                    Exportar para CSV
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={handleExportPdf}>
+                    <FileText className="mr-2 h-4 w-4" />
+                    Exportar para PDF
+                </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
 
@@ -618,7 +576,7 @@ export default function DashboardPage() {
                             alt={`Imagem de ${item.name}`}
                             className="aspect-square rounded-md object-cover cursor-pointer hover:opacity-80 transition-opacity"
                             height="40"
-                            src={item.imageUrl.includes('picsum.photos') ? `${item.imageUrl.split('/id/')[0]}/id/${item.imageUrl.split('/id/')[1].split('/')[0]}/40/40` : item.imageUrl}
+                            src={getThumbnailSrc(item)}
                             width="40"
                             data-ai-hint={item.dataAiHint}
                           />
@@ -704,3 +662,5 @@ export default function DashboardPage() {
     </>
   );
 }
+
+    
