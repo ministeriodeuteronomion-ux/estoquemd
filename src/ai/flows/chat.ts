@@ -24,10 +24,10 @@ export async function chat(input: ChatInput): Promise<ChatOutput> {
     prompt: input.query,
   });
 
-  const output = llmResponse.output;
-  if (!output) {
+  const text = llmResponse.text;
+  if (!text) {
       return { text: "I'm sorry, I couldn't process your request." };
   }
 
-  return { text: output.text };
+  return { text };
 }
