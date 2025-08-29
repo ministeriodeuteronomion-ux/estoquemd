@@ -251,7 +251,7 @@ export default function MovementsPage() {
           <CardDescription>Registre a entrada ou saída de itens do estoque.</CardDescription>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleRegisterMovement} className="grid gap-6">
+          <form ref={formRef} onSubmit={handleRegisterMovement} className="grid gap-6">
             <div className="grid md:grid-cols-3 gap-4">
                 <div className="grid gap-2">
                     <Label htmlFor="item">Item de Estoque</Label>
@@ -423,5 +423,3 @@ export default function MovementsPage() {
     </div>
   );
 }
-
-    
