@@ -69,7 +69,7 @@ import { useStore } from '@/lib/store';
 import Image from 'next/image';
 import MovementDialog from '@/components/app/movement-dialog';
 import AiChatDialog from '@/components/app/ai-chat-dialog';
-import { useRouter } from 'next/navigation';
+import { useRouter, usePathname } from 'next/navigation';
 import React, { useEffect, useState } from 'react';
 
 
@@ -78,6 +78,7 @@ function NavMenu({ inSheet = false }: { inSheet?: boolean }) {
   const { menuNames } = useStore(state => state.systemSettings);
   const isSuperAdmin = currentUser?.role === 'Super Admin';
   const isAdmin = isSuperAdmin || currentUser?.role === 'Admin';
+  const pathname = usePathname();
   
   const menuItemClass = inSheet ? "mx-[-0.65rem] flex items-center gap-4 rounded-xl px-3 py-2 text-muted-foreground hover:text-foreground" : "";
   const iconClass = inSheet ? "h-5 w-5" : "h-4 w-4";
@@ -109,6 +110,7 @@ function NavMenu({ inSheet = false }: { inSheet?: boolean }) {
             </Link>
           </SidebarMenuButton>
         </SidebarMenuItem>
+         
       </SidebarMenu>
 
       {isAdmin && (
@@ -118,13 +120,32 @@ function NavMenu({ inSheet = false }: { inSheet?: boolean }) {
             {menuNames.adminArea}
           </span>
           <SidebarMenu>
-            <SidebarMenuItem>
-              <SidebarMenuButton asChild className={menuItemClass} tooltip={menuNames.management}>
-                <Link href="/dashboard/management">
+             <SidebarMenuItem>
+              <SidebarMenuSub>
+                <SidebarMenuSubButton tooltip="Gerenciamento" isActive={pathname.startsWith('/dashboard/management')}>
                   <Archive className={iconClass} />
-                  <span>{menuNames.management}</span>
-                </Link>
-              </SidebarMenuButton>
+                  <span className="group-data-[collapsible=icon]:hidden">
+                    {menuNames.management}
+                  </span>
+                </SidebarMenuSubButton>
+                 <SidebarMenuSubContent>
+                    <SidebarMenuItem>
+                        <SidebarMenuSubButton asChild isActive={pathname === '/dashboard/management/categories'}>
+                            <Link href="/dashboard/management/categories">Categorias</Link>
+                        </SidebarMenuSubButton>
+                    </SidebarMenuItem>
+                    <SidebarMenuItem>
+                         <SidebarMenuSubButton asChild isActive={pathname === '/dashboard/management/locations'}>
+                            <Link href="/dashboard/management/locations">Locais</Link>
+                        </SidebarMenuSubButton>
+                    </SidebarMenuItem>
+                    <SidebarMenuItem>
+                         <SidebarMenuSubButton asChild isActive={pathname === '/dashboard/management/units'}>
+                            <Link href="/dashboard/management/units">Unidades de Medida</Link>
+                        </SidebarMenuSubButton>
+                    </SidebarMenuItem>
+                </SidebarMenuSubContent>
+              </SidebarMenuSub>
             </SidebarMenuItem>
             <SidebarMenuItem>
                <SidebarMenuButton asChild className={menuItemClass} tooltip={menuNames.users}>
@@ -159,41 +180,36 @@ function NavMenu({ inSheet = false }: { inSheet?: boolean }) {
   );
 }
 
-function SupportCard({isMobile = false} : {isMobile?: boolean}) {
+function SupportMenu({isMobile = false} : {isMobile?: boolean}) {
     const { systemSettings } = useStore();
     
     return (
-        <Card className={isMobile ? "" : "group-data-[collapsible=icon]:hidden mt-2"}>
-            <CardHeader className="p-2 pt-0 md:p-4">
-                <CardTitle className="font-heading">Ajuda e Suporte</CardTitle>
-                <CardDescription>
-                Precisa de ajuda? Entre em contato com nossa equipe de suporte.
-                </CardDescription>
-            </CardHeader>
-            <CardContent className="p-2 pt-0 md:p-4 md:pt-0">
-                 <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                        <Button size="sm" className="w-full">
-                           Contatar Suporte
-                        </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent>
-                         <DropdownMenuLabel>Canais de Suporte</DropdownMenuLabel>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem asChild>
-                             <a href={`https://wa.me/${systemSettings.supportWhatsapp}`} target="_blank" className="flex items-center gap-2 cursor-pointer">
-                                <MessageSquare className="h-4 w-4"/> WhatsApp
-                             </a>
-                        </DropdownMenuItem>
-                        <DropdownMenuItem asChild>
-                           <a href={`mailto:${systemSettings.supportEmail}`} className="flex items-center gap-2 cursor-pointer">
-                                <Mail className="h-4 w-4"/> Email
-                            </a>
-                        </DropdownMenuItem>
-                    </DropdownMenuContent>
-                 </DropdownMenu>
-            </CardContent>
-        </Card>
+        <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+                {isMobile ? (
+                    <Button variant="outline" className="w-full">Contatar Suporte</Button>
+                ) : (
+                    <SidebarMenuButton tooltip="Ajuda e Suporte">
+                        <LifeBuoy className="h-4 w-4"/>
+                        <span className="sr-only sm:not-sr-only">Ajuda e Suporte</span>
+                    </SidebarMenuButton>
+                )}
+            </DropdownMenuTrigger>
+            <DropdownMenuContent side={isMobile ? "top" : "right"}>
+                <DropdownMenuLabel>Canais de Suporte</DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem asChild>
+                    <a href={`https://wa.me/${systemSettings.supportWhatsapp}`} target="_blank" className="flex items-center gap-2 cursor-pointer">
+                        <MessageSquare className="h-4 w-4"/> WhatsApp
+                    </a>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                    <a href={`mailto:${systemSettings.supportEmail}`} className="flex items-center gap-2 cursor-pointer">
+                        <Mail className="h-4 w-4"/> Email
+                    </a>
+                </DropdownMenuItem>
+            </DropdownMenuContent>
+        </DropdownMenu>
     );
 }
 
@@ -252,6 +268,9 @@ export default function DashboardLayout({
            <SidebarFooter className="mt-auto">
             <SidebarMenu>
                 <SidebarMenuItem>
+                    <SupportMenu />
+                </SidebarMenuItem>
+                <SidebarMenuItem>
                     <SidebarMenuButton asChild tooltip="Logout">
                         <Link href="/login">
                             <LogOut className="h-4 w-4"/>
@@ -260,7 +279,6 @@ export default function DashboardLayout({
                     </SidebarMenuButton>
                 </SidebarMenuItem>
             </SidebarMenu>
-            <SupportCard />
           </SidebarFooter>
         </SidebarContent>
       </Sidebar>
@@ -364,7 +382,14 @@ export default function DashboardLayout({
                     </div>
                 </nav>
                 <div className="mt-auto">
-                    <SupportCard isMobile={true} />
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Ajuda & Suporte</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                           <SupportMenu isMobile={true} />
+                        </CardContent>
+                    </Card>
                 </div>
                 </SheetContent>
             </Sheet>
