@@ -1,7 +1,7 @@
 
 import { create } from 'zustand';
 import { produce } from 'immer';
-import { persist, createJSONStorage } from 'zustand/middleware';
+import { persist, createJSONStorage, StateStorage } from 'zustand/middleware';
 
 export type StockItem = {
     id: string;
@@ -610,6 +610,21 @@ export const useStore = create<StoreState>()(
     {
       name: 'stock-app-storage', 
       storage: createJSONStorage(() => localStorage), 
+      partialize: (state) =>
+        Object.fromEntries(
+          Object.entries(state).map(([key, value]) => {
+            if (key === 'systemSettings' && value.logoUrl) {
+              return [key, { ...value, logoUrl: null }];
+            }
+            if (key === 'stockItems') {
+              return [key, value.map((item: StockItem) => ({ ...item, imageUrl: '' }))];
+            }
+            if (key === 'users') {
+               return [key, value.map((user: User) => ({ ...user, avatarUrl: '' }))];
+            }
+            return [key, value];
+          })
+        ),
       onRehydrateStorage: (state) => {
         return (restoredState, error) => {
             if (error || !restoredState) return;
