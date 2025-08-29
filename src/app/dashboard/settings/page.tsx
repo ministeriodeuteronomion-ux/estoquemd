@@ -18,9 +18,11 @@ import { Switch } from '@/components/ui/switch';
 import { useStore } from '@/lib/store';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Camera, Settings } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 
 export default function SettingsPage() {
   const { toast } = useToast();
+  const router = useRouter();
   const fileInputRef = React.useRef<HTMLInputElement>(null);
 
   const { updateUserProfile, updateUserPreferences } = useStore();
@@ -50,6 +52,7 @@ export default function SettingsPage() {
       title: 'Perfil Atualizado',
       description: 'Suas informações de perfil foram salvas com sucesso.',
     });
+    router.push('/dashboard');
   };
 
   const handlePasswordSubmit = (e: React.FormEvent<HTMLFormElement>) => {
@@ -72,12 +75,14 @@ export default function SettingsPage() {
       title: 'Senha Alterada',
       description: 'Sua senha foi alterada com sucesso.',
     });
+    router.push('/dashboard');
   };
 
   const handlePreferencesSubmit = () => {
     if (!currentUser) return;
     updateUserPreferences(currentUser.id, preferences);
     toast({ title: "Preferências Salvas!" });
+    router.push('/dashboard');
   };
 
   const handleAvatarChange = (e: React.ChangeEvent<HTMLInputElement>) => {
