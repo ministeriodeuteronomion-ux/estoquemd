@@ -185,6 +185,7 @@ export default function DashboardPage() {
     const category = formData.get('category') as string;
     const unit = formData.get('unit') as string;
     const location = formData.get('location') as string;
+    const minimumQuantity = parseInt(formData.get('minimumQuantity') as string, 10) || 0;
 
     if (isEditing && editingItem) {
         const updatedItem = {
@@ -193,6 +194,7 @@ export default function DashboardPage() {
             category,
             unit,
             location,
+            minimumQuantity,
             imageUrl: imagePreview || editingItem.imageUrl,
         };
         updateStockItem(updatedItem);
@@ -208,6 +210,7 @@ export default function DashboardPage() {
           quantity: 0,
           unit,
           location,
+          minimumQuantity,
           imageUrl: imagePreview || `https://picsum.photos/seed/${Math.random()}/400/400`,
           dataAiHint: 'new item',
         };
@@ -300,6 +303,15 @@ export default function DashboardPage() {
   };
 
   const handleExportPdf = () => {
+    if (filteredStockItems.length === 0) {
+      toast({
+        variant: 'destructive',
+        title: 'Nenhum item para exportar',
+        description: 'A tabela está vazia ou os filtros não retornaram resultados.',
+      });
+      return;
+    }
+
     const doc = new jsPDF();
     const pageWidth = doc.internal.pageSize.getWidth();
 
@@ -352,13 +364,9 @@ export default function DashboardPage() {
   };
 
   const getThumbnailSrc = (item: StockItem) => {
-    if (!item.imageUrl) return '';
-    if (item.imageUrl.includes('picsum.photos')) {
-      const parts = item.imageUrl.split('/');
-      if (parts.length >= 6) {
-        return `https://picsum.photos/id/${parts[4]}/40/40`;
-      }
-    }
+    if (!item.imageUrl || item.imageUrl.startsWith('https://picsum.photos')) return item.imageUrl;
+    // For other images, we can't generate a thumbnail URL easily, so we use the original.
+    // The main optimization is not saving large base64 strings in localStorage.
     return item.imageUrl;
   };
 
@@ -384,7 +392,7 @@ export default function DashboardPage() {
               <DropdownMenuLabel>Opções de Exportação</DropdownMenuLabel>
               <DropdownMenuSeparator />
               <DropdownMenuItem onClick={handleExportCsv}>
-                <Download className="mr-2 h-4 w-4" />
+                <FileDown className="mr-2 h-4 w-4" />
                 Exportar para CSV
               </DropdownMenuItem>
               <DropdownMenuItem onClick={handleExportPdf}>
@@ -481,22 +489,30 @@ export default function DashboardPage() {
                     </SelectContent>
                   </Select>
                 </div>
-                <div className="grid grid-cols-4 items-center gap-4">
-                  <Label htmlFor="unit" className="text-right">
-                    Unidade
-                  </Label>
-                   <Select name="unit" required defaultValue={editingItem?.unit}>
-                    <SelectTrigger className="col-span-3">
-                      <SelectValue placeholder="Selecione uma unidade" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {units.map((unit) => (
-                        <SelectItem key={unit.id} value={unit.name}>
-                          {unit.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                 <div className="grid grid-cols-2-auto-fr items-center gap-4">
+                     <div className="grid grid-cols-4 items-center gap-4">
+                        <Label htmlFor="unit" className="text-right col-span-1">
+                            Unidade
+                        </Label>
+                        <Select name="unit" required defaultValue={editingItem?.unit}>
+                            <SelectTrigger className="col-span-3">
+                            <SelectValue placeholder="Unid." />
+                            </SelectTrigger>
+                            <SelectContent>
+                            {units.map((unit) => (
+                                <SelectItem key={unit.id} value={unit.name}>
+                                {unit.name}
+                                </SelectItem>
+                            ))}
+                            </SelectContent>
+                        </Select>
+                    </div>
+                     <div className="grid grid-cols-4 items-center gap-4">
+                        <Label htmlFor="minimumQuantity" className="text-right col-span-2">
+                            Qtd. Mín.
+                        </Label>
+                        <Input id="minimumQuantity" name="minimumQuantity" type="number" className="col-span-2" required defaultValue={editingItem?.minimumQuantity} />
+                    </div>
                 </div>
                  <div className="grid grid-cols-4 items-center gap-4">
                   <Label htmlFor="location" className="text-right">
@@ -714,5 +730,3 @@ export default function DashboardPage() {
     </>
   );
 }
-
-    

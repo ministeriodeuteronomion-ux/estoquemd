@@ -12,6 +12,7 @@ export type StockItem = {
     quantity: number;
     unit: string;
     location: string;
+    minimumQuantity: number;
 };
 
 export type ManagementItem = {
@@ -67,7 +68,7 @@ export type SystemSettings = {
     menuNames: {
         stockDashboard: string;
         movements: string;
-        reports: string;
+        dashboard: string;
         management: string;
         adminArea: string;
         users: string;
@@ -106,6 +107,7 @@ const initialStockItems: StockItem[] = [
     quantity: 150,
     unit: 'Unidade',
     location: 'CX M 01',
+    minimumQuantity: 50,
   },
   {
     id: '2',
@@ -116,6 +118,7 @@ const initialStockItems: StockItem[] = [
     quantity: 500,
     unit: 'Pacote',
     location: 'CX G 01',
+    minimumQuantity: 100,
   },
   {
     id: '3',
@@ -126,6 +129,7 @@ const initialStockItems: StockItem[] = [
     quantity: 2000,
     unit: 'Comprimido',
     location: 'CX P 01',
+    minimumQuantity: 500,
   },
   {
     id: '4',
@@ -136,6 +140,7 @@ const initialStockItems: StockItem[] = [
     quantity: 80,
     unit: 'Bolsa',
     location: 'CX G 02',
+    minimumQuantity: 20,
   },
   {
     id: '5',
@@ -146,6 +151,7 @@ const initialStockItems: StockItem[] = [
     quantity: 300,
     unit: 'Par',
     location: 'CX M 01',
+    minimumQuantity: 100,
   },
 ];
 
@@ -249,7 +255,7 @@ const initialSystemSettings: SystemSettings = {
     menuNames: {
         stockDashboard: 'Painel de Estoque',
         movements: 'Movimentações',
-        reports: 'Relatórios',
+        dashboard: 'Dashboard',
         management: 'Gerenciamento',
         adminArea: 'ÁREA DO ADMINISTRADOR',
         users: 'Usuários',
@@ -613,13 +619,13 @@ export const useStore = create<StoreState>()(
       partialize: (state) =>
         Object.fromEntries(
           Object.entries(state).map(([key, value]) => {
-            if (key === 'systemSettings' && value.logoUrl) {
+            if (key === 'systemSettings' && typeof value === 'object' && value !== null && 'logoUrl' in value) {
               return [key, { ...value, logoUrl: null }];
             }
-            if (key === 'stockItems') {
+             if (key === 'stockItems' && Array.isArray(value)) {
               return [key, value.map((item: StockItem) => ({ ...item, imageUrl: '' }))];
             }
-            if (key === 'users') {
+            if (key === 'users' && Array.isArray(value)) {
                return [key, value.map((user: User) => ({ ...user, avatarUrl: '' }))];
             }
             return [key, value];

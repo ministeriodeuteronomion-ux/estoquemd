@@ -100,10 +100,10 @@ function NavMenu({ inSheet = false }: { inSheet?: boolean }) {
           </SidebarMenuButton>
         </SidebarMenuItem>
          <SidebarMenuItem>
-          <SidebarMenuButton asChild className={menuItemClass} tooltip={menuNames.reports}>
-            <Link href="/dashboard/reports">
+          <SidebarMenuButton asChild className={menuItemClass} tooltip={menuNames.dashboard}>
+            <Link href="/dashboard/dashboard">
               <FileText className={iconClass} />
-              <span className="sr-only sm:not-sr-only">{menuNames.reports}</span>
+              <span className="sr-only sm:not-sr-only">{menuNames.dashboard}</span>
             </Link>
           </SidebarMenuButton>
         </SidebarMenuItem>

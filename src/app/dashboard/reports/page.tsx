@@ -1,7 +1,7 @@
 
 'use client';
 
-import { Bar, BarChart, CartesianGrid, XAxis, YAxis, Line, LineChart } from 'recharts';
+import { Bar, BarChart, CartesianGrid, XAxis, YAxis, Line, LineChart, Cell } from 'recharts';
 import {
   Card,
   CardContent,
@@ -19,21 +19,27 @@ import { useStore } from '@/lib/store';
 import { FileText } from 'lucide-react';
 import { useMemo } from 'react';
 
+const generateColor = (str: string): string => {
+  let hash = 0;
+  for (let i = 0; i < str.length; i++) {
+    hash = str.charCodeAt(i) + ((hash << 5) - hash);
+  }
+  const hue = hash % 360;
+  return `hsl(${hue}, 70%, 50%)`;
+};
 
-export default function ReportsPage() {
+
+export default function DashboardPage() {
     const { systemSettings, stockItems, movements } = useStore();
 
-    const chartConfigByCategory: ChartConfig = useMemo(() => {
+     const chartConfigByCategory: ChartConfig = useMemo(() => {
         const config: ChartConfig = {};
         stockItems.forEach(item => {
             if (!config[item.category]) {
-                // Simple hashing for color generation
-                let hash = 0;
-                for (let i = 0; i < item.category.length; i++) {
-                    hash = item.category.charCodeAt(i) + ((hash << 5) - hash);
-                }
-                const color = `hsl(${hash % 360}, 70%, 50%)`;
-                config[item.category] = { label: item.category, color };
+                config[item.category] = {
+                    label: item.category,
+                    color: generateColor(item.category),
+                };
             }
         });
         return config;
@@ -51,27 +57,31 @@ export default function ReportsPage() {
         return Object.entries(categoryTotals).map(([category, total]) => ({
             category,
             total,
-            fill: chartConfigByCategory[category]?.color || 'hsl(var(--chart-1))'
         }));
 
-    }, [stockItems, chartConfigByCategory]);
+    }, [stockItems]);
     
     const movementsByDate = useMemo(() => {
         const last7Days = Array.from({ length: 7 }, (_, i) => {
             const d = new Date();
+            d.setHours(0, 0, 0, 0);
             d.setDate(d.getDate() - i);
-            return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+            return d;
         }).reverse();
 
         const data = last7Days.map(date => ({
-            date,
+            date: date.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }),
+            fullDate: date,
             entry: 0,
             exit: 0,
         }));
 
         movements.forEach(movement => {
-            const movementDate = new Date(movement.date).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
-            const dayData = data.find(d => d.date === movementDate);
+            const movementDate = new Date(movement.date);
+            movementDate.setHours(0,0,0,0);
+            
+            const dayData = data.find(d => d.fullDate.getTime() === movementDate.getTime());
+            
             if (dayData) {
                 if (movement.type === 'entry') {
                     dayData.entry += movement.quantity;
@@ -81,7 +91,7 @@ export default function ReportsPage() {
             }
         });
         
-        return data;
+        return data.map(({date, entry, exit}) => ({date, entry, exit}));
 
     }, [movements]);
 
@@ -97,14 +107,14 @@ export default function ReportsPage() {
     };
 
     const totalItems = useMemo(() => stockItems.reduce((acc, item) => acc + item.quantity, 0), [stockItems]);
-    const lowStockItems = useMemo(() => stockItems.filter(item => item.quantity < 10).length, [stockItems]);
+    const lowStockItems = useMemo(() => stockItems.filter(item => item.quantity < item.minimumQuantity).length, [stockItems]);
 
     return (
         <div className="flex flex-1 flex-col gap-4">
              <div className="flex items-center">
                 <h1 className="flex items-center gap-2 font-heading text-lg font-semibold md:text-2xl">
                     <FileText className="h-5 w-5" />
-                    {systemSettings.menuNames.reports}
+                    {systemSettings.menuNames.dashboard}
                 </h1>
             </div>
 
@@ -137,7 +147,7 @@ export default function ReportsPage() {
                     </CardHeader>
                     <CardContent>
                         <div className="text-2xl font-bold">{lowStockItems}</div>
-                        <p className="text-xs text-muted-foreground">Itens com quantidade menor que 10.</p>
+                        <p className="text-xs text-muted-foreground">Itens com quantidade abaixo do mínimo.</p>
                     </CardContent>
                 </Card>
                  <Card>
@@ -194,20 +204,20 @@ export default function ReportsPage() {
                     </CardHeader>
                     <CardContent className="pl-2">
                          <ChartContainer config={chartConfigByCategory} className="aspect-auto h-[250px] w-full">
-                            <BarChart layout="vertical" data={inventoryByCategoryData} margin={{ top: 0, right: 20, bottom: 0, left: 20 }}>
+                            <BarChart layout="vertical" data={inventoryByCategoryData} margin={{ top: 0, right: 20, bottom: 0, left: 80 }}>
                                 <CartesianGrid horizontal={false} />
                                 <YAxis 
                                     dataKey="category" 
                                     type="category" 
-                                    width={80} 
                                     tickLine={false} 
                                     axisLine={false}
+                                    tick={{fontSize: 12}}
                                 />
                                 <XAxis dataKey="total" type="number" hide />
                                 <ChartTooltip cursor={false} content={<ChartTooltipContent />} />
                                 <Bar dataKey="total" layout="vertical" radius={5}>
                                      {inventoryByCategoryData.map((entry) => (
-                                        <YAxis key={entry.category} fill={entry.fill} />
+                                        <Cell key={`cell-${entry.category}`} fill={chartConfigByCategory[entry.category]?.color} />
                                     ))}
                                 </Bar>
                             </BarChart>
@@ -219,4 +229,3 @@ export default function ReportsPage() {
     );
 }
 
-    
