@@ -1,3 +1,4 @@
+
 // Import the functions you need from the SDKs you need
 import { initializeApp, getApps } from "firebase/app";
 import { getFirestore } from "firebase/firestore";
@@ -7,12 +8,13 @@ import { getStorage } from "firebase/storage";
 
 // Your web app's Firebase configuration
 const firebaseConfig = {
-  apiKey: "YOUR_API_KEY",
-  authDomain: "YOUR_AUTH_DOMAIN",
-  projectId: "YOUR_PROJECT_ID",
-  storageBucket: "YOUR_STORAGE_BUCKET",
-  messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
-  appId: "YOUR_APP_ID"
+  "projectId": "estoque-md-web-app",
+  "appId": "1:224024420602:web:bb10abd864384e9d6fa943",
+  "storageBucket": "estoque-md-web-app.firebasestorage.app",
+  "apiKey": "AIzaSyD5Yjkn9ifDkoZlsHz8EPgt5onW3bcE7CA",
+  "authDomain": "estoque-md-web-app.firebaseapp.com",
+  "measurementId": "",
+  "messagingSenderId": "224024420602"
 };
 
 // Initialize Firebase
