@@ -30,16 +30,21 @@ export default function ForgotPasswordPage() {
     const email = formData.get('email') as string;
     const user = users.find(u => u.email.toLowerCase() === email.toLowerCase());
 
+    // O e-mail verificado no Resend para fins de teste.
+    const verifiedTestEmail = 'ministeriodeuteronomion@gmail.com';
+
     if (user) {
       // Em um app real, aqui você geraria um token seguro e o salvaria no DB.
       const fakeToken = btoa(`${user.email}::${Date.now() + 3600000}`);
       const resetLink = `${window.location.origin}/reset-password?token=${fakeToken}`;
       
-       const subject = 'Recuperação de Senha - Estoque MD';
+       const subject = `Recuperação de Senha - Estoque MD`;
+       // O corpo do e-mail informa para qual usuário o link é destinado.
        const body = `
-        Olá, ${user.name},<br><br>
-        Recebemos uma solicitação para redefinir sua senha.<br><br>
-        Clique no link abaixo para criar uma nova senha:<br>
+        Olá,<br><br>
+        Você está recebendo este e-mail porque está em um ambiente de teste.<br>
+        Uma solicitação de recuperação de senha foi feita para o usuário: <b>${user.name} (${user.email})</b>.<br><br>
+        Clique no link abaixo para criar uma nova senha para essa conta:<br>
         <a href="${resetLink}">${resetLink}</a><br><br>
         Se você não solicitou isso, pode ignorar este e-mail com segurança.<br><br>
         Atenciosamente,<br>
@@ -48,7 +53,8 @@ export default function ForgotPasswordPage() {
 
       try {
         await sendEmailFlow({
-          to: user.email,
+          // IMPORTANTE: No modo de teste do Resend, o 'to' DEVE ser o seu e-mail verificado.
+          to: verifiedTestEmail,
           subject: subject,
           html: body,
         });
@@ -57,7 +63,7 @@ export default function ForgotPasswordPage() {
         toast({
           variant: 'destructive',
           title: 'Erro no Envio',
-          description: 'Houve um problema ao tentar enviar o e-mail. Por favor, tente novamente.',
+          description: 'Houve um problema ao tentar enviar o e-mail. Verifique o console para mais detalhes.',
         });
         return;
       }
@@ -65,7 +71,7 @@ export default function ForgotPasswordPage() {
 
     toast({
       title: 'Verifique seu e-mail',
-      description: 'Se sua conta existir, um e-mail com o link de recuperação de senha foi enviado.',
+      description: `Se a conta existir, um e-mail de recuperação foi enviado para ${verifiedTestEmail}.`,
     });
     router.push('/login');
   };
