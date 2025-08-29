@@ -43,10 +43,9 @@ const chatPrompt = ai.definePrompt({
 
 export async function chat(input: ChatInput): Promise<ChatOutput> {
   const llmResponse = await chatPrompt(input);
-  const text = llmResponse.text;
-
-  if (text) {
-    return { text };
+  
+  if (llmResponse.output?.text) {
+    return { text: llmResponse.output.text };
   }
 
   return { text: 'Desculpe, não consegui entender sua solicitação. Poderia tentar de outra forma?' };
