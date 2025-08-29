@@ -20,7 +20,7 @@ import {
 } from '@/components/ui/table';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
-import { User, Shield, Package, Edit, Trash2, UserPlus, UserCheck, UserX, History, Undo2 } from 'lucide-react';
+import { User, Shield, Package, Edit, Trash2, UserPlus, UserCheck, UserX, History, Undo2, Share2, FileDown, FileText } from 'lucide-react';
 import {
   Tooltip,
   TooltipContent,
@@ -28,7 +28,17 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { Button } from '@/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+  DropdownMenuSeparator,
+} from '@/components/ui/dropdown-menu';
 import { useToast } from '@/hooks/use-toast';
+import jsPDF from 'jspdf';
+import autoTable from 'jspdf-autotable';
 
 
 const actionIcons: { [key: string]: React.ReactNode } = {
@@ -68,6 +78,74 @@ export default function AuditLogPage() {
     }
   }
 
+  const handleExportCsv = () => {
+    if (userActivityLog.length === 0) {
+      toast({ variant: 'destructive', title: 'Nenhum dado para exportar.' });
+      return;
+    }
+    const headers = ['Data', 'Ação', 'Administrador', 'Email Admin', 'Usuário Alvo', 'Email Alvo', 'Detalhes'];
+    const csvRows = [
+      headers.join(','),
+      ...userActivityLog.map(log => {
+        const performingUser = getUserById(log.performingUserId);
+        const targetUser = log.targetUserId ? getUserById(log.targetUserId) : null;
+        return [
+          `"${new Date(log.timestamp).toLocaleString()}"`,
+          `"${log.action}"`,
+          `"${log.performingUserName}"`,
+          `"${performingUser?.email || ''}"`,
+          `"${log.targetUserName || ''}"`,
+          `"${targetUser?.email || ''}"`,
+          `"${(log.details || '').replace(/"/g, '""')}"`,
+        ].join(',');
+      })
+    ];
+
+    const csvString = csvRows.join('\n');
+    const blob = new Blob([csvString], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.setAttribute('href', url);
+    link.setAttribute('download', 'MD - Trilha de Auditoria.csv');
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  const handleExportPdf = () => {
+    if (userActivityLog.length === 0) {
+      toast({ variant: 'destructive', title: 'Nenhum dado para exportar.' });
+      return;
+    }
+    const doc = new jsPDF();
+    const pageWidth = doc.internal.pageSize.getWidth();
+     if (systemSettings.logoUrl) {
+      try { doc.addImage(systemSettings.logoUrl, 'PNG', 15, 10, 20, 20); } catch (e) { console.error(e); }
+    }
+    doc.setFontSize(18);
+    doc.setFont('helvetica', 'bold');
+    doc.text('Relatório de Trilha de Auditoria', pageWidth / 2, 22, { align: 'center' });
+    doc.setFontSize(10);
+    doc.setFont('helvetica', 'normal');
+    doc.text(`Gerado em: ${new Date().toLocaleDateString()}`, pageWidth - 15, 22, { align: 'right' });
+
+    autoTable(doc, {
+      startY: 40,
+      head: [['Data', 'Ação', 'Administrador', 'Usuário Alvo', 'Detalhes']],
+      body: userActivityLog.map(log => [
+        new Date(log.timestamp).toLocaleString(),
+        log.action,
+        log.performingUserName,
+        log.targetUserName || 'Sistema',
+        log.details || '',
+      ]),
+      headStyles: { fillColor: [52, 25, 34] },
+      styles: { fontSize: 8 },
+      alternateRowStyles: { fillColor: [245, 245, 245] }
+    });
+
+    doc.save('MD - Trilha de Auditoria.pdf');
+  };
 
   return (
     <div className="flex flex-1 flex-col gap-4">
@@ -79,10 +157,36 @@ export default function AuditLogPage() {
         </div>
         <Card>
         <CardHeader>
-            <CardTitle className="font-heading">Registro de Auditoria</CardTitle>
-            <CardDescription>
-            Registro de todas as ações de gerenciamento de usuários.
-            </CardDescription>
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <CardTitle className="font-heading">Registro de Auditoria</CardTitle>
+              <CardDescription>
+              Registro de todas as ações de gerenciamento de usuários.
+              </CardDescription>
+            </div>
+             <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button size="sm" variant="outline" className="h-8 gap-1">
+                  <Share2 className="h-3.5 w-3.5" />
+                  <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">
+                    Exportar
+                  </span>
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuLabel>Opções de Exportação</DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={handleExportCsv}>
+                  <FileDown className="mr-2 h-4 w-4" />
+                  Exportar para CSV
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={handleExportPdf}>
+                  <FileText className="mr-2 h-4 w-4" />
+                  Exportar para PDF
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
         </CardHeader>
         <CardContent>
             <Table>
@@ -199,3 +303,5 @@ export default function AuditLogPage() {
     </div>
   );
 }
+
+    
