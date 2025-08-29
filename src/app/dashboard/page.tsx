@@ -45,6 +45,10 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
   DropdownMenuGroup,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuPortal,
 } from '@/components/ui/dropdown-menu';
 import {
   Table,
@@ -321,27 +325,52 @@ export default function DashboardPage() {
             <DropdownMenuContent align="end">
               <DropdownMenuLabel>Opções de Exportação</DropdownMenuLabel>
               <DropdownMenuSeparator />
-              <DropdownMenuGroup>
-                <DropdownMenuItem onClick={handleExportCsv}>
-                  <FileDown className="mr-2" />
-                  Exportar para CSV
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={handleExportPdf}>
-                  <FileText className="mr-2" />
-                  Exportar para PDF
-                </DropdownMenuItem>
-              </DropdownMenuGroup>
-              <DropdownMenuSeparator />
-               <DropdownMenuGroup>
-                 <DropdownMenuItem disabled>
-                  <Mail className="mr-2" />
-                  Enviar PDF por Email
-                </DropdownMenuItem>
-                 <DropdownMenuItem disabled>
-                  <MessageSquare className="mr-2" />
-                  Enviar por WhatsApp
-                </DropdownMenuItem>
-               </DropdownMenuGroup>
+                <DropdownMenuSub>
+                    <DropdownMenuSubTrigger>
+                        <FileDown className="mr-2 h-4 w-4" />
+                        <span>Exportar para CSV</span>
+                    </DropdownMenuSubTrigger>
+                    <DropdownMenuPortal>
+                        <DropdownMenuSubContent>
+                            <DropdownMenuItem onClick={handleExportCsv}>
+                                <Download className="mr-2 h-4 w-4" />
+                                Download
+                            </DropdownMenuItem>
+                            <DropdownMenuItem disabled>
+                                <Mail className="mr-2 h-4 w-4" />
+                                Enviar por Email
+                            </DropdownMenuItem>
+                            <DropdownMenuItem disabled>
+                                <MessageSquare className="mr-2 h-4 w-4" />
+                                Enviar por WhatsApp
+                            </DropdownMenuItem>
+                        </DropdownMenuSubContent>
+                    </DropdownMenuPortal>
+                </DropdownMenuSub>
+
+                <DropdownMenuSub>
+                    <DropdownMenuSubTrigger>
+                        <FileText className="mr-2 h-4 w-4" />
+                        <span>Exportar para PDF</span>
+                    </DropdownMenuSubTrigger>
+                    <DropdownMenuPortal>
+                        <DropdownMenuSubContent>
+                            <DropdownMenuItem onClick={handleExportPdf}>
+                                <Download className="mr-2 h-4 w-4" />
+                                Download
+                            </DropdownMenuItem>
+                            <DropdownMenuItem disabled>
+                                <Mail className="mr-2 h-4 w-4" />
+                                Enviar por Email
+                            </DropdownMenuItem>
+                            <DropdownMenuItem disabled>
+                                <MessageSquare className="mr-2 h-4 w-4" />
+                                Enviar por WhatsApp
+                            </DropdownMenuItem>
+                        </DropdownMenuSubContent>
+                    </DropdownMenuPortal>
+                </DropdownMenuSub>
+
             </DropdownMenuContent>
           </DropdownMenu>
 
@@ -655,3 +684,5 @@ export default function DashboardPage() {
     </>
   );
 }
+
+    
