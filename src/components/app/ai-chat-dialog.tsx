@@ -76,22 +76,22 @@ export default function AiChatDialog() {
   };
 
   return (
-    <Card className="flex flex-col h-[36vh] max-h-[300px] w-full shadow-xl border-none overflow-visible">
+    <Card className="flex flex-col h-[60vh] max-h-[500px] w-full shadow-xl border-none overflow-visible">
         <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2">
             <div className="bg-background p-1.5 rounded-full border shadow-lg">
                 {systemSettings.logoUrl ? (
-                    <Image src={systemSettings.logoUrl} alt="Logo" width={64} height={64} className="h-12 w-12" />
+                    <Image src={systemSettings.logoUrl} alt="Logo" width={64} height={64} className="h-16 w-16" />
                 ) : (
-                    <Logo className="h-12 w-12 text-primary" />
+                    <Logo className="h-16 w-16 text-primary" />
                 )}
             </div>
         </div>
-        <CardHeader className="flex flex-row items-center justify-between p-4 border-b text-center pt-8">
+        <CardHeader className="flex flex-row items-center justify-between p-4 border-b text-center pt-12">
             <div className="w-full">
-                <CardTitle className="flex items-center justify-center gap-2 text-xs font-heading">
-                    <Bot className="h-3 w-3" /> Mathétes
+                <CardTitle className="flex items-center justify-center gap-2 text-lg font-heading">
+                    <Bot className="h-5 w-5" /> Mathétes
                 </CardTitle>
-                <CardDescription className="text-[10px]">Seu Agente de Gestão de Estoque</CardDescription>
+                <CardDescription className="text-xs">Seu Agente de Gestão de Estoque</CardDescription>
             </div>
         </CardHeader>
         
