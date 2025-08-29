@@ -96,17 +96,20 @@ const stockAgentPrompt = ai.definePrompt({
     Se nenhum item for encontrado, informe ao usuário de forma clara.
     Se o usuário fizer uma pergunta geral que não requeira busca no estoque, responda de forma prestativa.
   `,
+  config: {
+    temperature: 0.3,
+  }
 });
 
 
 export async function chat(input: ChatInput): Promise<ChatOutput> {
   const llmResponse = await ai.generate({
-    prompt: input.query,
+    prompt: {
+        system: stockAgentPrompt.compile().prompt, // Use the compiled system prompt
+        messages: [{role: 'user', content: [{text: input.query}]}],
+    },
     tools: [searchStockTool],
     tool_context: { stockItems: input.stockItems },
-    config: {
-        temperature: 0.3,
-    },
     output: {
         schema: ChatOutputSchema,
     },
@@ -119,7 +122,7 @@ export async function chat(input: ChatInput): Promise<ChatOutput> {
 
   // Handle the case where the model uses the tool
   const toolCalls = llmResponse.toolCalls;
-  if (toolCalls.length > 0) {
+  if (toolCalls && toolCalls.length > 0) {
       const searchResult = llmResponse.toolResult(searchStockTool);
       if (searchResult) {
           const foundItems = searchResult.items;
