@@ -2,12 +2,21 @@
 import type { User, StockItem } from './store';
 
 // =================================================================================
-// SIMULATED EMAIL SERVICE
-// Em um aplicativo real, isso seria substituído por um serviço de e-mail como
-// SendGrid, Resend, Nodemailer, etc. As funções chamariam a API do seu provedor.
-// Para este protótipo, vamos logar no console e mostrar um alerta.
+// SERVIÇO DE E-MAIL SIMULADO
+// =================================================================================
+// ATENÇÃO: Esta é uma simulação para fins de desenvolvimento e prototipagem.
+// Os e-mails NÃO serão enviados de verdade em um ambiente de produção.
+// Para que o envio funcione após a publicação, esta função deve ser substituída
+// por uma integração real com um provedor de e-mail (ex: SendGrid, Resend, AWS SES).
 // =================================================================================
 
+/**
+ * SIMULA O ENVIO DE UM E-MAIL.
+ * 
+ * @param to O destinatário ou uma lista de destinatários.
+ * @param subject O assunto do e-mail.
+ * @param body O corpo do e-mail.
+ */
 const sendEmail = (to: string | string[], subject: string, body: string) => {
   const recipients = Array.isArray(to) ? to.join(', ') : to;
   
@@ -18,8 +27,30 @@ const sendEmail = (to: string | string[], subject: string, body: string) => {
   console.log(body);
   console.log('--- END OF SIMULATION ---');
 
-  // Mostra um alerta para o usuário ver o conteúdo do e-mail
+  // Em um ambiente de desenvolvimento, exibimos um alerta para fácil visualização.
+  // Esta linha deve ser removida em produção.
   alert(`--- E-MAIL SIMULADO ENVIADO ---\n\nPara: ${recipients}\n\nAssunto: ${subject}\n\nCorpo:\n${body}`);
+
+  // -------------------------------------------------------------------------------
+  // EXEMPLO DE COMO SERIA COM UM SERVIÇO REAL (ex: Resend)
+  // -------------------------------------------------------------------------------
+  /*
+  import { Resend } from 'resend';
+  const resend = new Resend(process.env.RESEND_API_KEY);
+
+  try {
+    await resend.emails.send({
+      from: 'onboarding@resend.dev', // Seu e-mail verificado
+      to: to,
+      subject: subject,
+      html: body.replace(/\n/g, '<br>') // Converte quebras de linha para HTML
+    });
+    console.log("E-mail real enviado com sucesso!");
+  } catch (error) {
+    console.error("Falha ao enviar e-mail real:", error);
+  }
+  */
+  // -------------------------------------------------------------------------------
 };
 
 
