@@ -3,7 +3,7 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { Bot, Send, Loader2, User, MessageSquare, ArrowRightLeft } from 'lucide-react';
+import { Bot, Send, Loader2, User, MessageSquare } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '../ui/card';
 import { Input } from '../ui/input';
 import { Button } from '../ui/button';
@@ -14,12 +14,9 @@ import Markdown from 'react-markdown';
 import { useStore, ChatMessage } from '@/lib/store';
 import { Logo } from './logo';
 import { chat } from '@/ai/flows/chat';
-import Link from 'next/link';
-import Image from 'next/image';
-
 
 export default function AiChat() {
-  const { systemSettings, chatHistory, setChatHistory, stockItems } = useStore();
+  const { systemSettings, chatHistory, setChatHistory } = useStore();
   const router = useRouter();
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -56,14 +53,11 @@ export default function AiChat() {
     try {
       const result = await chat({
         query: input,
-        stockItems: stockItems,
       });
       
       const aiMessage: ChatMessage = { 
           role: 'model', 
           text: result.text,
-          items: result.items,
-          action: result.action,
       };
       setChatHistory([...chatHistory, userMessage, aiMessage]);
 
@@ -136,26 +130,6 @@ export default function AiChat() {
                   )}
                 >
                   <Markdown className="prose prose-sm dark:prose-invert break-words">{msg.text}</Markdown>
-                  
-                  {msg.items && msg.items.length > 0 && (
-                    <div className="mt-2 space-y-2">
-                      {msg.items.map(item => (
-                        <div key={item.id} className="flex items-center gap-2 rounded-md border p-2">
-                          <Image src={item.imageUrl} alt={item.name} width={40} height={40} className="rounded-md aspect-square object-cover" />
-                          <span className="text-xs font-medium">{item.name}</span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                  
-                   {msg.role === 'model' && msg.action === 'GO_TO_MOVEMENTS' && (
-                      <Button asChild size="sm" className="mt-2 w-full">
-                        <Link href="/dashboard/movements">
-                          <ArrowRightLeft className="mr-2 h-4 w-4" />
-                          Ir para Movimentações
-                        </Link>
-                      </Button>
-                    )}
                 </div>
                  {msg.role === 'user' && (
                   <Avatar className="h-8 w-8">
