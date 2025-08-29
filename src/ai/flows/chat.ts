@@ -48,7 +48,8 @@ const searchStockTool = ai.defineTool(
 
     return stockItems.filter(item => {
         const itemText = `${item.name} ${item.category} ${item.location || ''}`.toLowerCase();
-        return queryWords.every(word => itemText.includes(word));
+        // Alterado de .every() para .some() para uma busca mais ampla e eficaz
+        return queryWords.some(word => itemText.includes(word));
     });
   }
 );
