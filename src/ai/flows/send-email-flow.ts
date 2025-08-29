@@ -15,7 +15,7 @@ const SendEmailInputSchema = z.object({
   to: z.union([z.string(), z.array(z.string())]).describe('O(s) destinatário(s) do e-mail.'),
   subject: z.string().describe('O assunto do e-mail.'),
   html: z.string().describe('O conteúdo HTML do e-mail.'),
-  from: z.string().optional().default('EstoqueMD <onboarding@resend.dev>').describe('O remetente do e-mail.'),
+  from: z.string().optional().describe('O remetente do e-mail.'),
 });
 export type SendEmailInput = z.infer<typeof SendEmailInputSchema>;
 
@@ -33,7 +33,7 @@ export const sendEmailFlow = ai.defineFlow(
     if (!resendApiKey || resendApiKey === 'COLE_SUA_CHAVE_DA_API_RESEND_AQUI') {
         console.warn('Chave da API Resend não configurada. Simulando envio de e-mail.');
         console.log('--- SIMULATING EMAIL ---');
-        console.log(`From: ${input.from}`);
+        console.log(`From: ${input.from || 'EstoqueMD <onboarding@resend.dev>'}`);
         console.log(`To: ${input.to}`);
         console.log(`Subject: ${input.subject}`);
         console.log('Body (HTML):');
@@ -46,12 +46,14 @@ export const sendEmailFlow = ai.defineFlow(
     const resend = new Resend(resendApiKey);
 
     try {
-        const { data, error } = await resend.emails.send({
-            from: input.from!,
+        const payload = {
+            from: input.from || 'EstoqueMD <onboarding@resend.dev>',
             to: input.to,
             subject: input.subject,
             html: input.html,
-        });
+        };
+
+        const { data, error } = await resend.emails.send(payload);
 
         if (error) {
             console.error('Erro ao enviar e-mail com Resend:', error);
