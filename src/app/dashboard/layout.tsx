@@ -373,9 +373,9 @@ export default function DashboardLayout({
         <MovementDialog />
          <Button
             size="icon"
-            className="fixed bottom-6 right-6 h-14 w-14 rounded-full shadow-lg z-50"
+            className="fixed bottom-6 right-6 h-12 w-12 rounded-full shadow-lg z-50"
         >
-            <Bot className="h-7 w-7" />
+            <Bot className="h-6 w-6" />
             <span className="sr-only">Abrir Chat de IA</span>
         </Button>
       </SidebarInset>
