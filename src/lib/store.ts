@@ -179,6 +179,7 @@ const translateStatus = (status: UserStatus): string => {
 
 const defaultUnits = ['Unidade', 'Caixa', 'Pacote', 'Rolo', 'Galão', 'Litro', 'Kg', 'Metro'];
 const defaultCategories = [
+    'Alimentos',
     'Material de Escritório',
     'Material de Limpeza',
     'Cozinha e Descartáveis',
@@ -424,12 +425,30 @@ export const useStore = create<StoreState>()((set, get) => ({
 
     removeManagementItem: async (collectionName, id) => {
         const { stockItems } = get();
-        const itemToRemove = get()[collectionName].find(i => i.id === id);
+        
+        let itemToRemove: ManagementItem | undefined;
+        let itemsList: ManagementItem[];
+        
+        switch(collectionName) {
+            case 'categories':
+                itemsList = get().categories;
+                break;
+            case 'locations':
+                itemsList = get().locations;
+                break;
+            case 'units':
+                itemsList = get().units;
+                break;
+            default:
+                return false;
+        }
+        
+        itemToRemove = itemsList.find(i => i.id === id);
 
         if (!itemToRemove) return false;
 
         const fieldName = collectionName.slice(0, -1) as 'category' | 'location' | 'unit';
-        const isInUse = stockItems.some(item => item[fieldName] === itemToRemove.name);
+        const isInUse = stockItems.some(item => item[fieldName] === itemToRemove?.name);
 
         if (isInUse) {
             return false;
@@ -438,7 +457,17 @@ export const useStore = create<StoreState>()((set, get) => ({
         try {
             await deleteDoc(doc(db, collectionName, id));
             set(produce((draft: StoreState) => {
-                draft[collectionName] = draft[collectionName].filter(item => item.id !== id);
+                switch(collectionName) {
+                    case 'categories':
+                        draft.categories = draft.categories.filter(item => item.id !== id);
+                        break;
+                    case 'locations':
+                         draft.locations = draft.locations.filter(item => item.id !== id);
+                        break;
+                    case 'units':
+                         draft.units = draft.units.filter(item => item.id !== id);
+                        break;
+                }
             }));
             return true;
         } catch (error) {
