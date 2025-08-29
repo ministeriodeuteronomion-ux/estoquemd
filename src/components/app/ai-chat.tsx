@@ -3,7 +3,7 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { Bot, Send, Loader2, User } from 'lucide-react';
+import { Bot, Send, Loader2, User, MessageSquare } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '../ui/card';
 import { Input } from '../ui/input';
 import { Button } from '../ui/button';
@@ -14,6 +14,7 @@ import Markdown from 'react-markdown';
 import { useStore, ChatMessage } from '@/lib/store';
 import { Logo } from './logo';
 import { chat } from '@/ai/flows/chat';
+import Link from 'next/link';
 
 
 export default function AiChat() {
@@ -91,11 +92,16 @@ export default function AiChat() {
                 Mathétes -MD-
             </CardTitle>
             <p className="text-sm text-muted-foreground">
-                Gestão de Estoque -MD-
+                Seu assistente de estoque inteligente
             </p>
-            <CardDescription className="pt-2 text-xs">
-            Faça perguntas ou dê comandos sobre o estoque.
-            </CardDescription>
+            <div className="pt-2">
+                <Button asChild variant="outline" size="sm">
+                    <a href="https://wa.me/5521973062010" target="_blank">
+                        <MessageSquare className="mr-2 h-4 w-4" />
+                        Contatar no WhatsApp
+                    </a>
+                </Button>
+            </div>
         </CardHeader>
       <CardContent className="flex-1 overflow-hidden">
         <ScrollArea className="h-full pr-4" viewportRef={scrollAreaRef}>
