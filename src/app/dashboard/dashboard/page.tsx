@@ -10,14 +10,42 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+  DropdownMenuSeparator,
+} from '@/components/ui/dropdown-menu';
+import {
   ChartContainer,
   ChartTooltip,
   ChartTooltipContent,
   ChartConfig,
 } from '@/components/ui/chart';
-import { useStore } from '@/lib/store';
-import { FileText } from 'lucide-react';
-import { useMemo } from 'react';
+import { useStore, StockItem } from '@/lib/store';
+import { FileText, FilterX, Layers, Share2, FileDown, FileText as FileTextIcon, MoreHorizontal } from 'lucide-react';
+import { useMemo, useState, useEffect } from 'react';
+import { Button } from '@/components/ui/button';
+import { Switch } from '@/components/ui/switch';
+import { Label } from '@/components/ui/label';
+import { Badge } from '@/components/ui/badge';
+import Image from 'next/image';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { cn } from '@/lib/utils';
+import { format } from 'date-fns';
+import { useToast } from '@/hooks/use-toast';
+import jsPDF from 'jspdf';
+import autoTable from 'jspdf-autotable';
+
 
 const generateColor = (str: string): string => {
   let hash = 0;
@@ -28,10 +56,19 @@ const generateColor = (str: string): string => {
   return `hsl(${hue}, 70%, 50%)`;
 };
 
+type ActiveFilter = {
+    type: 'lowStock' | 'expiringSoon' | 'category';
+    value: string;
+    label: string;
+}
 
 export default function DashboardPage() {
     const { systemSettings, stockItems, movements } = useStore();
+    const [activeFilters, setActiveFilters] = useState<ActiveFilter[]>([]);
+    const [cumulativeFilters, setCumulativeFilters] = useState(false);
+    const { toast } = useToast();
 
+    // Chart and Card Data Calculations
      const chartConfigByCategory: ChartConfig = useMemo(() => {
         const config: ChartConfig = {};
         stockItems.forEach(item => {
@@ -107,8 +144,8 @@ export default function DashboardPage() {
     };
 
     const totalItems = useMemo(() => stockItems.reduce((acc, item) => acc + item.quantity, 0), [stockItems]);
-    const lowStockItems = useMemo(() => stockItems.filter(item => item.quantity < item.minimumQuantity).length, [stockItems]);
-    const expiringSoonItems = useMemo(() => {
+    const lowStockItemsCount = useMemo(() => stockItems.filter(item => item.quantity < item.minimumQuantity).length, [stockItems]);
+    const expiringSoonItemsCount = useMemo(() => {
         const today = new Date();
         const thirtyDaysFromNow = new Date();
         thirtyDaysFromNow.setDate(today.getDate() + 30);
@@ -119,6 +156,125 @@ export default function DashboardPage() {
             return expiration > today && expiration <= thirtyDaysFromNow;
         }).length;
     }, [stockItems]);
+
+
+    // Filtering Logic
+    const handleFilterClick = (type: ActiveFilter['type'], value: string, label: string) => {
+        const newFilter = { type, value, label };
+        setActiveFilters(prev => {
+            if (cumulativeFilters) {
+                // Prevent duplicate filters
+                if (prev.some(f => f.type === type && f.value === value)) {
+                    return prev;
+                }
+                return [...prev, newFilter];
+            }
+            // If not cumulative, replace the filter only if it's different
+            if (prev.length === 1 && prev[0].type === type && prev[0].value === value) {
+                return prev;
+            }
+            return [newFilter];
+        });
+    };
+
+    const removeFilter = (filterToRemove: ActiveFilter) => {
+        setActiveFilters(prev => prev.filter(f => f.type !== filterToRemove.type || f.value !== filterToRemove.value));
+    };
+
+    const clearFilters = () => {
+        setActiveFilters([]);
+    };
+
+    const filteredStockItems = useMemo(() => {
+        if (activeFilters.length === 0) {
+            return stockItems;
+        }
+
+        return stockItems.filter(item => {
+            return activeFilters.every(filter => {
+                if (filter.type === 'lowStock') {
+                    return item.quantity < item.minimumQuantity;
+                }
+                if (filter.type === 'expiringSoon') {
+                    if (!item.expirationDate) return false;
+                    const today = new Date();
+                    const thirtyDaysFromNow = new Date();
+                    thirtyDaysFromNow.setDate(today.getDate() + 30);
+                    const expiration = new Date(item.expirationDate);
+                    return expiration > today && expiration <= thirtyDaysFromNow;
+                }
+                if (filter.type === 'category') {
+                    return item.category === filter.value;
+                }
+                return true;
+            });
+        });
+    }, [stockItems, activeFilters]);
+
+    // Export Logic
+    const handleExportCsv = () => {
+        if (filteredStockItems.length === 0) {
+            toast({ variant: 'destructive', title: 'Nenhum item para exportar.' });
+            return;
+        }
+        const headers = ['Nome', 'Categoria', 'Quantidade', 'Unidade', 'Local', 'Data de Validade'];
+        const csvRows = [
+            headers.join(','),
+            ...filteredStockItems.map(item =>
+                [
+                    `"${item.name.replace(/"/g, '""')}"`,
+                    `"${item.category}"`,
+                    item.quantity,
+                    `"${item.unit}"`,
+                    `"${item.location || ''}"`,
+                    `"${item.expirationDate ? format(new Date(item.expirationDate), 'dd/MM/yyyy') : ''}"`,
+                ].join(',')
+            ),
+        ];
+        const blob = new Blob([csvRows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = 'MD - Dashboard_Filtro.csv';
+        link.click();
+    };
+
+    const handleExportPdf = () => {
+        if (filteredStockItems.length === 0) {
+            toast({ variant: 'destructive', title: 'Nenhum item para exportar.' });
+            return;
+        }
+        const doc = new jsPDF();
+        const pageWidth = doc.internal.pageSize.getWidth();
+        if (systemSettings.logoUrl) {
+            try { doc.addImage(systemSettings.logoUrl, 'PNG', 15, 10, 20, 20); } catch (e) { console.error(e); }
+        }
+        doc.setFontSize(18);
+        doc.setFont('helvetica', 'bold');
+        doc.text('Relatório de Itens - Filtro Dashboard', pageWidth / 2, 22, { align: 'center' });
+        doc.setFontSize(10);
+        doc.setFont('helvetica', 'normal');
+        doc.text(`Gerado em: ${new Date().toLocaleDateString()}`, pageWidth - 15, 22, { align: 'right' });
+        if (activeFilters.length > 0) {
+             doc.text(`Filtros: ${activeFilters.map(f => f.label).join(', ')}`, 15, 35);
+        }
+
+        autoTable(doc, {
+            startY: 40,
+            head: [['Nome', 'Categoria', 'Qtd.', 'Unidade', 'Local', 'Validade']],
+            body: filteredStockItems.map(item => [
+                item.name,
+                item.category,
+                item.quantity,
+                item.unit,
+                item.location || '-',
+                item.expirationDate ? format(new Date(item.expirationDate), 'dd/MM/yyyy') : '-',
+            ]),
+            headStyles: { fillColor: [52, 25, 34] },
+            styles: { fontSize: 9 },
+            alternateRowStyles: { fillColor: [245, 245, 245] }
+        });
+        doc.save('MD - Dashboard_Filtro.pdf');
+    };
 
 
     return (
@@ -148,7 +304,7 @@ export default function DashboardPage() {
                         <p className="text-xs text-muted-foreground">Soma de todos os itens cadastrados.</p>
                     </CardContent>
                 </Card>
-                <Card>
+                <Card className="cursor-pointer hover:border-primary/50" onClick={() => handleFilterClick('lowStock', 'true', 'Baixo Estoque')}>
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                         <CardTitle className="text-sm font-medium">Itens com Baixo Estoque</CardTitle>
                         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" className="h-4 w-4 text-muted-foreground">
@@ -158,11 +314,11 @@ export default function DashboardPage() {
                         </svg>
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold">{lowStockItems}</div>
+                        <div className="text-2xl font-bold">{lowStockItemsCount}</div>
                         <p className="text-xs text-muted-foreground">Itens com quantidade abaixo do mínimo.</p>
                     </CardContent>
                 </Card>
-                 <Card>
+                 <Card className="cursor-pointer hover:border-primary/50" onClick={() => handleFilterClick('expiringSoon', 'true', 'A Expirar')}>
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                         <CardTitle className="text-sm font-medium">Itens a Expirar (30 dias)</CardTitle>
                         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" className="h-4 w-4 text-muted-foreground">
@@ -175,7 +331,7 @@ export default function DashboardPage() {
                         </svg>
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold">{expiringSoonItems}</div>
+                        <div className="text-2xl font-bold">{expiringSoonItemsCount}</div>
                         <p className="text-xs text-muted-foreground">Itens que vencem nos próximos 30 dias.</p>
                     </CardContent>
                 </Card>
@@ -216,20 +372,30 @@ export default function DashboardPage() {
                     </CardHeader>
                     <CardContent className="pl-2">
                          <ChartContainer config={chartConfigByCategory} className="aspect-auto h-[250px] w-full">
-                            <BarChart layout="vertical" data={inventoryByCategoryData} margin={{ top: 0, right: 20, bottom: 0, left: 80 }}>
+                            <BarChart 
+                                layout="vertical" 
+                                data={inventoryByCategoryData} 
+                                margin={{ top: 0, right: 20, bottom: 0, left: 80 }}
+                            >
                                 <CartesianGrid horizontal={false} />
                                 <YAxis 
                                     dataKey="category" 
                                     type="category" 
                                     tickLine={false} 
                                     axisLine={false}
-                                    tick={{fontSize: 12}}
+                                    tick={{fontSize: 12, cursor: 'pointer'}}
+                                    onClick={(data) => handleFilterClick('category', data.value, data.value)}
                                 />
                                 <XAxis dataKey="total" type="number" hide />
                                 <ChartTooltip cursor={false} content={<ChartTooltipContent />} />
                                 <Bar dataKey="total" layout="vertical" radius={5}>
                                      {inventoryByCategoryData.map((entry) => (
-                                        <Cell key={`cell-${entry.category}`} fill={chartConfigByCategory[entry.category]?.color} />
+                                        <Cell 
+                                            key={`cell-${entry.category}`} 
+                                            fill={chartConfigByCategory[entry.category]?.color}
+                                            className="cursor-pointer hover:opacity-80"
+                                            onClick={() => handleFilterClick('category', entry.category, entry.category)}
+                                        />
                                     ))}
                                 </Bar>
                             </BarChart>
@@ -237,8 +403,124 @@ export default function DashboardPage() {
                     </CardContent>
                 </Card>
             </div>
+            
+            <Card>
+                <CardHeader>
+                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                        <div>
+                             <CardTitle className="font-heading">Itens em Estoque</CardTitle>
+                             <CardDescription>
+                                {activeFilters.length > 0 ? `Exibindo ${filteredStockItems.length} de ${stockItems.length} itens.` : 'Visualize todos os itens do seu estoque.'}
+                             </CardDescription>
+                        </div>
+                        <div className="flex items-center gap-4">
+                            <div className="flex items-center space-x-2">
+                                <Switch id="cumulative-filters" checked={cumulativeFilters} onCheckedChange={setCumulativeFilters} />
+                                <Label htmlFor="cumulative-filters" className="flex items-center gap-1 text-sm"><Layers className="h-3.5 w-3.5"/> Acumular Filtros</Label>
+                            </div>
+                           <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <Button size="sm" variant="outline" className="h-9 gap-1">
+                                  <Share2 className="h-3.5 w-3.5" />
+                                  <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">
+                                    Exportar
+                                  </span>
+                                </Button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end">
+                                <DropdownMenuLabel>Opções de Exportação</DropdownMenuLabel>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem onClick={handleExportCsv}>
+                                  <FileDown className="mr-2 h-4 w-4" />
+                                  Exportar para CSV
+                                </DropdownMenuItem>
+                                <DropdownMenuItem onClick={handleExportPdf}>
+                                  <FileTextIcon className="mr-2 h-4 w-4" />
+                                  Exportar para PDF
+                                </DropdownMenuItem>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                        </div>
+                    </div>
+                     {activeFilters.length > 0 && (
+                        <div className="flex items-center flex-wrap gap-2 pt-4">
+                            <span className="text-sm font-medium">Filtros Ativos:</span>
+                            {activeFilters.map(filter => (
+                                <Badge key={`${filter.type}-${filter.value}`} variant="secondary" className="gap-1">
+                                    {filter.label}
+                                    <button onClick={() => removeFilter(filter)} className="rounded-full hover:bg-muted-foreground/20 p-0.5">
+                                      <X className="h-3 w-3" />
+                                    </button>
+                                </Badge>
+                            ))}
+                             <Button variant="ghost" size="sm" onClick={clearFilters} className="flex items-center gap-1 text-xs h-auto py-1 px-2">
+                                <FilterX className="h-3 w-3" /> Limpar Filtros
+                            </Button>
+                        </div>
+                    )}
+                </CardHeader>
+                <CardContent>
+                    <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead className="hidden w-[80px] sm:table-cell">Imagem</TableHead>
+                                <TableHead>Nome</TableHead>
+                                <TableHead>Categoria</TableHead>
+                                <TableHead className="text-right">Quantidade</TableHead>
+                                <TableHead className="hidden md:table-cell text-center">Validade</TableHead>
+                                <TableHead className="hidden md:table-cell">Local</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {filteredStockItems.length === 0 && (
+                                <TableRow>
+                                    <TableCell colSpan={6} className="h-24 text-center">
+                                       Nenhum item corresponde aos filtros selecionados.
+                                    </TableCell>
+                                </TableRow>
+                            )}
+                            {filteredStockItems.map((item) => {
+                                const isExpired = item.expirationDate && new Date(item.expirationDate) < new Date();
+                                const isExpiringSoon = item.expirationDate && new Date(item.expirationDate) < new Date(new Date().setDate(new Date().getDate() + 30));
+
+                                return (
+                                    <TableRow key={item.id}>
+                                        <TableCell className="hidden sm:table-cell">
+                                            <Dialog>
+                                                <DialogTrigger asChild>
+                                                    <button className="focus:outline-none rounded-md overflow-hidden">
+                                                        <Image
+                                                            alt={`Imagem de ${item.name}`}
+                                                            className="aspect-square object-cover cursor-pointer hover:opacity-80 transition-opacity"
+                                                            height="40"
+                                                            src={item.imageUrl || 'https://picsum.photos/40/40'}
+                                                            width="40"
+                                                            data-ai-hint={item.dataAiHint}
+                                                        />
+                                                    </button>
+                                                </DialogTrigger>
+                                                <DialogContent className="sm:max-w-md">
+                                                    <DialogHeader><DialogTitle>{item.name}</DialogTitle></DialogHeader>
+                                                    <div className="mt-4">
+                                                        <Image alt={`Imagem de ${item.name}`} className="aspect-video rounded-md object-contain w-full" height={400} src={item.imageUrl} width={400} data-ai-hint={item.dataAiHint} />
+                                                    </div>
+                                                </DialogContent>
+                                            </Dialog>
+                                        </TableCell>
+                                        <TableCell className="font-medium">{item.name}</TableCell>
+                                        <TableCell><Badge variant="outline">{item.category}</Badge></TableCell>
+                                        <TableCell className="text-right">{item.quantity} {item.unit}(s)</TableCell>
+                                        <TableCell className={cn("hidden md:table-cell text-center", {"text-destructive font-bold": isExpired, "text-amber-600 font-semibold": isExpiringSoon && !isExpired})}>
+                                            {item.expirationDate ? format(new Date(item.expirationDate), 'dd/MM/yyyy') : '-'}
+                                        </TableCell>
+                                        <TableCell className="hidden md:table-cell">{item.location || '-'}</TableCell>
+                                    </TableRow>
+                                );
+                            })}
+                        </TableBody>
+                    </Table>
+                </CardContent>
+            </Card>
         </div>
     );
 }
-
-    
