@@ -87,7 +87,7 @@ function NavMenu({ inSheet = false }: { inSheet?: boolean }) {
           <SidebarMenuButton asChild className={menuItemClass} tooltip={menuNames.stockDashboard}>
             <Link href="/dashboard">
               <LayoutGrid className={iconClass} />
-              <span className="sr-only sm:not-sr-only">{menuNames.stockDashboard}</span>
+              <span>{menuNames.stockDashboard}</span>
             </Link>
           </SidebarMenuButton>
         </SidebarMenuItem>
@@ -95,7 +95,7 @@ function NavMenu({ inSheet = false }: { inSheet?: boolean }) {
           <SidebarMenuButton asChild className={menuItemClass} tooltip={menuNames.movements}>
             <Link href="/dashboard/movements">
               <ArrowRightLeft className={iconClass} />
-              <span className="sr-only sm:not-sr-only">{menuNames.movements}</span>
+              <span>{menuNames.movements}</span>
             </Link>
           </SidebarMenuButton>
         </SidebarMenuItem>
@@ -103,7 +103,7 @@ function NavMenu({ inSheet = false }: { inSheet?: boolean }) {
           <SidebarMenuButton asChild className={menuItemClass} tooltip={menuNames.dashboard}>
             <Link href="/dashboard/dashboard">
               <FileText className={iconClass} />
-              <span className="sr-only sm:not-sr-only">{menuNames.dashboard}</span>
+              <span>{menuNames.dashboard}</span>
             </Link>
           </SidebarMenuButton>
         </SidebarMenuItem>
@@ -111,7 +111,7 @@ function NavMenu({ inSheet = false }: { inSheet?: boolean }) {
           <SidebarMenuButton asChild className={menuItemClass} tooltip={menuNames.management}>
             <Link href="/dashboard/management">
               <Archive className={iconClass} />
-              <span className="sr-only sm:not-sr-only">{menuNames.management}</span>
+              <span>{menuNames.management}</span>
             </Link>
           </SidebarMenuButton>
         </SidebarMenuItem>
@@ -128,7 +128,7 @@ function NavMenu({ inSheet = false }: { inSheet?: boolean }) {
                <SidebarMenuButton asChild className={menuItemClass} tooltip={menuNames.users}>
                  <Link href="/dashboard/admin/users">
                   <Users className={iconClass} />
-                   <span className="sr-only sm:not-sr-only">{menuNames.users}</span>
+                   <span>{menuNames.users}</span>
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
@@ -136,7 +136,7 @@ function NavMenu({ inSheet = false }: { inSheet?: boolean }) {
                <SidebarMenuButton asChild className={menuItemClass} tooltip={menuNames.auditLog}>
                  <Link href="/dashboard/admin/audit">
                   <History className={iconClass} />
-                   <span className="sr-only sm:not-sr-only">{menuNames.auditLog}</span>
+                   <span>{menuNames.auditLog}</span>
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
@@ -145,7 +145,7 @@ function NavMenu({ inSheet = false }: { inSheet?: boolean }) {
                     <SidebarMenuButton asChild className={menuItemClass} tooltip={menuNames.systemSettings}>
                         <Link href="/dashboard/admin/system-settings">
                         <Cog className={iconClass} />
-                        <span className="sr-only sm:not-sr-only">{menuNames.systemSettings}</span>
+                        <span>{menuNames.systemSettings}</span>
                         </Link>
                     </SidebarMenuButton>
                  </SidebarMenuItem>
