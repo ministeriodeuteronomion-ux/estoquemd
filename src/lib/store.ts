@@ -3,7 +3,7 @@ import { create } from 'zustand';
 import { produce } from 'immer';
 import { sendLowStockEmail } from './email';
 import { db } from './firebase';
-import { collection, getDocs, addDoc, updateDoc, deleteDoc, doc, query, where } from 'firebase/firestore';
+import { collection, getDocs, addDoc, updateDoc, deleteDoc, doc, query, where, writeBatch, serverTimestamp, orderBy, Timestamp } from 'firebase/firestore';
 
 
 export type StockItem = {
@@ -54,7 +54,7 @@ export type User = {
 
 export type UserActivityLog = {
   id: string;
-  timestamp: string;
+  timestamp: Timestamp;
   performingUserId: string;
   performingUserName: string;
   targetUserId?: string;
@@ -89,21 +89,6 @@ export type MovementDialogState = {
   type: 'entry' | 'exit' | null;
 };
 
-const initialUsers: User[] = [
-  {
-    id: 'user-1',
-    name: 'Lúcio Cardoso',
-    email: 'lucio.cardoso@deuteronomion.com',
-    role: 'Super Admin',
-    status: 'Active',
-    avatarUrl: 'https://picsum.photos/id/1005/50/50',
-    preferences: {
-        lowStockEmailAlerts: true,
-        newsAndUpdatesEmails: false,
-    }
-  },
-];
-
 
 const initialSystemSettings: SystemSettings = {
     logoUrl: null,
@@ -132,35 +117,36 @@ type StoreState = {
   userActivityLog: UserActivityLog[];
   systemSettings: SystemSettings;
   movementDialogState: MovementDialogState;
+
   fetchStockItems: () => Promise<void>;
   addStockItem: (item: Omit<StockItem, 'id' | 'quantity'>) => Promise<void>;
   updateStockItem: (item: StockItem) => Promise<void>;
   deleteStockItem: (id: string) => Promise<void>;
-  addMovement: (movement: Omit<Movement, 'id' | 'date'>) => void;
+  
+  addMovement: (movement: Omit<Movement, 'id' | 'date'>) => Promise<void>;
   checkAndNotifyLowStock: (itemId: string, exitQuantity: number) => void;
+  
   fetchManagementItems: () => Promise<void>;
   addManagementItem: (collectionName: 'categories' | 'locations' | 'units', name: string) => Promise<boolean>;
   removeManagementItem: (collectionName: 'categories' | 'locations' | 'units', id: string) => Promise<void>;
-  addUser: (
-    user: Omit<User, 'id' | 'avatarUrl' | 'status'>,
-    performingUser: User
-  ) => void;
-  updateUser: (user: User, performingUser: User) => void;
-  updateUserProfile: (
-    userId: string,
-    data: { name?: string; avatarUrl?: string }
-  ) => void;
-  updateUserPreferences: (userId: string, preferences: UserPreferences) => void;
-  deleteUser: (id: string, performingUser: User) => void;
-  approveUser: (id: string, performingUser: User) => void;
-  rejectUser: (id: string, performingUser: User) => void;
-  undoUserStatusChange: (logId: string, performingUser: User) => boolean;
+  
+  fetchUsers: () => Promise<void>;
+  addUser: (user: Omit<User, 'id' | 'avatarUrl' | 'status' | 'role'>, performingUser: User) => Promise<void>;
+  updateUser: (user: User, performingUser: User) => Promise<void>;
+  updateUserProfile: (userId: string, data: { name?: string; avatarUrl?: string }) => Promise<void>;
+  updateUserPreferences: (userId: string, preferences: UserPreferences) => Promise<void>;
+  deleteUser: (id: string, performingUser: User) => Promise<void>;
+  approveUser: (id: string, performingUser: User) => Promise<void>;
+  rejectUser: (id: string, performingUser: User) => Promise<void>;
+  
+  fetchUserActivityLog: () => Promise<void>;
+  logUserActivity: (log: Omit<UserActivityLog, 'id' | 'timestamp'>) => Promise<void>;
+  undoUserStatusChange: (logId: string, performingUser: User) => Promise<boolean>;
+
   updateSystemSettings: (settings: Partial<SystemSettings>) => void;
   setMovementDialogState: (state: Partial<MovementDialogState>) => void;
 };
 
-
-const generateId = (prefix: string) => `${prefix}${new Date().getTime()}${Math.random()}`;
 
 const translateStatus = (status: UserStatus): string => {
     switch (status) {
@@ -179,72 +165,98 @@ export const useStore = create<StoreState>()((set, get) => ({
     categories: [],
     locations: [],
     units: [],
-    users: initialUsers,
+    users: [],
     userActivityLog: [],
     systemSettings: initialSystemSettings,
     movementDialogState: { isOpen: false, item: null, type: null },
-
-    logUserActivity: (log: Omit<UserActivityLog, 'id' | 'timestamp'>) => {
-        set(produce((state: StoreState) => {
-            state.userActivityLog.unshift({
-                ...log,
-                id: generateId('log'),
-                timestamp: new Date().toISOString(),
-            });
-        }));
-    },
     
+    // --- Stock Items ---
     fetchStockItems: async () => {
-        const stockCollection = collection(db, 'stockItems');
-        const snapshot = await getDocs(stockCollection);
-        const items = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as StockItem));
-        set({ stockItems: items });
+        try {
+            const stockCollection = collection(db, 'stockItems');
+            const snapshot = await getDocs(stockCollection);
+            const items = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as StockItem));
+            set({ stockItems: items });
+        } catch (error) {
+            console.error("Error fetching stock items:", error);
+        }
     },
-
     addStockItem: async (item) => {
-        const itemWithQuantity = { ...item, quantity: 0 };
-        const docRef = await addDoc(collection(db, 'stockItems'), itemWithQuantity);
-        set(produce((state: StoreState) => {
-            state.stockItems.unshift({ ...itemWithQuantity, id: docRef.id });
-        }));
+        try {
+            const itemWithQuantity = { ...item, quantity: 0 };
+            const docRef = await addDoc(collection(db, 'stockItems'), itemWithQuantity);
+            set(produce((state: StoreState) => {
+                state.stockItems.unshift({ ...itemWithQuantity, id: docRef.id });
+            }));
+        } catch (error) {
+            console.error("Error adding stock item:", error);
+        }
     },
-
     updateStockItem: async (item) => {
-        const itemRef = doc(db, 'stockItems', item.id);
-        const { id, ...itemData } = item;
-        await updateDoc(itemRef, itemData);
-        set(produce((state: StoreState) => {
-            const index = state.stockItems.findIndex(i => i.id === item.id);
-            if(index !== -1) {
-                state.stockItems[index] = item;
-            }
-        }));
+        try {
+            const itemRef = doc(db, 'stockItems', item.id);
+            const { id, ...itemData } = item;
+            await updateDoc(itemRef, itemData);
+            set(produce((state: StoreState) => {
+                const index = state.stockItems.findIndex(i => i.id === item.id);
+                if(index !== -1) {
+                    state.stockItems[index] = item;
+                }
+            }));
+        } catch (error) {
+            console.error("Error updating stock item:", error);
+        }
     },
-
     deleteStockItem: async (id) => {
-        await deleteDoc(doc(db, 'stockItems', id));
-        set(produce((state: StoreState) => {
-            state.stockItems = state.stockItems.filter(item => item.id !== id);
-        }));
+        try {
+            await deleteDoc(doc(db, 'stockItems', id));
+            set(produce((state: StoreState) => {
+                state.stockItems = state.stockItems.filter(item => item.id !== id);
+            }));
+        } catch (error) {
+            console.error("Error deleting stock item:", error);
+        }
     },
     
-    addMovement: (movement) => set(produce((state: StoreState) => {
-        const newMovement = { ...movement, id: generateId('mov'), date: new Date().toISOString() };
-        state.movements.unshift(newMovement);
+    // --- Movements ---
+    addMovement: async (movement) => {
+        const batch = writeBatch(db);
 
-        const itemIndex = state.stockItems.findIndex(item => item.id === movement.itemId);
-        if (itemIndex !== -1) {
-            const item = state.stockItems[itemIndex];
-            if (movement.type === 'entry') {
-                item.quantity += movement.quantity;
-            } else {
-                item.quantity -= movement.quantity;
-            }
-            // Update the item in Firestore
-            const itemRef = doc(db, 'stockItems', item.id);
-            updateDoc(itemRef, { quantity: item.quantity });
+        // 1. Update item quantity in stockItems collection
+        const itemRef = doc(db, 'stockItems', movement.itemId);
+        const itemInState = get().stockItems.find(item => item.id === movement.itemId);
+        if (!itemInState) {
+            console.error("Item not found in state for movement");
+            return;
         }
-    })),
+        
+        let newQuantity: number;
+        if (movement.type === 'entry') {
+            newQuantity = itemInState.quantity + movement.quantity;
+        } else {
+            newQuantity = itemInState.quantity - movement.quantity;
+        }
+        batch.update(itemRef, { quantity: newQuantity });
+        
+        // 2. Add movement record to movements collection
+        const newMovement = { ...movement, date: new Date().toISOString() };
+        const movementRef = doc(collection(db, 'movements'));
+        batch.set(movementRef, newMovement);
+
+        try {
+            await batch.commit();
+            // 3. Update state locally
+            set(produce((state: StoreState) => {
+                state.movements.unshift({ ...newMovement, id: movementRef.id });
+                const itemIndex = state.stockItems.findIndex(item => item.id === movement.itemId);
+                if (itemIndex !== -1) {
+                    state.stockItems[itemIndex].quantity = newQuantity;
+                }
+            }));
+        } catch(error) {
+            console.error("Error committing movement batch:", error);
+        }
+    },
 
     checkAndNotifyLowStock: (itemId: string, exitQuantity: number) => {
       const { stockItems, users } = get();
@@ -253,190 +265,273 @@ export const useStore = create<StoreState>()((set, get) => ({
 
       const oldQuantity = item.quantity + exitQuantity; // Estoque antes da saída
 
-      // Verifica se o estoque cruzou o limite mínimo
       if (oldQuantity > item.minimumQuantity && item.quantity <= item.minimumQuantity) {
-        const usersToNotify = users.filter(
-          u => u.preferences?.lowStockEmailAlerts
-        );
-
+        const usersToNotify = users.filter(u => u.preferences?.lowStockEmailAlerts);
         if (usersToNotify.length > 0) {
           sendLowStockEmail(usersToNotify, item);
         }
       }
     },
 
+    // --- Management Items (Categories, etc.) ---
     fetchManagementItems: async () => {
-        const collections = ['categories', 'locations', 'units'];
-        const [categories, locations, units] = await Promise.all(
-            collections.map(async (col) => {
-                const snapshot = await getDocs(collection(db, col));
-                return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as ManagementItem));
-            })
-        );
-        set({ categories, locations, units });
+        try {
+            const collections = ['categories', 'locations', 'units'];
+            const [categories, locations, units] = await Promise.all(
+                collections.map(async (col) => {
+                    const snapshot = await getDocs(collection(db, col));
+                    return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as ManagementItem));
+                })
+            );
+            set({ categories, locations, units });
+        } catch (error) {
+            console.error("Error fetching management items:", error);
+        }
     },
 
     addManagementItem: async (collectionName, name) => {
         const state = get();
         const existingItems = state[collectionName];
-
         if (existingItems.some(item => item.name.toLowerCase() === name.toLowerCase())) {
             return false;
         }
-
-        const docRef = await addDoc(collection(db, collectionName), { name });
-        const newItem = { id: docRef.id, name };
-        
-        set(produce((draft: StoreState) => {
-            draft[collectionName].push(newItem);
-        }));
-
-        return true;
+        try {
+            const docRef = await addDoc(collection(db, collectionName), { name });
+            const newItem = { id: docRef.id, name };
+            set(produce((draft: StoreState) => {
+                draft[collectionName].push(newItem);
+            }));
+            return true;
+        } catch (error) {
+            console.error(`Error adding to ${collectionName}:`, error);
+            return false;
+        }
     },
 
     removeManagementItem: async (collectionName, id) => {
-        await deleteDoc(doc(db, collectionName, id));
-        set(produce((draft: StoreState) => {
-            draft[collectionName] = draft[collectionName].filter(item => item.id !== id);
-        }));
+        try {
+            await deleteDoc(doc(db, collectionName, id));
+            set(produce((draft: StoreState) => {
+                draft[collectionName] = draft[collectionName].filter(item => item.id !== id);
+            }));
+        } catch (error) {
+            console.error(`Error removing from ${collectionName}:`, error);
+        }
     },
     
-    addUser: (user, performingUser) => {
-        const newUser: User = { 
-            ...user, 
-            id: generateId('user'), 
-            status: 'Pending Approval',
-            avatarUrl: `https://picsum.photos/seed/${Math.random()}/50/50`,
-            preferences: user.preferences || {
-                lowStockEmailAlerts: user.role === 'Super Admin' ? true : false,
-                newsAndUpdatesEmails: false,
-            }
-        };
-         set(produce((state: StoreState) => {
-            state.users.unshift(newUser);
-        }));
-         get().logUserActivity({
-            performingUserId: performingUser.id,
-            performingUserName: performingUser.name,
-            targetUserId: newUser.id,
-            targetUserName: newUser.name,
-            action: 'Cadastro de Usuário',
-            details: `Usuário criado com a função '${newUser.role}' e status '${translateStatus(newUser.status)}'.`
-        });
+    // --- Users ---
+    fetchUsers: async () => {
+        try {
+            const usersCollection = collection(db, 'users');
+            const snapshot = await getDocs(usersCollection);
+            const users = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as User));
+            set({ users: users });
+        } catch (error) {
+            console.error("Error fetching users:", error);
+        }
+    },
+    
+    addUser: async (user, performingUser) => {
+        try {
+            const newUser: Omit<User, 'id'> = { 
+                ...user, 
+                role: 'User', // New users are always 'User' role
+                status: 'Pending Approval',
+                avatarUrl: `https://picsum.photos/seed/${Math.random()}/50/50`,
+                preferences: {
+                    lowStockEmailAlerts: false,
+                    newsAndUpdatesEmails: false,
+                }
+            };
+            const docRef = await addDoc(collection(db, 'users'), newUser);
+            const finalUser = { ...newUser, id: docRef.id };
+            set(produce((state: StoreState) => {
+                state.users.unshift(finalUser);
+            }));
+            await get().logUserActivity({
+                performingUserId: performingUser.id,
+                performingUserName: performingUser.name,
+                targetUserId: finalUser.id,
+                targetUserName: finalUser.name,
+                action: 'Cadastro de Usuário',
+                details: `Usuário criado com a função '${finalUser.role}' e status '${translateStatus(finalUser.status)}'.`
+            });
+        } catch (error) {
+            console.error("Error adding user:", error);
+        }
     },
 
-    updateUser: (user, performingUser) => {
+    updateUser: async (user, performingUser) => {
         const originalUser = get().users.find(u => u.id === user.id);
         if (!originalUser) return;
-
-         set(produce((state: StoreState) => {
-             const index = state.users.findIndex(u => u.id === user.id);
-            if(index !== -1) {
-                state.users[index] = user;
-            }
-        }));
-
-        const changes: string[] = [];
-        if(originalUser.name !== user.name) changes.push(`Nome alterado de "${originalUser.name}" para "${user.name}".`);
-        if(originalUser.email !== user.email) changes.push(`Email alterado.`);
-        if(originalUser.role !== user.role) changes.push(`Função alterada de "${originalUser.role}" para "${user.role}".`);
-        if(originalUser.status !== user.status) changes.push(`Status alterado de "${translateStatus(originalUser.status)}" para "${translateStatus(user.status)}".`);
-        if(originalUser.preferences?.lowStockEmailAlerts !== user.preferences?.lowStockEmailAlerts){
-            changes.push(`Alertas de estoque baixo ${user.preferences?.lowStockEmailAlerts ? 'ativados' : 'desativados'}.`)
-        }
-
-         get().logUserActivity({
-            performingUserId: performingUser.id,
-            performingUserName: performingUser.name,
-            targetUserId: user.id,
-            targetUserName: user.name,
-            action: 'Atualização de Usuário',
-            details: changes.join(' ') || 'Nenhuma alteração detectada.'
-        });
-    },
-    
-    updateUserProfile: (userId, data) => {
-        set(produce((state: StoreState) => {
-            const user = state.users.find(u => u.id === userId);
-            if (user) {
-                if (data.name) user.name = data.name;
-                if (data.avatarUrl) user.avatarUrl = data.avatarUrl;
-            }
-        }));
-    },
-
-    updateUserPreferences: (userId, preferences) => {
-        set(produce((state: StoreState) => {
-            const user = state.users.find(u => u.id === userId);
-            if (user) {
-                user.preferences = preferences;
-            }
-        }));
-    },
-
-    deleteUser: (id, performingUser) => {
-        const userToDelete = get().users.find(u => u.id === id);
-        if (!userToDelete) return;
-
-         set(produce((state: StoreState) => {
-            state.users = state.users.filter(u => u.id !== id);
-        }));
-
-         get().logUserActivity({
-            performingUserId: performingUser.id,
-            performingUserName: performingUser.name,
-            targetUserId: userToDelete.id,
-            targetUserName: userToDelete.name,
-            action: 'Exclusão de Usuário',
-        });
-    },
-    
-    approveUser: (id, performingUser) => {
-        const user = get().users.find(u => u.id === id);
-        if (user && user.status === 'Pending Approval') {
-            const previousStatus = user.status;
+        
+        try {
+            const userRef = doc(db, 'users', user.id);
+            await updateDoc(userRef, user);
             set(produce((state: StoreState) => {
-                 const userToUpdate = state.users.find(u => u.id === id);
-                 if(userToUpdate) userToUpdate.status = 'Active';
+                 const index = state.users.findIndex(u => u.id === user.id);
+                if(index !== -1) {
+                    state.users[index] = user;
+                }
             }));
-             get().logUserActivity({
+            const changes: string[] = [];
+            if(originalUser.name !== user.name) changes.push(`Nome alterado de "${originalUser.name}" para "${user.name}".`);
+            if(originalUser.email !== user.email) changes.push(`Email alterado.`);
+            if(originalUser.role !== user.role) changes.push(`Função alterada de "${originalUser.role}" para "${user.role}".`);
+            if(originalUser.status !== user.status) changes.push(`Status alterado de "${translateStatus(originalUser.status)}" para "${translateStatus(user.status)}".`);
+            if(originalUser.preferences?.lowStockEmailAlerts !== user.preferences?.lowStockEmailAlerts){
+                changes.push(`Alertas de estoque baixo ${user.preferences?.lowStockEmailAlerts ? 'ativados' : 'desativados'}.`)
+            }
+             await get().logUserActivity({
                 performingUserId: performingUser.id,
                 performingUserName: performingUser.name,
                 targetUserId: user.id,
                 targetUserName: user.name,
-                action: 'Aprovação de Usuário',
-                details: `Status alterado de "${translateStatus(previousStatus)}" para "${translateStatus('Active')}".`,
-                previousState: { status: previousStatus },
-                canBeUndone: true,
+                action: 'Atualização de Usuário',
+                details: changes.join(' ') || 'Nenhuma alteração detectada.'
             });
+        } catch (error) {
+            console.error("Error updating user:", error);
+        }
+    },
+    
+    updateUserProfile: async (userId, data) => {
+        try {
+            const userRef = doc(db, 'users', userId);
+            await updateDoc(userRef, data);
+            set(produce((state: StoreState) => {
+                const user = state.users.find(u => u.id === userId);
+                if (user) {
+                    if (data.name) user.name = data.name;
+                    if (data.avatarUrl) user.avatarUrl = data.avatarUrl;
+                }
+            }));
+        } catch (error) {
+            console.error("Error updating user profile:", error);
         }
     },
 
-    rejectUser: (id, performingUser) => {
+    updateUserPreferences: async (userId, preferences) => {
+        try {
+            const userRef = doc(db, 'users', userId);
+            await updateDoc(userRef, { preferences });
+            set(produce((state: StoreState) => {
+                const user = state.users.find(u => u.id === userId);
+                if (user) {
+                    user.preferences = preferences;
+                }
+            }));
+        } catch (error) {
+            console.error("Error updating user preferences:", error);
+        }
+    },
+
+    deleteUser: async (id, performingUser) => {
+        const userToDelete = get().users.find(u => u.id === id);
+        if (!userToDelete) return;
+        
+        try {
+            await deleteDoc(doc(db, 'users', id));
+            set(produce((state: StoreState) => {
+                state.users = state.users.filter(u => u.id !== id);
+            }));
+            await get().logUserActivity({
+                performingUserId: performingUser.id,
+                performingUserName: performingUser.name,
+                targetUserId: userToDelete.id,
+                targetUserName: userToDelete.name,
+                action: 'Exclusão de Usuário',
+            });
+        } catch (error) {
+            console.error("Error deleting user:", error);
+        }
+    },
+    
+    approveUser: async (id, performingUser) => {
+        const user = get().users.find(u => u.id === id);
+        if (user && user.status === 'Pending Approval') {
+            const previousStatus = user.status;
+            try {
+                const userRef = doc(db, 'users', id);
+                await updateDoc(userRef, { status: 'Active' });
+                set(produce((state: StoreState) => {
+                     const userToUpdate = state.users.find(u => u.id === id);
+                     if(userToUpdate) userToUpdate.status = 'Active';
+                }));
+                 await get().logUserActivity({
+                    performingUserId: performingUser.id,
+                    performingUserName: performingUser.name,
+                    targetUserId: user.id,
+                    targetUserName: user.name,
+                    action: 'Aprovação de Usuário',
+                    details: `Status alterado de "${translateStatus(previousStatus)}" para "${translateStatus('Active')}".`,
+                    previousState: { status: previousStatus },
+                    canBeUndone: true,
+                });
+            } catch (error) {
+                console.error("Error approving user:", error);
+            }
+        }
+    },
+
+    rejectUser: async (id, performingUser) => {
         const userToReject = get().users.find(u => u.id === id);
         if (!userToReject) return;
         
         const previousStatus = userToReject.status;
-        set(produce((state: StoreState) => {
-            const user = state.users.find(u => u.id === id);
-            if (user) {
-                user.status = 'Rejected';
-            }
-        }));
-
-         get().logUserActivity({
-            performingUserId: performingUser.id,
-            performingUserName: performingUser.name,
-            targetUserId: userToReject.id,
-            targetUserName: userToReject.name,
-            action: 'Rejeição de Usuário',
-            details: `Status alterado de "${translateStatus(previousStatus)}" para "${translateStatus('Rejected')}".`,
-            previousState: { status: previousStatus },
-            canBeUndone: true,
-        });
+        try {
+            const userRef = doc(db, 'users', id);
+            await updateDoc(userRef, { status: 'Rejected' });
+            set(produce((state: StoreState) => {
+                const user = state.users.find(u => u.id === id);
+                if (user) user.status = 'Rejected';
+            }));
+            await get().logUserActivity({
+                performingUserId: performingUser.id,
+                performingUserName: performingUser.name,
+                targetUserId: userToReject.id,
+                targetUserName: userToReject.name,
+                action: 'Rejeição de Usuário',
+                details: `Status alterado de "${translateStatus(previousStatus)}" para "${translateStatus('Rejected')}".`,
+                previousState: { status: previousStatus },
+                canBeUndone: true,
+            });
+        } catch (error) {
+            console.error("Error rejecting user:", error);
+        }
     },
 
-    undoUserStatusChange: (logId: string, performingUser: User) => {
+    // --- User Activity Log ---
+    fetchUserActivityLog: async () => {
+        try {
+            const logCollection = collection(db, 'userActivityLog');
+            const q = query(logCollection, orderBy('timestamp', 'desc'));
+            const snapshot = await getDocs(q);
+            const logs = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as UserActivityLog));
+            set({ userActivityLog: logs });
+        } catch (error) {
+            console.error("Error fetching activity log:", error);
+        }
+    },
+
+    logUserActivity: async (log) => {
+        try {
+            const logWithTimestamp = { ...log, timestamp: serverTimestamp() };
+            const docRef = await addDoc(collection(db, 'userActivityLog'), logWithTimestamp);
+            
+            // To avoid re-fetching, we'll optimistically update the state.
+            // Firestore returns a `Timestamp` object, so we create one for the state.
+            const finalLog = { ...log, id: docRef.id, timestamp: new Timestamp(Math.floor(Date.now() / 1000), 0) };
+            
+            set(produce((state: StoreState) => {
+                state.userActivityLog.unshift(finalLog);
+            }));
+        } catch (error) {
+            console.error("Error logging user activity:", error);
+        }
+    },
+
+    undoUserStatusChange: async (logId: string, performingUser: User) => {
         const logToUndo = get().userActivityLog.find(log => log.id === logId);
 
         if (!logToUndo || !logToUndo.canBeUndone || !logToUndo.targetUserId || !logToUndo.previousState?.status) {
@@ -448,29 +543,44 @@ export const useStore = create<StoreState>()((set, get) => ({
 
         const originalStatus = logToUndo.previousState.status;
         
-        set(produce((state: StoreState) => {
-            const userToUpdate = state.users.find(u => u.id === logToUndo.targetUserId);
-            if(userToUpdate) {
-                userToUpdate.status = originalStatus;
-            }
-            const log = state.userActivityLog.find(l => l.id === logId);
-            if(log) {
-                log.canBeUndone = false;
-            }
-        }));
+        const batch = writeBatch(db);
         
-        get().logUserActivity({
-            performingUserId: performingUser.id,
-            performingUserName: performingUser.name,
-            targetUserId: targetUser.id,
-            targetUserName: targetUser.name,
-            action: 'Ação Desfeita',
-            details: `Status de ${targetUser.name} revertido para "${translateStatus(originalStatus)}" (Ref. Log: ${logId})`,
-        });
-        return true;
+        const userRef = doc(db, 'users', logToUndo.targetUserId);
+        batch.update(userRef, { status: originalStatus });
+
+        const logRef = doc(db, 'userActivityLog', logId);
+        batch.update(logRef, { canBeUndone: false });
+        
+        try {
+            await batch.commit();
+
+            set(produce((state: StoreState) => {
+                const userToUpdate = state.users.find(u => u.id === logToUndo.targetUserId);
+                if(userToUpdate) userToUpdate.status = originalStatus;
+                
+                const log = state.userActivityLog.find(l => l.id === logId);
+                if(log) log.canBeUndone = false;
+            }));
+            
+            await get().logUserActivity({
+                performingUserId: performingUser.id,
+                performingUserName: performingUser.name,
+                targetUserId: targetUser.id,
+                targetUserName: targetUser.name,
+                action: 'Ação Desfeita',
+                details: `Status de ${targetUser.name} revertido para "${translateStatus(originalStatus)}" (Ref. Log: ${logId})`,
+            });
+            return true;
+        } catch (error) {
+            console.error("Error undoing user status change:", error);
+            return false;
+        }
     },
 
+    // --- System Settings ---
     updateSystemSettings: (settings) => {
+        // System settings are still local for now.
+        // Could be moved to a single document in Firestore if needed.
         set(produce((state: StoreState) => {
             state.systemSettings = { ...state.systemSettings, ...settings };
         }));
