@@ -74,13 +74,17 @@ export default function ForgotPasswordPage() {
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background p-4">
-      <Card className="mx-auto w-full max-w-sm">
+      <Card className="relative mx-auto w-full max-w-sm pt-8">
+        <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2">
+            <div className="bg-background p-2 rounded-full border shadow-lg">
+                {systemSettings.logoUrl ? (
+                    <Image src={systemSettings.logoUrl} alt="Logo" width={56} height={56} className="h-14 w-14" />
+                ) : (
+                    <Logo className="h-14 w-14 text-primary" />
+                )}
+            </div>
+        </div>
         <CardHeader className="space-y-2 text-center">
-           {systemSettings.logoUrl ? (
-            <Image src={systemSettings.logoUrl} alt="Logo do Sistema" width={48} height={48} className="mx-auto h-12 w-12" />
-          ) : (
-            <Logo className="mx-auto h-12 w-12 text-primary" />
-          )}
           <CardTitle className="font-heading text-2xl">
             Recuperar Senha
           </CardTitle>
