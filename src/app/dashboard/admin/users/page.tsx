@@ -69,6 +69,14 @@ import {
 import { useStore, User as UserType } from '@/lib/store';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 
 
 export default function AdminUsersPage() {
