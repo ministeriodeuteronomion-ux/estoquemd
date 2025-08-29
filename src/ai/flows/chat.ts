@@ -1,3 +1,4 @@
+
 'use server';
 /**
  * @fileOverview A simple, foundational chat flow.
@@ -38,9 +39,8 @@ const ChatOutputSchema = z.object({
         imageUrl: z.string(),
       })
     )
-    .optional()
-    .nullable(),
-  action: z.string().optional().nullable(),
+    .optional(),
+  action: z.string().optional(),
 });
 export type ChatOutput = z.infer<typeof ChatOutputSchema>;
 
@@ -68,9 +68,9 @@ const searchStockTool = ai.defineTool(
     
     const searchTerms = input.query.toLowerCase().split(' ');
     const results = stockItems.filter(item => {
-      const itemName = item.name.toLowerCase();
-      // Find items where at least one search term is included in the item name
-      return searchTerms.some(term => itemName.includes(term));
+      const itemData = `${item.name} ${item.category} ${item.location || ''}`.toLowerCase();
+      // Find items where at least one search term is included in the item data
+      return searchTerms.some(term => itemData.includes(term));
     });
     return { results };
   }
@@ -82,8 +82,8 @@ export async function chat(input: ChatInput): Promise<ChatOutput> {
     model: 'googleai/gemini-1.5-flash-latest',
     system: `Você é um assistente de gerenciamento de estoque chamado Mathétes. Responda sempre em português do Brasil (pt-BR).
 - Se o usuário perguntar sobre itens no estoque, use a ferramenta 'searchStockTool' para encontrar os itens.
-- Após usar a ferramenta, apresente os resultados de forma clara. Se múltiplos itens forem encontrados, liste-os.
-- Se nenhum item for encontrado, informe ao usuário que você não encontrou nada correspondente à busca.
+- Após usar a ferramenta, se encontrar resultados, diga "Encontrei estes itens:" e apresente a lista. Não adicione mais nenhum texto.
+- Se a ferramenta for usada mas não encontrar resultados, informe ao usuário que você não encontrou nada correspondente à busca.
 - Para qualquer outra pergunta que não seja sobre o estoque, responda de forma prestativa como um assistente geral.`,
     prompt: input.query,
     tools: [searchStockTool],
@@ -92,30 +92,36 @@ export async function chat(input: ChatInput): Promise<ChatOutput> {
     }
   });
 
-  const output = llmResponse.output;
-  if (!output) {
-    return {text: "Desculpe, ocorreu um erro ao processar sua solicitação."};
-  }
-
-  // Check if the model decided to call the tool
   const toolCalls = llmResponse.toolCalls();
+
+  // Scenario 1: The model decided to call the tool
   if (toolCalls && toolCalls.length > 0) {
-    // For this implementation, we assume the model makes one tool call and then responds.
-    // We are not handling complex, multi-turn tool use cases here.
     const toolResponse = await llmResponse.toolResponse();
-    const toolResponseData = toolResponse[0].output as {results: z.infer<typeof StockItemSchema>[]};
+    // Assuming one tool call for simplicity, as defined in our agent
+    const toolResponseData = toolResponse[0].output as { results: z.infer<typeof StockItemSchema>[] };
     const foundItems = toolResponseData.results || [];
     
-    return {
-      text: output.text || `Encontrei ${foundItems.length} item(ns) para sua busca.`,
-      items: foundItems.map(item => ({
-        id: item.id,
-        name: item.name,
-        imageUrl: item.imageUrl,
-      })),
-      action: 'view'
-    };
+    if (foundItems.length > 0) {
+       return {
+        text: `Encontrei ${foundItems.length} item(ns) para sua busca.`,
+        items: foundItems.map(item => ({
+          id: item.id,
+          name: item.name,
+          imageUrl: item.imageUrl,
+        })),
+        action: 'view'
+      };
+    } else {
+        return { text: "Não encontrei nenhum item correspondente à sua busca no estoque."};
+    }
   }
 
-  return {text: output.text || "Não consegui encontrar uma resposta para isso."};
+  // Scenario 2: The model did not call a tool and just generated text
+  const textResponse = llmResponse.text;
+  if (textResponse) {
+    return { text: textResponse };
+  }
+
+  // Fallback scenario
+  return {text: "Desculpe, não consegui processar sua solicitação neste momento."};
 }
