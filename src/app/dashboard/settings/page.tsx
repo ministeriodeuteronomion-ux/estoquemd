@@ -25,7 +25,7 @@ export default function SettingsPage() {
   const router = useRouter();
   const fileInputRef = React.useRef<HTMLInputElement>(null);
 
-  const { updateUserProfile, updateUserPreferences } = useStore();
+  const { updateUserProfile, updateUserPreferences, systemSettings } = useStore();
   
   // In a real app, you'd get this from your auth context
   const currentUser = useStore(state => state.users.find(u => u.email === 'lucio.cardoso@deuteronomion.com'));

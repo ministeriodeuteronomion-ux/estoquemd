@@ -285,11 +285,16 @@ export default function MovementsPage() {
 
   return (
     <div className="grid flex-1 items-start gap-4 md:gap-8">
+        <div className="flex items-center">
+            <h1 className="flex items-center gap-2 font-heading text-lg font-semibold md:text-2xl">
+                <ArrowRightLeft className="h-5 w-5"/>
+                {systemSettings.menuNames.movements}
+            </h1>
+        </div>
        <Card>
         <CardHeader ref={formRef}>
            <CardTitle className="flex items-center gap-2 font-heading">
-                <ArrowRightLeft className="h-5 w-5"/>
-                {systemSettings.menuNames.movements}
+                Registrar Movimentação
             </CardTitle>
           <CardDescription>Registre a entrada ou saída de itens do estoque.</CardDescription>
         </CardHeader>
@@ -453,5 +458,3 @@ export default function MovementsPage() {
     </div>
   );
 }
-
-    

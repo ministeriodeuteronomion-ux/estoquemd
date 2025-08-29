@@ -364,7 +364,10 @@ export default function DashboardPage() {
   };
 
   const getThumbnailSrc = (item: StockItem) => {
+    // Return placeholder if imageUrl is not available or is a placeholder itself.
     if (!item.imageUrl || item.imageUrl.startsWith('https://picsum.photos')) return item.imageUrl;
+    // Don't return empty strings, return null instead
+    if (item.imageUrl === '') return null;
     // For other images, we can't generate a thumbnail URL easily, so we use the original.
     // The main optimization is not saving large base64 strings in localStorage.
     return item.imageUrl;
@@ -489,8 +492,8 @@ export default function DashboardPage() {
                     </SelectContent>
                   </Select>
                 </div>
-                 <div className="grid grid-cols-2-auto-fr items-center gap-4">
-                     <div className="grid grid-cols-4 items-center gap-4">
+                 <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-4 items-center gap-x-4 gap-y-2">
                         <Label htmlFor="unit" className="text-right col-span-1">
                             Unidade
                         </Label>
@@ -507,7 +510,7 @@ export default function DashboardPage() {
                             </SelectContent>
                         </Select>
                     </div>
-                     <div className="grid grid-cols-4 items-center gap-4">
+                     <div className="grid grid-cols-4 items-center gap-x-4 gap-y-2">
                         <Label htmlFor="minimumQuantity" className="text-right col-span-2">
                             Qtd. Mín.
                         </Label>
