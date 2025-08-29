@@ -12,7 +12,7 @@ import { runStockAgentFlow, AgentOutput } from '@/ai/flows/stock-agent-flow';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { cn } from '@/lib/utils';
 import Markdown from 'react-markdown';
-import { useStore, ChatMessage } from '@/lib/store';
+import { useStore, ChatMessage, StockItem } from '@/lib/store';
 import { Logo } from './logo';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '../ui/dialog';
 import Image from 'next/image';
@@ -64,6 +64,46 @@ const ItemCard = ({ text }: { text: string }) => {
     );
 };
 
+const MovementConfirmationCard = ({ item }: { item: AgentOutput['item'] }) => {
+    const { stockItems, setMovementDialogState } = useStore();
+    if (!item) return null;
+
+    const fullItem = stockItems.find(i => i.id === item.id);
+    if (!fullItem) return null;
+
+    const handleMovementClick = (type: 'entry' | 'exit') => {
+        setMovementDialogState({
+            isOpen: true,
+            item: fullItem,
+            type,
+        });
+    };
+
+    return (
+        <div className="mt-2 flex flex-col space-y-2">
+            <Card className="flex items-start gap-3 p-3">
+                <div className="relative flex-shrink-0 w-12 h-12 rounded-md overflow-hidden">
+                    <Image
+                        alt={item.name}
+                        className="aspect-square object-cover"
+                        fill
+                        src={item.imageUrl}
+                    />
+                </div>
+                <p className="font-medium text-sm flex-grow self-center">{item.name}</p>
+            </Card>
+            <div className="flex justify-end gap-2 pt-1">
+                <Button variant="outline" size="sm" onClick={() => handleMovementClick('entry')}>
+                    <ArrowUpCircle className="mr-2" /> Registrar Entrada
+                </Button>
+                <Button variant="outline" size="sm" onClick={() => handleMovementClick('exit')}>
+                    <ArrowDownCircle className="mr-2" /> Registrar Saída
+                </Button>
+            </div>
+        </div>
+    );
+};
+
 
 export default function AiChat() {
   const { systemSettings, chatHistory, setChatHistory } = useStore();
@@ -107,6 +147,7 @@ export default function AiChat() {
           role: 'model', 
           text: result.text,
           action: result.action,
+          item: result.item,
       };
       setChatHistory([...chatHistory, userMessage, aiMessage]);
 
@@ -179,15 +220,8 @@ export default function AiChat() {
                    ) : (
                     <Markdown>{msg.text}</Markdown>
                    )}
-                   {msg.role === 'model' && msg.action === 'show_movement_buttons' && (
-                     <div className="mt-2 flex flex-col space-y-2">
-                        <Button variant="outline" size="sm" onClick={() => router.push('/dashboard/movements')}>
-                            <ArrowUpCircle className="mr-2" /> Registrar Entrada
-                        </Button>
-                         <Button variant="outline" size="sm" onClick={() => router.push('/dashboard/movements')}>
-                            <ArrowDownCircle className="mr-2" /> Registrar Saída
-                        </Button>
-                     </div>
+                   {msg.role === 'model' && msg.action === 'confirm_movement_item' && (
+                     <MovementConfirmationCard item={msg.item} />
                    )}
                 </div>
                  {msg.role === 'user' && (

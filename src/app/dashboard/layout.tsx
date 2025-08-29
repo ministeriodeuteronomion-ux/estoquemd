@@ -68,6 +68,8 @@ import { useStore } from '@/lib/store';
 import Image from 'next/image';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import AiChat from '@/components/app/ai-chat';
+import MovementDialog from '@/components/app/movement-dialog';
+
 
 function NavMenu({ inSheet = false }: { inSheet?: boolean }) {
   const currentUser = useStore(state => state.users.find(u => u.email === 'lucio.cardoso@deuteronomion.com'));
@@ -349,6 +351,7 @@ export default function DashboardLayout({
         <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6 lg:pl-12">
           {children}
         </main>
+        <MovementDialog />
          <Popover>
             <PopoverTrigger asChild>
                 <Button className="fixed bottom-4 right-4 h-14 w-14 rounded-full shadow-lg" size="icon">

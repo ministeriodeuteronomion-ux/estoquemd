@@ -82,6 +82,17 @@ export type ChatMessage = {
   role: 'user' | 'model';
   text: string;
   action?: string;
+  item?: {
+    id: string;
+    name: string;
+    imageUrl: string;
+  };
+};
+
+export type MovementDialogState = {
+  isOpen: boolean;
+  item: StockItem | null;
+  type: 'entry' | 'exit' | null;
 };
 
 
@@ -266,6 +277,7 @@ export type StoreState = {
     systemSettings: SystemSettings;
     chatHistory: ChatMessage[];
     chatHistoryTimestamp: number | null;
+    movementDialogState: MovementDialogState;
     addStockItem: (item: Omit<StockItem, 'id'>) => void;
     updateStockItem: (item: StockItem) => void;
     deleteStockItem: (id: string) => void;
@@ -286,6 +298,7 @@ export type StoreState = {
     undoUserStatusChange: (logId: string, performingUser: User) => boolean;
     updateSystemSettings: (settings: Partial<SystemSettings>) => void;
     setChatHistory: (history: ChatMessage[]) => void;
+    setMovementDialogState: (state: Partial<MovementDialogState>) => void;
 };
 
 const generateId = (prefix: string) => `${prefix}${new Date().getTime()}${Math.random()}`;
@@ -314,6 +327,7 @@ export const useStore = create<StoreState>()(
         systemSettings: initialSystemSettings,
         chatHistory: getInitialChatHistory(),
         chatHistoryTimestamp: new Date().getTime(),
+        movementDialogState: { isOpen: false, item: null, type: null },
 
         logUserActivity: (log: Omit<UserActivityLog, 'id' | 'timestamp'>) => {
             set(produce((state: StoreState) => {
@@ -574,6 +588,12 @@ export const useStore = create<StoreState>()(
             set(produce((state: StoreState) => {
                 state.chatHistory = history;
                 state.chatHistoryTimestamp = new Date().getTime();
+            }));
+        },
+
+        setMovementDialogState: (state) => {
+            set(produce((draft: StoreState) => {
+                draft.movementDialogState = { ...draft.movementDialogState, ...state };
             }));
         },
 

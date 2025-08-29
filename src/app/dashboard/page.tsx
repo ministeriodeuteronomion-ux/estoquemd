@@ -77,7 +77,7 @@ export default function DashboardPage() {
     updateStockItem, 
     deleteStockItem, 
     systemSettings,
-    addMovement,
+    setMovementDialogState,
   } = useStore();
   
   const [nameFilter, setNameFilter] = useState('');
@@ -87,9 +87,6 @@ export default function DashboardPage() {
   const [editingItem, setEditingItem] = useState<StockItem | null>(null);
   const [deletingItem, setDeletingItem] = useState<StockItem | null>(null);
   const [isDeleteDialogOpen, setDeleteDialogOpen] = useState(false);
-  const [movementItem, setMovementItem] = useState<StockItem | null>(null);
-  const [movementType, setMovementType] = useState<'entry' | 'exit' | null>(null);
-  const [movementQuantity, setMovementQuantity] = useState('');
 
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [showCamera, setShowCamera] = useState(false);
@@ -241,53 +238,11 @@ export default function DashboardPage() {
   }
 
   const openMovementDialog = (item: StockItem, type: 'entry' | 'exit') => {
-    setMovementItem(item);
-    setMovementType(type);
-    setMovementQuantity(''); // Reset quantity
-  };
-
-  const closeMovementDialog = () => {
-    setMovementItem(null);
-    setMovementType(null);
-  };
-  
-  const handleMovementSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!movementItem || !movementType || !movementQuantity) return;
-    
-    const quantity = parseInt(movementQuantity, 10);
-    
-    if (isNaN(quantity) || quantity <= 0) {
-      toast({
-        variant: "destructive",
-        title: "Quantidade inválida",
-        description: "Por favor, insira um número maior que zero.",
-      });
-      return;
-    }
-
-    if (movementType === 'exit' && quantity > movementItem.quantity) {
-      toast({
-        variant: "destructive",
-        title: "Estoque insuficiente",
-        description: `Não é possível registrar a saída de ${quantity} ${movementItem.unit}(s). Estoque atual: ${movementItem.quantity}.`,
-      });
-      return;
-    }
-
-    addMovement({
-        itemId: movementItem.id,
-        itemName: movementItem.name,
-        type: movementType,
-        quantity: quantity,
+    setMovementDialogState({
+      isOpen: true,
+      item,
+      type,
     });
-    
-    toast({
-      title: `Movimentação registrada!`,
-      description: `Uma ${movementType === 'entry' ? 'entrada' : 'saída'} de ${quantity} ${movementItem.unit}(s) para "${movementItem.name}" foi registrada.`,
-    });
-    
-    closeMovementDialog();
   };
 
   const filteredStockItems = stockItems.filter((item) => {
@@ -538,51 +493,6 @@ export default function DashboardPage() {
                   </AlertDialogFooter>
               </AlertDialogContent>
           </AlertDialog>
-
-           <Dialog open={!!movementItem} onOpenChange={(open) => !open && closeMovementDialog()}>
-                <DialogContent className="sm:max-w-xs">
-                    <form onSubmit={handleMovementSubmit}>
-                        <DialogHeader>
-                            <DialogTitle className="flex items-center gap-2">
-                                {movementType === 'entry' ? <ArrowUpCircle className="text-green-500" /> : <ArrowDownCircle className="text-red-500" />}
-                                Registrar {movementType === 'entry' ? 'Entrada' : 'Saída'}
-                            </DialogTitle>
-                            <DialogDescription>
-                                Item: <strong>{movementItem?.name}</strong>
-                                <br/>
-                                Estoque atual: {movementItem?.quantity} {movementItem?.unit}(s)
-                            </DialogDescription>
-                        </DialogHeader>
-                        <div className="grid gap-4 py-4">
-                            <div className="grid grid-cols-4 items-center gap-4">
-                                <Label htmlFor="quantity" className="text-right">
-                                    Quantidade
-                                </Label>
-                                <Input
-                                    id="quantity"
-                                    name="quantity"
-                                    type="number"
-                                    className="col-span-3"
-                                    required
-                                    min="1"
-                                    autoFocus
-                                    value={movementQuantity}
-                                    onChange={(e) => setMovementQuantity(e.target.value)}
-                                />
-                            </div>
-                        </div>
-                        <DialogFooter>
-                            <DialogClose asChild>
-                                <Button type="button" variant="secondary">
-                                Cancelar
-                                </Button>
-                            </DialogClose>
-                             <Button type="submit">Confirmar</Button>
-                        </DialogFooter>
-                    </form>
-                </DialogContent>
-            </Dialog>
-
         </div>
       </div>
 

@@ -8,11 +8,16 @@
 import {ai} from '@/ai/genkit';
 import {z} from 'zod';
 import { getStockSummary, findItems } from '@/ai/tools/stock-tools';
-
+import { StockItem } from '@/lib/store';
 
 const AgentOutputSchema = z.object({
   text: z.string().describe('A resposta em texto para o usuário.'),
-  action: z.string().optional().describe('Uma ação sugerida para o frontend realizar, como "show_movement_buttons" ou "open_movement_dialog".'),
+  action: z.string().optional().describe('Uma ação sugerida para o frontend realizar.'),
+  item: z.object({
+      id: z.string(),
+      name: z.string(),
+      imageUrl: z.string(),
+  }).optional().describe('Os detalhes de um item de estoque, se relevante para a ação.'),
 });
 export type AgentOutput = z.infer<typeof AgentOutputSchema>;
 
@@ -29,14 +34,16 @@ const stockAgentFlow = ai.defineFlow(
 
     const systemPrompt = `
       Hoje é ${formattedDateTime}. Você é um assistente de gerenciamento de estoque chamado Mathétes.
-      Sua função é APENAS consultar informações sobre o estoque. Você pode obter um resumo geral do estoque ou encontrar itens específicos.
+      Sua função é APENAS consultar informações sobre o estoque ou encontrar itens específicos.
       Responda às perguntas do usuário de forma cordial e objetiva.
 
-      Se o usuário pedir para registrar uma entrada ou saída de item, você DEVE OBRIGATORIAMENTE responder com o seguinte texto e NADA MAIS: "Não tenho a capacidade de registrar movimentações diretamente. Por favor, use os botões abaixo para navegar até a tela correta e registrar a sua movimentação."
-      E, junto com o texto, você DEVE retornar o campo "action" com o valor "show_movement_buttons".
+      Se o usuário pedir para registrar uma entrada ou saída de item, você DEVE OBRIGATORIAMENTE usar a ferramenta 'findItems' para localizar o item exato que o usuário mencionou.
+      Se o item for encontrado, sua resposta DEVE ser um objeto JSON com o campo "action" com o valor "confirm_movement_item", o campo "item" com os detalhes do item encontrado (id, name, imageUrl) e o campo "text" com uma mensagem confirmando que o item foi encontrado.
+      Exemplo de resposta JSON para esta situação: { "text": "Encontrei este item. É este que você deseja movimentar?", "action": "confirm_movement_item", "item": { "id": "123", "name": "Seringa", "imageUrl": "https://example.com/image.jpg" } }
+      Se o item não for encontrado, responda que não encontrou o item.
 
       Para todas as outras solicitações de consulta, use as ferramentas disponíveis para responder.
-      Se uma consulta retornar um item com 'imageUrl', formate a resposta de texto para incluir o nome, quantidade, local e a URL da imagem separados por '|||'.
+      Se uma consulta retornar um item com 'imageUrl' (e não for uma solicitação de movimentação), formate a resposta de texto para incluir o nome, quantidade, local e a URL da imagem separados por '|||'.
       Exemplo de formato para consulta: "Encontrei o item Seringa Descartável. Quantidade: 150. Local: CX M 01.|||https://example.com/image.jpg"
     `;
 
