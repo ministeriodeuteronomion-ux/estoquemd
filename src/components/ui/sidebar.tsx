@@ -695,23 +695,22 @@ SidebarMenuSub.displayName = "SidebarMenuSub";
 
 const SidebarMenuSubButton = React.forwardRef<
   HTMLButtonElement,
-  React.ComponentProps<"button"> & {
-    asChild?: boolean;
-    isActive?: boolean;
-    tooltip?: string | React.ComponentProps<typeof TooltipContent>;
-  } & VariantProps<typeof sidebarMenuButtonVariants>
->(({ tooltip, className, children, ...props }, ref) => {
-  const trigger = (
+  React.ComponentProps<typeof SidebarMenuButton>
+>(({ className, ...props }, ref) => {
+  return (
     <CollapsibleTrigger asChild>
-      <SidebarMenuButton ref={ref} tooltip={tooltip} className={cn("group-data-[state=open]/sub-menu:bg-sidebar-accent group-data-[state=open]/sub-menu:text-sidebar-accent-foreground", className)} {...props}>
-          {children}
-      </SidebarMenuButton>
+      <SidebarMenuButton
+        ref={ref}
+        className={cn(
+          "group-data-[state=open]/sub-menu:bg-sidebar-accent group-data-[state=open]/sub-menu:text-sidebar-accent-foreground",
+          className
+        )}
+        {...props}
+      />
     </CollapsibleTrigger>
-  );
-
-  return trigger;
-});
-SidebarMenuSubButton.displayName = "SidebarMenuSubButton";
+  )
+})
+SidebarMenuSubButton.displayName = "SidebarMenuSubButton"
 
 
 const SidebarMenuSubContent = React.forwardRef<
