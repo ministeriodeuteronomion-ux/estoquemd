@@ -1,7 +1,6 @@
 
 import { create } from 'zustand';
 import { produce } from 'immer';
-import { persist, createJSONStorage, StateStorage } from 'zustand/middleware';
 import { sendLowStockEmail } from './email';
 
 
@@ -184,316 +183,297 @@ const translateStatus = (status: UserStatus): string => {
 }
 
 
-export const useStore = create<StoreState>()(
-  persist(
-    (set, get) => ({
-        stockItems: initialStockItems,
-        movements: initialMovements,
-        categories: initialCategories,
-        locations: initialLocations,
-        units: initialUnits,
-        users: initialUsers,
-        userActivityLog: [],
-        systemSettings: initialSystemSettings,
-        movementDialogState: { isOpen: false, item: null, type: null },
+export const useStore = create<StoreState>()((set, get) => ({
+    stockItems: initialStockItems,
+    movements: initialMovements,
+    categories: initialCategories,
+    locations: initialLocations,
+    units: initialUnits,
+    users: initialUsers,
+    userActivityLog: [],
+    systemSettings: initialSystemSettings,
+    movementDialogState: { isOpen: false, item: null, type: null },
 
-        logUserActivity: (log: Omit<UserActivityLog, 'id' | 'timestamp'>) => {
-            set(produce((state: StoreState) => {
-                state.userActivityLog.unshift({
-                    ...log,
-                    id: generateId('log'),
-                    timestamp: new Date().toISOString(),
-                });
-            }));
-        },
-        
-        addStockItem: (item) => set(produce((state: StoreState) => {
-            state.stockItems.unshift({ ...item, id: generateId('item') });
-        })),
-
-        updateStockItem: (item) => set(produce((state: StoreState) => {
-            const index = state.stockItems.findIndex(i => i.id === item.id);
-            if(index !== -1) {
-                state.stockItems[index] = item;
-            }
-        })),
-
-        deleteStockItem: (id) => set(produce((state: StoreState) => {
-            state.stockItems = state.stockItems.filter(item => item.id !== id);
-        })),
-        
-        addMovement: (movement) => set(produce((state: StoreState) => {
-            const newMovement = { ...movement, id: generateId('mov'), date: new Date().toISOString() };
-            state.movements.unshift(newMovement);
-
-            const itemIndex = state.stockItems.findIndex(item => item.id === movement.itemId);
-            if (itemIndex !== -1) {
-                const item = state.stockItems[itemIndex];
-                if (movement.type === 'entry') {
-                    item.quantity += movement.quantity;
-                } else {
-                    item.quantity -= movement.quantity;
-                }
-            }
-        })),
-
-        checkAndNotifyLowStock: (itemId: string, exitQuantity: number) => {
-          const { stockItems, users } = get();
-          const item = stockItems.find(i => i.id === itemId);
-          if (!item) return;
-
-          const oldQuantity = item.quantity + exitQuantity; // Estoque antes da saída
-
-          // Verifica se o estoque cruzou o limite mínimo
-          if (oldQuantity > item.minimumQuantity && item.quantity <= item.minimumQuantity) {
-            const usersToNotify = users.filter(
-              u => u.preferences?.lowStockEmailAlerts
-            );
-
-            if (usersToNotify.length > 0) {
-              sendLowStockEmail(usersToNotify, item);
-            }
-          }
-        },
-        
-        addCategory: (name) => {
-            let success = false;
-            set(produce((state: StoreState) => {
-                if (!state.categories.some(c => c.name.toLowerCase() === name.toLowerCase())) {
-                    state.categories.push({ id: generateId('cat'), name });
-                    success = true;
-                }
-            }));
-            return success;
-        },
-        removeCategory: (id) => set(produce((state: StoreState) => {
-            state.categories = state.categories.filter(c => c.id !== id);
-        })),
-        
-        addLocation: (name) => {
-            let success = false;
-            set(produce((state: StoreState) => {
-                if (!state.locations.some(l => l.name.toLowerCase() === name.toLowerCase())) {
-                    state.locations.push({ id: generateId('loc'), name });
-                    success = true;
-                }
-            }));
-            return success;
-        },
-        removeLocation: (id) => set(produce((state: StoreState) => {
-            state.locations = state.locations.filter(l => l.id !== id);
-        })),
-
-        addUnit: (name) => {
-            let success = false;
-            set(produce((state: StoreState) => {
-                if (!state.units.some(u => u.name.toLowerCase() === name.toLowerCase())) {
-                    state.units.push({ id: generateId('un'), name });
-                    success = true;
-                }
-            }));
-            return success;
-        },
-        removeUnit: (id) => set(produce((state: StoreState) => {
-            state.units = state.units.filter(u => u.id !== id);
-        })),
-
-        addUser: (user, performingUser) => {
-            const newUser: User = { 
-                ...user, 
-                id: generateId('user'), 
-                status: 'Pending Approval',
-                avatarUrl: `https://picsum.photos/seed/${Math.random()}/50/50`,
-                preferences: user.preferences || {
-                    lowStockEmailAlerts: user.role === 'Super Admin' ? true : false,
-                    newsAndUpdatesEmails: false,
-                }
-            };
-             set(produce((state: StoreState) => {
-                state.users.unshift(newUser);
-            }));
-             get().logUserActivity({
-                performingUserId: performingUser.id,
-                performingUserName: performingUser.name,
-                targetUserId: newUser.id,
-                targetUserName: newUser.name,
-                action: 'Cadastro de Usuário',
-                details: `Usuário criado com a função '${newUser.role}' e status '${translateStatus(newUser.status)}'.`
+    logUserActivity: (log: Omit<UserActivityLog, 'id' | 'timestamp'>) => {
+        set(produce((state: StoreState) => {
+            state.userActivityLog.unshift({
+                ...log,
+                id: generateId('log'),
+                timestamp: new Date().toISOString(),
             });
-        },
+        }));
+    },
+    
+    addStockItem: (item) => set(produce((state: StoreState) => {
+        state.stockItems.unshift({ ...item, id: generateId('item') });
+    })),
 
-        updateUser: (user, performingUser) => {
-            const originalUser = get().users.find(u => u.id === user.id);
-            if (!originalUser) return;
+    updateStockItem: (item) => set(produce((state: StoreState) => {
+        const index = state.stockItems.findIndex(i => i.id === item.id);
+        if(index !== -1) {
+            state.stockItems[index] = item;
+        }
+    })),
 
-             set(produce((state: StoreState) => {
-                 const index = state.users.findIndex(u => u.id === user.id);
-                if(index !== -1) {
-                    state.users[index] = user;
-                }
-            }));
+    deleteStockItem: (id) => set(produce((state: StoreState) => {
+        state.stockItems = state.stockItems.filter(item => item.id !== id);
+    })),
+    
+    addMovement: (movement) => set(produce((state: StoreState) => {
+        const newMovement = { ...movement, id: generateId('mov'), date: new Date().toISOString() };
+        state.movements.unshift(newMovement);
 
-            const changes: string[] = [];
-            if(originalUser.name !== user.name) changes.push(`Nome alterado de "${originalUser.name}" para "${user.name}".`);
-            if(originalUser.email !== user.email) changes.push(`Email alterado.`);
-            if(originalUser.role !== user.role) changes.push(`Função alterada de "${originalUser.role}" para "${user.role}".`);
-            if(originalUser.status !== user.status) changes.push(`Status alterado de "${translateStatus(originalUser.status)}" para "${translateStatus(user.status)}".`);
-            if(originalUser.preferences?.lowStockEmailAlerts !== user.preferences?.lowStockEmailAlerts){
-                changes.push(`Alertas de estoque baixo ${user.preferences?.lowStockEmailAlerts ? 'ativados' : 'desativados'}.`)
+        const itemIndex = state.stockItems.findIndex(item => item.id === movement.itemId);
+        if (itemIndex !== -1) {
+            const item = state.stockItems[itemIndex];
+            if (movement.type === 'entry') {
+                item.quantity += movement.quantity;
+            } else {
+                item.quantity -= movement.quantity;
             }
+        }
+    })),
 
+    checkAndNotifyLowStock: (itemId: string, exitQuantity: number) => {
+      const { stockItems, users } = get();
+      const item = stockItems.find(i => i.id === itemId);
+      if (!item) return;
+
+      const oldQuantity = item.quantity + exitQuantity; // Estoque antes da saída
+
+      // Verifica se o estoque cruzou o limite mínimo
+      if (oldQuantity > item.minimumQuantity && item.quantity <= item.minimumQuantity) {
+        const usersToNotify = users.filter(
+          u => u.preferences?.lowStockEmailAlerts
+        );
+
+        if (usersToNotify.length > 0) {
+          sendLowStockEmail(usersToNotify, item);
+        }
+      }
+    },
+    
+    addCategory: (name) => {
+        let success = false;
+        set(produce((state: StoreState) => {
+            if (!state.categories.some(c => c.name.toLowerCase() === name.toLowerCase())) {
+                state.categories.push({ id: generateId('cat'), name });
+                success = true;
+            }
+        }));
+        return success;
+    },
+    removeCategory: (id) => set(produce((state: StoreState) => {
+        state.categories = state.categories.filter(c => c.id !== id);
+    })),
+    
+    addLocation: (name) => {
+        let success = false;
+        set(produce((state: StoreState) => {
+            if (!state.locations.some(l => l.name.toLowerCase() === name.toLowerCase())) {
+                state.locations.push({ id: generateId('loc'), name });
+                success = true;
+            }
+        }));
+        return success;
+    },
+    removeLocation: (id) => set(produce((state: StoreState) => {
+        state.locations = state.locations.filter(l => l.id !== id);
+    })),
+
+    addUnit: (name) => {
+        let success = false;
+        set(produce((state: StoreState) => {
+            if (!state.units.some(u => u.name.toLowerCase() === name.toLowerCase())) {
+                state.units.push({ id: generateId('un'), name });
+                success = true;
+            }
+        }));
+        return success;
+    },
+    removeUnit: (id) => set(produce((state: StoreState) => {
+        state.units = state.units.filter(u => u.id !== id);
+    })),
+
+    addUser: (user, performingUser) => {
+        const newUser: User = { 
+            ...user, 
+            id: generateId('user'), 
+            status: 'Pending Approval',
+            avatarUrl: `https://picsum.photos/seed/${Math.random()}/50/50`,
+            preferences: user.preferences || {
+                lowStockEmailAlerts: user.role === 'Super Admin' ? true : false,
+                newsAndUpdatesEmails: false,
+            }
+        };
+         set(produce((state: StoreState) => {
+            state.users.unshift(newUser);
+        }));
+         get().logUserActivity({
+            performingUserId: performingUser.id,
+            performingUserName: performingUser.name,
+            targetUserId: newUser.id,
+            targetUserName: newUser.name,
+            action: 'Cadastro de Usuário',
+            details: `Usuário criado com a função '${newUser.role}' e status '${translateStatus(newUser.status)}'.`
+        });
+    },
+
+    updateUser: (user, performingUser) => {
+        const originalUser = get().users.find(u => u.id === user.id);
+        if (!originalUser) return;
+
+         set(produce((state: StoreState) => {
+             const index = state.users.findIndex(u => u.id === user.id);
+            if(index !== -1) {
+                state.users[index] = user;
+            }
+        }));
+
+        const changes: string[] = [];
+        if(originalUser.name !== user.name) changes.push(`Nome alterado de "${originalUser.name}" para "${user.name}".`);
+        if(originalUser.email !== user.email) changes.push(`Email alterado.`);
+        if(originalUser.role !== user.role) changes.push(`Função alterada de "${originalUser.role}" para "${user.role}".`);
+        if(originalUser.status !== user.status) changes.push(`Status alterado de "${translateStatus(originalUser.status)}" para "${translateStatus(user.status)}".`);
+        if(originalUser.preferences?.lowStockEmailAlerts !== user.preferences?.lowStockEmailAlerts){
+            changes.push(`Alertas de estoque baixo ${user.preferences?.lowStockEmailAlerts ? 'ativados' : 'desativados'}.`)
+        }
+
+         get().logUserActivity({
+            performingUserId: performingUser.id,
+            performingUserName: performingUser.name,
+            targetUserId: user.id,
+            targetUserName: user.name,
+            action: 'Atualização de Usuário',
+            details: changes.join(' ') || 'Nenhuma alteração detectada.'
+        });
+    },
+    
+    updateUserProfile: (userId, data) => {
+        set(produce((state: StoreState) => {
+            const user = state.users.find(u => u.id === userId);
+            if (user) {
+                if (data.name) user.name = data.name;
+                if (data.avatarUrl) user.avatarUrl = data.avatarUrl;
+            }
+        }));
+    },
+
+    updateUserPreferences: (userId, preferences) => {
+        set(produce((state: StoreState) => {
+            const user = state.users.find(u => u.id === userId);
+            if (user) {
+                user.preferences = preferences;
+            }
+        }));
+    },
+
+    deleteUser: (id, performingUser) => {
+        const userToDelete = get().users.find(u => u.id === id);
+        if (!userToDelete) return;
+
+         set(produce((state: StoreState) => {
+            state.users = state.users.filter(u => u.id !== id);
+        }));
+
+         get().logUserActivity({
+            performingUserId: performingUser.id,
+            performingUserName: performingUser.name,
+            targetUserId: userToDelete.id,
+            targetUserName: userToDelete.name,
+            action: 'Exclusão de Usuário',
+        });
+    },
+    
+    approveUser: (id, performingUser) => {
+        const user = get().users.find(u => u.id === id);
+        if (user && user.status === 'Pending Approval') {
+            const previousStatus = user.status;
+            set(produce((state: StoreState) => {
+                 const userToUpdate = state.users.find(u => u.id === id);
+                 if(userToUpdate) userToUpdate.status = 'Active';
+            }));
              get().logUserActivity({
                 performingUserId: performingUser.id,
                 performingUserName: performingUser.name,
                 targetUserId: user.id,
                 targetUserName: user.name,
-                action: 'Atualização de Usuário',
-                details: changes.join(' ') || 'Nenhuma alteração detectada.'
-            });
-        },
-        
-        updateUserProfile: (userId, data) => {
-            set(produce((state: StoreState) => {
-                const user = state.users.find(u => u.id === userId);
-                if (user) {
-                    if (data.name) user.name = data.name;
-                    if (data.avatarUrl) user.avatarUrl = data.avatarUrl;
-                }
-            }));
-        },
-
-        updateUserPreferences: (userId, preferences) => {
-            set(produce((state: StoreState) => {
-                const user = state.users.find(u => u.id === userId);
-                if (user) {
-                    user.preferences = preferences;
-                }
-            }));
-        },
-
-        deleteUser: (id, performingUser) => {
-            const userToDelete = get().users.find(u => u.id === id);
-            if (!userToDelete) return;
-
-             set(produce((state: StoreState) => {
-                state.users = state.users.filter(u => u.id !== id);
-            }));
-
-             get().logUserActivity({
-                performingUserId: performingUser.id,
-                performingUserName: performingUser.name,
-                targetUserId: userToDelete.id,
-                targetUserName: userToDelete.name,
-                action: 'Exclusão de Usuário',
-            });
-        },
-        
-        approveUser: (id, performingUser) => {
-            const user = get().users.find(u => u.id === id);
-            if (user && user.status === 'Pending Approval') {
-                const previousStatus = user.status;
-                set(produce((state: StoreState) => {
-                     const userToUpdate = state.users.find(u => u.id === id);
-                     if(userToUpdate) userToUpdate.status = 'Active';
-                }));
-                 get().logUserActivity({
-                    performingUserId: performingUser.id,
-                    performingUserName: performingUser.name,
-                    targetUserId: user.id,
-                    targetUserName: user.name,
-                    action: 'Aprovação de Usuário',
-                    details: `Status alterado de "${translateStatus(previousStatus)}" para "${translateStatus('Active')}".`,
-                    previousState: { status: previousStatus },
-                    canBeUndone: true,
-                });
-            }
-        },
-
-        rejectUser: (id, performingUser) => {
-            const userToReject = get().users.find(u => u.id === id);
-            if (!userToReject) return;
-            
-            const previousStatus = userToReject.status;
-            set(produce((state: StoreState) => {
-                const user = state.users.find(u => u.id === id);
-                if (user) {
-                    user.status = 'Rejected';
-                }
-            }));
-
-             get().logUserActivity({
-                performingUserId: performingUser.id,
-                performingUserName: performingUser.name,
-                targetUserId: userToReject.id,
-                targetUserName: userToReject.name,
-                action: 'Rejeição de Usuário',
-                details: `Status alterado de "${translateStatus(previousStatus)}" para "${translateStatus('Rejected')}".`,
+                action: 'Aprovação de Usuário',
+                details: `Status alterado de "${translateStatus(previousStatus)}" para "${translateStatus('Active')}".`,
                 previousState: { status: previousStatus },
                 canBeUndone: true,
             });
-        },
-
-        undoUserStatusChange: (logId: string, performingUser: User) => {
-            const logToUndo = get().userActivityLog.find(log => log.id === logId);
-
-            if (!logToUndo || !logToUndo.canBeUndone || !logToUndo.targetUserId || !logToUndo.previousState?.status) {
-                return false;
-            }
-            
-            const targetUser = get().users.find(u => u.id === logToUndo.targetUserId);
-            if(!targetUser) return false;
-
-            const originalStatus = logToUndo.previousState.status;
-            
-            set(produce((state: StoreState) => {
-                const userToUpdate = state.users.find(u => u.id === logToUndo.targetUserId);
-                if(userToUpdate) {
-                    userToUpdate.status = originalStatus;
-                }
-                const log = state.userActivityLog.find(l => l.id === logId);
-                if(log) {
-                    log.canBeUndone = false;
-                }
-            }));
-            
-            get().logUserActivity({
-                performingUserId: performingUser.id,
-                performingUserName: performingUser.name,
-                targetUserId: targetUser.id,
-                targetUserName: targetUser.name,
-                action: 'Ação Desfeita',
-                details: `Status de ${targetUser.name} revertido para "${translateStatus(originalStatus)}" (Ref. Log: ${logId})`,
-            });
-            return true;
-        },
-
-        updateSystemSettings: (settings) => {
-            set(produce((state: StoreState) => {
-                state.systemSettings = { ...state.systemSettings, ...settings };
-            }));
-        },
-
-        setMovementDialogState: (state) => {
-            set(produce((draft: StoreState) => {
-                draft.movementDialogState = { ...draft.movementDialogState, ...state };
-            }));
-        },
-
-    }),
-    {
-      name: 'stock-app-storage', 
-      storage: createJSONStorage(() => localStorage), 
-      partialize: (state) =>
-        Object.fromEntries(
-          Object.entries(state).filter(([key]) => !['movementDialogState'].includes(key))
-        ),
-      onRehydrateStorage: (state) => {
-        return (restoredState, error) => {
-            if (error || !restoredState) return;
-            // Always reset systemSettings to initial state on rehydration to avoid saving local changes
-            restoredState.systemSettings = initialSystemSettings;
         }
-      }
-    }
-  )
-);
+    },
+
+    rejectUser: (id, performingUser) => {
+        const userToReject = get().users.find(u => u.id === id);
+        if (!userToReject) return;
+        
+        const previousStatus = userToReject.status;
+        set(produce((state: StoreState) => {
+            const user = state.users.find(u => u.id === id);
+            if (user) {
+                user.status = 'Rejected';
+            }
+        }));
+
+         get().logUserActivity({
+            performingUserId: performingUser.id,
+            performingUserName: performingUser.name,
+            targetUserId: userToReject.id,
+            targetUserName: userToReject.name,
+            action: 'Rejeição de Usuário',
+            details: `Status alterado de "${translateStatus(previousStatus)}" para "${translateStatus('Rejected')}".`,
+            previousState: { status: previousStatus },
+            canBeUndone: true,
+        });
+    },
+
+    undoUserStatusChange: (logId: string, performingUser: User) => {
+        const logToUndo = get().userActivityLog.find(log => log.id === logId);
+
+        if (!logToUndo || !logToUndo.canBeUndone || !logToUndo.targetUserId || !logToUndo.previousState?.status) {
+            return false;
+        }
+        
+        const targetUser = get().users.find(u => u.id === logToUndo.targetUserId);
+        if(!targetUser) return false;
+
+        const originalStatus = logToUndo.previousState.status;
+        
+        set(produce((state: StoreState) => {
+            const userToUpdate = state.users.find(u => u.id === logToUndo.targetUserId);
+            if(userToUpdate) {
+                userToUpdate.status = originalStatus;
+            }
+            const log = state.userActivityLog.find(l => l.id === logId);
+            if(log) {
+                log.canBeUndone = false;
+            }
+        }));
+        
+        get().logUserActivity({
+            performingUserId: performingUser.id,
+            performingUserName: performingUser.name,
+            targetUserId: targetUser.id,
+            targetUserName: targetUser.name,
+            action: 'Ação Desfeita',
+            details: `Status de ${targetUser.name} revertido para "${translateStatus(originalStatus)}" (Ref. Log: ${logId})`,
+        });
+        return true;
+    },
+
+    updateSystemSettings: (settings) => {
+        set(produce((state: StoreState) => {
+            state.systemSettings = { ...state.systemSettings, ...settings };
+        }));
+    },
+
+    setMovementDialogState: (state) => {
+        set(produce((draft: StoreState) => {
+            draft.movementDialogState = { ...draft.movementDialogState, ...state };
+        }));
+    },
+
+}));
