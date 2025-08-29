@@ -17,9 +17,11 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { ArrowUpCircle, ArrowDownCircle } from 'lucide-react';
+import Image from 'next/image';
+import { Logo } from './logo';
 
 export default function MovementDialog() {
-  const { movementDialogState, setMovementDialogState, addMovement } = useStore();
+  const { movementDialogState, setMovementDialogState, addMovement, systemSettings } = useStore();
   const { toast } = useToast();
   const [quantity, setQuantity] = useState('');
 
@@ -81,14 +83,23 @@ export default function MovementDialog() {
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && handleClose()}>
-      <DialogContent className="sm:max-w-xs">
-        <form onSubmit={handleSubmit}>
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
+      <DialogContent className="sm:max-w-md overflow-visible">
+          <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2">
+              <div className="bg-background p-2 rounded-full border shadow-lg">
+                  {systemSettings.logoUrl ? (
+                      <Image src={systemSettings.logoUrl} alt="Logo" width={40} height={40} className="h-10 w-10" />
+                  ) : (
+                      <Logo className="h-10 w-10 text-primary" />
+                  )}
+              </div>
+          </div>
+        <form onSubmit={handleSubmit} className="grid auto-rows-max items-start gap-4">
+          <DialogHeader className="pt-8 text-center space-y-2">
+            <DialogTitle className="font-heading text-2xl flex items-center justify-center gap-2">
               {type === 'entry' ? (
-                <ArrowUpCircle className="text-green-500" />
+                <ArrowUpCircle className="text-green-500 h-6 w-6" />
               ) : (
-                <ArrowDownCircle className="text-red-500" />
+                <ArrowDownCircle className="text-red-500 h-6 w-6" />
               )}
               Registrar {type === 'entry' ? 'Entrada' : 'Saída'}
             </DialogTitle>
@@ -98,27 +109,25 @@ export default function MovementDialog() {
               Estoque atual: {item.quantity} {item.unit}(s)
             </DialogDescription>
           </DialogHeader>
-          <div className="grid gap-4 py-4">
-            <div className="grid grid-cols-4 items-center gap-4">
-              <Label htmlFor="quantity" className="text-right">
-                Quantidade
-              </Label>
-              <Input
-                id="quantity"
-                name="quantity"
-                type="number"
-                className="col-span-3"
-                required
-                min="1"
-                autoFocus
-                value={quantity}
-                onChange={(e) => setQuantity(e.target.value)}
-              />
-            </div>
+          <div className="grid gap-2">
+            <Label htmlFor="quantity">
+              Quantidade
+            </Label>
+            <Input
+              id="quantity"
+              name="quantity"
+              type="number"
+              required
+              min="1"
+              autoFocus
+              value={quantity}
+              onChange={(e) => setQuantity(e.target.value)}
+              placeholder="0"
+            />
           </div>
-          <DialogFooter>
+          <DialogFooter className="flex-row justify-end space-x-2 pt-4">
             <DialogClose asChild>
-              <Button type="button" variant="secondary">
+              <Button type="button" variant="outline">
                 Cancelar
               </Button>
             </DialogClose>
