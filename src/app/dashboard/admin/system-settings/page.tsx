@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import Image from 'next/image';
-import { Upload } from 'lucide-react';
+import { Upload, Cog } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 
 export default function SystemSettingsPage() {
@@ -83,6 +83,13 @@ export default function SystemSettingsPage() {
   }
 
   return (
+    <div className="flex flex-1 flex-col gap-4">
+        <div className="flex items-center">
+            <h1 className="flex items-center gap-2 font-heading text-lg font-semibold md:text-2xl">
+                <Cog className="h-5 w-5" />
+                {systemSettings.menuNames.systemSettings}
+            </h1>
+        </div>
       <form onSubmit={handleSubmit}>
         <Card>
           <CardHeader>
@@ -168,5 +175,6 @@ export default function SystemSettingsPage() {
           </CardFooter>
         </Card>
       </form>
+    </div>
   );
 }

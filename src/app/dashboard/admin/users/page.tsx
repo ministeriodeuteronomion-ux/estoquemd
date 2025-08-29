@@ -14,6 +14,7 @@ import {
   ThumbsDown,
   Trash2,
   AlertCircle,
+  Users as UsersIcon,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -74,7 +75,7 @@ import { useStore, User as UserType } from '@/lib/store';
 
 
 export default function AdminUsersPage() {
-  const { users, addUser, updateUser, deleteUser, approveUser, rejectUser } = useStore();
+  const { users, addUser, updateUser, deleteUser, approveUser, rejectUser, systemSettings } = useStore();
   const [isUserDialogOpen, setUserDialogOpen] = useState(false);
   const [editingUser, setEditingUser] = useState<UserType | null>(null);
   const [deletingUser, setDeletingUser] = useState<UserType | null>(null);
@@ -215,7 +216,13 @@ export default function AdminUsersPage() {
   }
 
   return (
-    <>
+    <div className="flex flex-1 flex-col gap-4">
+        <div className="flex items-center">
+            <h1 className="flex items-center gap-2 font-heading text-lg font-semibold md:text-2xl">
+                <UsersIcon className="h-5 w-5" />
+                {systemSettings.menuNames.users}
+            </h1>
+        </div>
       <Card>
         <CardHeader>
           <div className="flex items-center justify-between">
@@ -428,7 +435,7 @@ export default function AdminUsersPage() {
               </AlertDialogFooter>
           </AlertDialogContent>
       </AlertDialog>
-    </>
+    </div>
   );
 }
 
