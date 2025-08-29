@@ -103,7 +103,7 @@ function NavMenu({ inSheet = false }: { inSheet?: boolean }) {
           <SidebarMenuButton asChild className={menuItemClass} tooltip={menuNames.dashboard}>
             <Link href="/dashboard/dashboard">
               <FileText className={iconClass} />
-              <span>{menuNames.dashboard}</span>
+              <span className="sr-only sm:not-sr-only">{menuNames.dashboard}</span>
             </Link>
           </SidebarMenuButton>
         </SidebarMenuItem>
