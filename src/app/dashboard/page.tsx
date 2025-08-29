@@ -192,7 +192,10 @@ export default function DashboardPage() {
     const name = formData.get('name') as string;
     const category = formData.get('category') as string;
     const unit = formData.get('unit') as string;
-    const location = formData.get('location') as string;
+    let location = formData.get('location') as string;
+    if (location === '__NULL__') {
+        location = '';
+    }
     const minimumQuantity = parseInt(formData.get('minimumQuantity') as string, 10) || 0;
 
     if (isEditing && editingItem) {
@@ -566,7 +569,7 @@ export default function DashboardPage() {
                       <SelectValue placeholder="Selecione um local (opcional)" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="">Nenhum</SelectItem>
+                      <SelectItem value="__NULL__">Nenhum</SelectItem>
                       {locations.map((location) => (
                         <SelectItem key={location.id} value={location.name}>
                           {location.name}
