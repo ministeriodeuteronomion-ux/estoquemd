@@ -85,11 +85,12 @@ export const findItems = ai.defineTool(
   }
 );
 
-export const registerMovement = ai.defineTool(
+
+export const prepareMovement = ai.defineTool(
   {
-    name: 'registerMovement',
+    name: 'prepareMovement',
     description:
-      'Registra uma entrada (compra/recebimento) ou saída (uso/venda) de um item do estoque. Use para comandos como "Dar entrada de 10 unidades de Seringa" ou "Registrar saída de 5 caixas de Gaze".',
+      'Prepara uma movimentação de entrada ou saída para confirmação do usuário. Use para comandos como "Dar entrada de 10 unidades de Seringa" ou "Registrar saída de 5 caixas de Gaze".',
     inputSchema: z.object({
       itemName: z.string().describe('O nome ou parte do nome do item a ser movimentado.'),
       type: z.enum(['entry', 'exit']).describe('O tipo de movimentação.'),
@@ -99,20 +100,14 @@ export const registerMovement = ai.defineTool(
         .describe('A quantidade de itens a ser movimentada.'),
     }),
     outputSchema: z.object({
-      success: z.boolean(),
-      message: z.string(),
-      updatedQuantity: z.number().optional(),
-      movement: z.object({
-        itemId: z.string(),
-        itemName: z.string(),
-        type: z.enum(['entry', 'exit']),
-        quantity: z.number(),
-      }).optional(),
+      itemId: z.string(),
+      type: z.enum(['entry', 'exit']),
+      quantity: z.number(),
     }),
   },
   async ({ itemName, type, quantity }) => {
     console.log(
-      `[Tool Call]: registerMovement for ${itemName}, type: ${type}, quantity: ${quantity}`
+      `[Tool Call]: prepareMovement for ${itemName}, type: ${type}, quantity: ${quantity}`
     );
     const state = useStore.getState();
     const lowerCaseItemName = itemName.toLowerCase();
@@ -121,40 +116,25 @@ export const registerMovement = ai.defineTool(
     );
 
     if (matchingItems.length === 0) {
-        return { success: false, message: `Nenhum item correspondente a "${itemName}" foi encontrado.` };
+        throw new Error(`Nenhum item correspondente a "${itemName}" foi encontrado.`);
     }
     
     if (matchingItems.length > 1) {
-        return { success: false, message: `Múltiplos itens correspondentes a "${itemName}" foram encontrados. Por favor, seja mais específico.` };
+        throw new Error(`Múltiplos itens correspondentes a "${itemName}" foram encontrados. Por favor, seja mais específico.`);
     }
     
     const item = matchingItems[0];
-    let newQuantity = item.quantity;
     
-    if (type === 'entry') {
-        newQuantity += quantity;
-    } else {
-        if (item.quantity < quantity) {
-            return {
-                success: false,
-                message: `Estoque insuficiente para "${item.name}". Quantidade atual: ${item.quantity}.`,
-            };
-        }
-        newQuantity -= quantity;
+    if (type === 'exit' && item.quantity < quantity) {
+        throw new Error(`Estoque insuficiente para "${item.name}". Quantidade atual: ${item.quantity}.`);
     }
     
     // This tool NO LONGER modifies the state directly.
-    // It returns the details of the movement to be performed by the client.
+    // It returns the details of the movement to be prepared for the client.
     return {
-        success: true,
-        message: `Movimentação de ${type === 'entry' ? 'entrada' : 'saída'} para "${item.name}" processada. Novo total: ${newQuantity}.`,
-        updatedQuantity: newQuantity,
-        movement: {
-          itemId: item.id,
-          itemName: item.name,
-          type,
-          quantity,
-        }
+        itemId: item.id,
+        type,
+        quantity,
     };
   }
 );

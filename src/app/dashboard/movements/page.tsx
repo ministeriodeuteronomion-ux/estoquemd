@@ -3,6 +3,7 @@
 
 import * as React from 'react';
 import { useStore } from '@/lib/store';
+import { useRouter } from 'next/navigation';
 import { PlusCircle, MoreHorizontal, ArrowUpCircle, ArrowDownCircle, Check, ChevronsUpDown, Share2, FileDown, FileText, Mail, MessageSquare, ArrowRightLeft } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -106,22 +107,38 @@ function SearchableItemSelect({
 }
 
 export default function MovementsPage() {
-  const { movements, stockItems, addMovement, systemSettings } = useStore();
+  const { movements, stockItems, addMovement, systemSettings, pendingMovement, clearPendingMovement } = useStore();
   const { toast } = useToast();
+  const router = useRouter();
+
   const [selectedItemId, setSelectedItemId] = React.useState('');
+  const [quantity, setQuantity] = React.useState<number | string>('');
+  const [movementType, setMovementType] = React.useState<'entry' | 'exit'>('entry');
   const [filterItemId, setFilterItemId] = React.useState('');
+
   const formRef = React.useRef<HTMLFormElement>(null);
+
+  React.useEffect(() => {
+    if (pendingMovement) {
+      setSelectedItemId(pendingMovement.itemId);
+      setQuantity(pendingMovement.quantity);
+      setMovementType(pendingMovement.type);
+      // Clear the pending movement so it doesn't get re-applied on page refresh
+      clearPendingMovement();
+      
+      // Scroll form into view
+      formRef.current?.scrollIntoView({ behavior: 'smooth' });
+    }
+  }, [pendingMovement, clearPendingMovement]);
 
 
   const handleRegisterMovement = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const formData = new FormData(e.currentTarget);
-    const quantity = parseInt(formData.get('quantity') as string, 10);
-    const type = formData.get('type') as 'entry' | 'exit';
 
+    const currentQuantity = Number(quantity);
     const selectedItem = stockItems.find(item => item.id === selectedItemId);
 
-    if (!selectedItem || !quantity || !type) {
+    if (!selectedItem || !currentQuantity || !movementType) {
         toast({
             variant: 'destructive',
             title: 'Erro de Validação',
@@ -130,7 +147,7 @@ export default function MovementsPage() {
         return;
     }
     
-    if (quantity <= 0) {
+    if (currentQuantity <= 0) {
       toast({
         variant: 'destructive',
         title: 'Quantidade Inválida',
@@ -139,11 +156,11 @@ export default function MovementsPage() {
       return;
     }
     
-    if (type === 'exit' && quantity > selectedItem.quantity) {
+    if (movementType === 'exit' && currentQuantity > selectedItem.quantity) {
         toast({
             variant: 'destructive',
             title: 'Estoque Insuficiente',
-            description: `Não é possível registrar a saída de ${quantity} ${selectedItem.unit}(s) para "${selectedItem.name}".`,
+            description: `Não é possível registrar a saída de ${currentQuantity} ${selectedItem.unit}(s) para "${selectedItem.name}".`,
         });
         return;
     }
@@ -151,19 +168,22 @@ export default function MovementsPage() {
     const newMovement: Omit<Movement, 'id' | 'date'> = {
         itemId: selectedItemId,
         itemName: selectedItem.name,
-        type,
-        quantity,
+        type: movementType,
+        quantity: currentQuantity,
     };
 
     addMovement(newMovement);
 
     toast({
         title: 'Movimentação Registrada!',
-        description: `Uma nova ${type === 'entry' ? 'entrada' : 'saída'} de ${quantity} unidade(s) de "${selectedItem.name}" foi registrada.`,
+        description: `Uma nova ${movementType === 'entry' ? 'entrada' : 'saída'} de ${currentQuantity} unidade(s) de "${selectedItem.name}" foi registrada.`,
     });
 
+    // Reset form state
     formRef.current?.reset();
     setSelectedItemId('');
+    setQuantity('');
+    setMovementType('entry');
   }
   
   const sortedMovements = [...movements].sort((a,b) => new Date(b.date).getTime() - new Date(a.date).getTime());
@@ -222,7 +242,7 @@ export default function MovementsPage() {
 
   return (
     <div className="grid flex-1 items-start gap-4 md:gap-8">
-       <Card>
+       <Card ref={formRef}>
         <CardHeader>
            <CardTitle className="flex items-center gap-2 font-heading">
                 <ArrowRightLeft className="h-5 w-5"/>
@@ -231,7 +251,7 @@ export default function MovementsPage() {
           <CardDescription>Registre a entrada ou saída de itens do estoque.</CardDescription>
         </CardHeader>
         <CardContent>
-          <form ref={formRef} onSubmit={handleRegisterMovement} className="grid gap-6">
+          <form onSubmit={handleRegisterMovement} className="grid gap-6">
             <div className="grid md:grid-cols-3 gap-4">
                 <div className="grid gap-2">
                     <Label htmlFor="item">Item de Estoque</Label>
@@ -239,11 +259,23 @@ export default function MovementsPage() {
                 </div>
                 <div className="grid gap-2">
                     <Label htmlFor="quantity">Quantidade</Label>
-                    <Input id="quantity" name="quantity" type="number" placeholder="0" />
+                    <Input 
+                        id="quantity" 
+                        name="quantity" 
+                        type="number" 
+                        placeholder="0" 
+                        value={quantity}
+                        onChange={(e) => setQuantity(e.target.value === '' ? '' : Number(e.target.value))}
+                    />
                 </div>
                  <div className="grid gap-2">
                     <Label>Tipo de Movimentação</Label>
-                     <RadioGroup name="type" defaultValue="entry" className="flex items-center gap-4 pt-2">
+                     <RadioGroup 
+                        name="type" 
+                        value={movementType}
+                        onValueChange={(value: 'entry' | 'exit') => setMovementType(value)}
+                        className="flex items-center gap-4 pt-2"
+                    >
                         <div className="flex items-center space-x-2">
                             <RadioGroupItem value="entry" id="entry" />
                             <Label htmlFor="entry">Entrada</Label>

@@ -2,6 +2,7 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { Bot, Send, Loader2, User } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '../ui/card';
 import { Input } from '../ui/input';
@@ -42,7 +43,7 @@ const ItemCard = ({ text }: { text: string }) => {
                             alt={itemName}
                             className="aspect-square object-cover cursor-pointer group-hover:opacity-80 transition-opacity"
                             fill
-                            src={imageUrl}
+                            src={imageUrl.trim()}
                         />
                     </button>
                 </DialogTrigger>
@@ -55,7 +56,7 @@ const ItemCard = ({ text }: { text: string }) => {
                         alt={itemName}
                         className="aspect-video rounded-md object-contain w-full"
                         height={400}
-                        src={imageUrl}
+                        src={imageUrl.trim()}
                         width={400}
                     />
                     </div>
@@ -70,7 +71,8 @@ const ItemCard = ({ text }: { text: string }) => {
 
 
 export default function AiChat() {
-  const { systemSettings, addMovement } = useStore();
+  const { systemSettings, setPendingMovement } = useStore();
+  const router = useRouter();
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -118,10 +120,9 @@ export default function AiChat() {
       const aiMessage: Message = { role: 'model', text: result.text };
       setMessages(prev => [...prev, aiMessage]);
 
-      // If the AI performed a movement, update the client-side state
       if (result.movement) {
-        addMovement(result.movement);
-        console.log('Client-side state updated with movement:', result.movement);
+        setPendingMovement(result.movement);
+        router.push('/dashboard/movements');
       }
 
     } catch (error: any) {

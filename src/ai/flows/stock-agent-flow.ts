@@ -7,17 +7,16 @@
  */
 import {ai} from '@/ai/genkit';
 import {z} from 'zod';
-import { getStockSummary, findItems, registerMovement } from '@/ai/tools/stock-tools';
+import { getStockSummary, findItems, prepareMovement } from '@/ai/tools/stock-tools';
 
 
 const AgentOutputSchema = z.object({
   text: z.string().describe('A resposta em texto para o usuário.'),
   movement: z.object({
     itemId: z.string(),
-    itemName: z.string(),
     type: z.enum(['entry', 'exit']),
     quantity: z.number(),
-  }).optional().describe('Os detalhes de uma movimentação de estoque, se realizada.'),
+  }).optional().describe('Os detalhes de uma movimentação de estoque a ser preparada para o usuário.'),
 });
 export type AgentOutput = z.infer<typeof AgentOutputSchema>;
 
@@ -35,17 +34,16 @@ const stockAgentFlow = ai.defineFlow(
     const systemPrompt = `
       Hoje é ${formattedDateTime}. Você é um assistente de gerenciamento de estoque chamado Mathétes.
       Responda às perguntas do usuário de forma cordial e objetiva.
-      Use as ferramentas disponíveis para consultar o estoque, encontrar itens ou registrar movimentações quando o usuário pedir.
-      Seja claro sobre as ações que você está tomando em segundo plano (por exemplo, "Consultando o estoque para você..." ou "Registrando a movimentação...").
-      Sempre se baseie nos resultados das ferramentas para responder a perguntas sobre o estoque ou confirmar ações.
+      Use as ferramentas disponíveis para consultar o estoque, encontrar itens ou preparar movimentações quando o usuário pedir.
+      Seja claro sobre as ações que você está tomando.
       Quando você encontrar um item que tenha uma 'imageUrl', você DEVE formatar sua resposta da seguinte maneira: primeiro a descrição completa do item, depois o separador '|||', e então a URL da imagem.
       Exemplo de formato: "Encontrei o item Seringa Descartável. Quantidade: 150. Local: CX M 01.|||https://example.com/image.jpg"
-      Para registrar movimentações, use a ferramenta 'registerMovement'. Sua resposta final para o usuário deve ser a mensagem retornada pela ferramenta.
+      Para registrar movimentações, use a ferramenta 'prepareMovement'. Sua resposta final para o usuário deve ser uma mensagem amigável informando que a movimentação foi preparada e que o usuário deve confirmar os detalhes no formulário. Ex: "Entendido. Preparei a movimentação para você. Por favor, confirme os detalhes no formulário."
     `;
 
     const llmResponse = await ai.generate({
       model: 'googleai/gemini-1.5-flash',
-      tools: [getStockSummary, findItems, registerMovement],
+      tools: [getStockSummary, findItems, prepareMovement],
       system: systemPrompt,
       prompt: query,
     });
@@ -54,15 +52,15 @@ const stockAgentFlow = ai.defineFlow(
     let toolOutput: any;
 
     if (toolCalls && Array.isArray(toolCalls)) {
-        const registerMovementCall = toolCalls.find(tc => tc.tool.name === 'registerMovement');
-        if (registerMovementCall) {
-            toolOutput = registerMovementCall.output;
+        const prepareMovementCall = toolCalls.find(tc => tc.tool.name === 'prepareMovement');
+        if (prepareMovementCall) {
+            toolOutput = prepareMovementCall.output;
         }
     }
 
     return {
       text: llmResponse.text,
-      movement: toolOutput?.movement,
+      movement: toolOutput,
     };
   }
 );
