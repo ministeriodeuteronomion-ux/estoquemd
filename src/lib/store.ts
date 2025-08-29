@@ -485,31 +485,7 @@ export const useStore = create<StoreState>()(
       storage: createJSONStorage(() => localStorage), 
       partialize: (state) =>
         Object.fromEntries(
-          Object.entries(state).filter(([key]) => !['movementDialogState'].includes(key)).map(([key, value]) => {
-             if (key === 'systemSettings' && typeof value === 'object' && value !== null && 'logoUrl' in value) {
-                const { logoUrl, ...rest } = value as SystemSettings;
-                return [key, { ...rest, logoUrl: null }];
-            }
-            if (key === 'stockItems' && Array.isArray(value)) {
-              return [key, value.map((item: StockItem) => {
-                const { imageUrl, ...rest } = item;
-                if(typeof imageUrl === 'string' && imageUrl.startsWith('data:image')) {
-                    return { ...rest, imageUrl: ''};
-                }
-                return { ...rest, imageUrl };
-              })];
-            }
-            if (key === 'users' && Array.isArray(value)) {
-               return [key, value.map((user: User) => {
-                   const { avatarUrl, ...rest } = user;
-                   if(typeof avatarUrl === 'string' && avatarUrl.startsWith('data:image')) {
-                       return { ...rest, avatarUrl: '' };
-                   }
-                   return { ...rest, avatarUrl };
-               })];
-            }
-            return [key, value];
-          })
+          Object.entries(state).filter(([key]) => !['movementDialogState'].includes(key))
         ),
       onRehydrateStorage: (state) => {
         return (restoredState, error) => {
@@ -521,5 +497,3 @@ export const useStore = create<StoreState>()(
     }
   )
 );
-
-    
