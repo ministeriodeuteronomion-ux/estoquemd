@@ -14,7 +14,6 @@ import {
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Separator } from '@/components/ui/separator';
 import { PlusCircle, Trash2, Archive } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -98,13 +97,14 @@ export default function ManagementPage() {
   ) => async (e: React.FormEvent) => {
     e.preventDefault();
     const collectionName = `${type}s` as 'categories' | 'locations' | 'units';
-    const itemName = type.charAt(0).toUpperCase() + type.slice(1);
+    const itemName = type === 'unit' ? 'Unidade' : (type.charAt(0).toUpperCase() + type.slice(1));
+    const itemNameLower = type === 'unit' ? 'unidade' : type;
 
     if (name.trim() === '') {
       toast({
         variant: 'destructive',
         title: 'Erro ao Adicionar',
-        description: `O nome da ${itemName.toLowerCase()} não pode ser vazio.`,
+        description: `O nome da ${itemNameLower} não pode ser vazio.`,
       });
       return;
     }
@@ -126,32 +126,24 @@ export default function ManagementPage() {
 
   const createRemoveHandler = (
     type: 'category' | 'location' | 'unit'
-  ) => (id: string, name: string) => {
+  ) => async (id: string, name: string) => {
     const collectionName = `${type}s` as 'categories' | 'locations' | 'units';
-    const fieldName = type;
+    const itemName = type === 'unit' ? 'Unidade' : (type.charAt(0).toUpperCase() + type.slice(1));
     
-    const isInUse = stockItems.some(item => {
-      if (fieldName === 'category') return item.category === name;
-      if (fieldName === 'location') return item.location === name;
-      if (fieldName === 'unit') return item.unit === name;
-      return false;
-    });
-    
-    if (isInUse) {
-      toast({
-        variant: 'destructive',
-        title: 'Exclusão Bloqueada',
-        description: `A ${type.toLowerCase()} "${name}" está vinculada a um ou mais itens e não pode ser removida.`,
-      });
-      return;
+    const success = await removeManagementItem(collectionName, id);
+    if(success) {
+        toast({
+            variant: 'default',
+            title: 'Removido!',
+            description: `${itemName} "${name}" foi removido(a).`,
+        });
+    } else {
+         toast({
+            variant: 'destructive',
+            title: 'Exclusão Bloqueada',
+            description: `A ${type.toLowerCase()} "${name}" está vinculada a um ou mais itens e não pode ser removida.`,
+        });
     }
-    
-    removeManagementItem(collectionName, id);
-    toast({
-        variant: 'default',
-        title: 'Removido!',
-        description: `${type.charAt(0).toUpperCase() + type.slice(1)} "${name}" foi removido(a).`,
-    });
   };
 
   const handleAddCategory = createSubmitHandler('category', newCategory, setNewCategory);

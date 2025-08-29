@@ -130,7 +130,7 @@ type StoreState = {
   
   fetchManagementItems: () => Promise<void>;
   addManagementItem: (collectionName: 'categories' | 'locations' | 'units', name: string) => Promise<boolean>;
-  removeManagementItem: (collectionName: 'categories' | 'locations' | 'units', id: string) => Promise<void>;
+  removeManagementItem: (collectionName: 'categories' | 'locations' | 'units', id: string) => Promise<boolean>;
   
   fetchUsers: () => Promise<void>;
   addUser: (user: Omit<User, 'id'>, performingUser: User) => Promise<void>;
@@ -405,7 +405,7 @@ export const useStore = create<StoreState>()((set, get) => ({
     addManagementItem: async (collectionName, name) => {
         const state = get();
         const existingItems = state[collectionName];
-        if (existingItems.some(item => item.name.toLowerCase() === name.toLowerCase())) {
+        if (existingItems.some(item => item.name.trim().toLowerCase() === name.trim().toLowerCase())) {
             return false;
         }
         try {
@@ -423,13 +423,27 @@ export const useStore = create<StoreState>()((set, get) => ({
     },
 
     removeManagementItem: async (collectionName, id) => {
+        const { stockItems } = get();
+        const itemToRemove = get()[collectionName].find(i => i.id === id);
+
+        if (!itemToRemove) return false;
+
+        const fieldName = collectionName.slice(0, -1) as 'category' | 'location' | 'unit';
+        const isInUse = stockItems.some(item => item[fieldName] === itemToRemove.name);
+
+        if (isInUse) {
+            return false;
+        }
+
         try {
             await deleteDoc(doc(db, collectionName, id));
             set(produce((draft: StoreState) => {
                 draft[collectionName] = draft[collectionName].filter(item => item.id !== id);
             }));
+            return true;
         } catch (error) {
             console.error(`Error removing from ${collectionName}:`, error);
+            return false;
         }
     },
     
