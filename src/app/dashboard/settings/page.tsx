@@ -24,6 +24,8 @@ export default function SettingsPage() {
   const { toast } = useToast();
   const router = useRouter();
   const fileInputRef = React.useRef<HTMLInputElement>(null);
+  const [isUploading, setIsUploading] = React.useState(false);
+
 
   const { updateUserProfile, updateUserPreferences, systemSettings } = useStore();
   
@@ -32,6 +34,8 @@ export default function SettingsPage() {
 
   const [name, setName] = React.useState(currentUser?.name || '');
   const [avatar, setAvatar] = React.useState(currentUser?.avatarUrl || '');
+  const [avatarFile, setAvatarFile] = React.useState<File | null>(null);
+
   const [preferences, setPreferences] = React.useState(
     currentUser?.preferences || { lowStockEmailAlerts: false, newsAndUpdatesEmails: false }
   );
@@ -44,15 +48,28 @@ export default function SettingsPage() {
     }
   }, [currentUser]);
 
-  const handleProfileSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleProfileSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!currentUser) return;
-    updateUserProfile(currentUser.id, { name, avatarUrl: avatar });
-    toast({
-      title: 'Perfil Atualizado',
-      description: 'Suas informações de perfil foram salvas com sucesso.',
-    });
-    router.push('/dashboard');
+    setIsUploading(true);
+
+    try {
+        await updateUserProfile(currentUser.id, { name, avatarFile });
+        toast({
+        title: 'Perfil Atualizado',
+        description: 'Suas informações de perfil foram salvas com sucesso.',
+        });
+        router.push('/dashboard');
+    } catch (error) {
+         toast({
+            variant: 'destructive',
+            title: 'Erro ao Salvar',
+            description: 'Não foi possível atualizar seu perfil. Tente novamente.',
+        });
+        console.error(error);
+    } finally {
+        setIsUploading(false);
+    }
   };
 
   const handlePasswordSubmit = (e: React.FormEvent<HTMLFormElement>) => {
@@ -88,6 +105,7 @@ export default function SettingsPage() {
   const handleAvatarChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
+      setAvatarFile(file);
       const reader = new FileReader();
       reader.onloadend = () => {
         setAvatar(reader.result as string);
@@ -162,7 +180,7 @@ export default function SettingsPage() {
               </div>
             </CardContent>
             <CardFooter className="border-t px-6 py-4">
-              <Button type="submit">Salvar Alterações</Button>
+              <Button type="submit" disabled={isUploading}>{isUploading ? "Salvando..." : "Salvar Alterações"}</Button>
             </CardFooter>
           </form>
         </Card>

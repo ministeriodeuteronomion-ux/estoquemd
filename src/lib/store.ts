@@ -2,8 +2,9 @@
 import { create } from 'zustand';
 import { produce } from 'immer';
 import { sendLowStockEmail } from './email';
-import { db, auth } from './firebase';
+import { db, storage } from './firebase';
 import { collection, getDocs, addDoc, updateDoc, deleteDoc, doc, query, where, writeBatch, serverTimestamp, orderBy, Timestamp, getDoc, setDoc } from 'firebase/firestore';
+import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 
 
 export type StockItem = {
@@ -134,7 +135,7 @@ type StoreState = {
   fetchUsers: () => Promise<void>;
   addUser: (user: Omit<User, 'id'>, performingUser: User) => Promise<void>;
   updateUser: (user: User, performingUser: User) => Promise<void>;
-  updateUserProfile: (userId: string, data: { name?: string; avatarUrl?: string }) => Promise<void>;
+  updateUserProfile: (userId: string, data: { name?: string; avatarFile?: File | null }) => Promise<void>;
   updateUserPreferences: (userId: string, preferences: UserPreferences) => Promise<void>;
   deleteUser: (id: string, performingUser: User) => Promise<void>;
   approveUser: (id: string, performingUser: User) => Promise<void>;
@@ -289,7 +290,7 @@ export const useStore = create<StoreState>()((set, get) => ({
             const collections = ['categories', 'locations', 'units'];
             const [categories, locations, units] = await Promise.all(
                 collections.map(async (col) => {
-                    const snapshot = await getDocs(collection(db, col));
+                    const snapshot = await getDocs(query(collection(db, col), orderBy('name')));
                     return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as ManagementItem));
                 })
             );
@@ -416,16 +417,32 @@ export const useStore = create<StoreState>()((set, get) => ({
     updateUserProfile: async (userId, data) => {
         try {
             const userRef = doc(db, 'users', userId);
-            await updateDoc(userRef, data);
+            const updateData: { name?: string; avatarUrl?: string } = {};
+            if(data.name){
+                updateData.name = data.name;
+            }
+
+            if (data.avatarFile) {
+                const storageRef = ref(storage, `avatars/${userId}/${data.avatarFile.name}`);
+                const snapshot = await uploadBytes(storageRef, data.avatarFile);
+                const downloadURL = await getDownloadURL(snapshot.ref);
+                updateData.avatarUrl = downloadURL;
+            }
+
+            if(Object.keys(updateData).length > 0){
+                await updateDoc(userRef, updateData);
+            }
+            
             set(produce((state: StoreState) => {
                 const user = state.users.find(u => u.id === userId);
                 if (user) {
-                    if (data.name) user.name = data.name;
-                    if (data.avatarUrl) user.avatarUrl = data.avatarUrl;
+                    if (updateData.name) user.name = updateData.name;
+                    if (updateData.avatarUrl) user.avatarUrl = updateData.avatarUrl;
                 }
             }));
         } catch (error) {
             console.error("Error updating user profile:", error);
+            throw error;
         }
     },
 
