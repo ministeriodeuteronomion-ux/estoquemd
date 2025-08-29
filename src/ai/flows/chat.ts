@@ -103,17 +103,7 @@ const stockAgentPrompt = ai.definePrompt({
 
 
 export async function chat(input: ChatInput): Promise<ChatOutput> {
-  const llmResponse = await ai.generate({
-    prompt: {
-        system: stockAgentPrompt.compile().prompt, // Use the compiled system prompt
-        messages: [{role: 'user', content: [{text: input.query}]}],
-    },
-    tools: [searchStockTool],
-    tool_context: { stockItems: input.stockItems },
-    output: {
-        schema: ChatOutputSchema,
-    },
-  });
+  const llmResponse = await stockAgentPrompt(input, { tool_context: { stockItems: input.stockItems } });
 
   const output = llmResponse.output;
   if (!output) {
