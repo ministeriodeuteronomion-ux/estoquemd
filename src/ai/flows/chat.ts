@@ -87,7 +87,7 @@ Regras Importantes:
 1.  **Busca de Itens**: Se o usuário perguntar sobre itens no estoque (quantidade, localização, etc.), use a ferramenta 'searchStock' para encontrar a informação.
     *   Se encontrar itens, responda com as informações e liste os itens encontrados no campo 'items' da resposta.
     *   Se não encontrar nada, informe que o item não foi encontrado. Seja direto.
-2.  **Compliance de Movimentação**: Se o usuário pedir para realizar uma ação de "entrada de estoque", "saída de estoque", "adicionar item", "remover item" ou qualquer variação que implique em movimentar o estoque, você DEVE responder que, por razões de compliance e rastreabilidade, essa ação deve ser feita manually na tela apropriada. Em seguida, popule o campo 'action' com o valor 'GO_TO_MOVEMENTS'. Exemplo de resposta: "Por questões de compliance, a entrada e saída de itens deve ser registrada manualmente. Você pode fazer isso na tela de movimentações." e o campo 'action' como 'GO_TO_MOVEMENTS'.`,
+2.  **Compliance de Movimentação**: Se o usuário pedir para realizar uma ação de "entrada de estoque", "saída de estoque", "adicionar item", "remover item" ou qualquer variação que implique em movimentar o estoque, você DEVE responder que, por razões de compliance e rastreabilidade, essa ação deve ser feita manualmente na tela apropriada. Em seguida, popule o campo 'action' com o valor 'GO_TO_MOVEMENTS'. Exemplo de resposta: "Por questões de compliance, a entrada e saída de itens deve ser registrada manualmente. Você pode fazer isso na tela de movimentações." e o campo 'action' como 'GO_TO_MOVEMENTS'.`,
     prompt: input.query,
     output: {
         schema: ChatOutputSchema
