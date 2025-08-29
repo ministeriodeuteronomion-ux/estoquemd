@@ -32,8 +32,8 @@ const emailSenderFlow = ai.defineFlow(
   async (input) => {
     const resendApiKey = process.env.RESEND_API_KEY;
 
-    // Se a chave não estiver presente, simula o envio para fins de desenvolvimento.
-    if (!resendApiKey) {
+    // Se a chave não estiver presente ou for um placeholder, simula o envio.
+    if (!resendApiKey || resendApiKey === 'COLE_SUA_CHAVE_DA_API_RESEND_AQUI') {
         console.warn('Chave da API Resend não configurada. Simulando envio de e-mail.');
         console.log('--- SIMULATING EMAIL ---');
         console.log(`From: ${input.from}`);
@@ -43,23 +43,28 @@ const emailSenderFlow = ai.defineFlow(
         console.log(input.html);
         console.log('--- END OF SIMULATION ---');
         // Retorna um objeto que se parece com uma resposta bem-sucedida
-        return { data: { id: 'simulated_id' }, error: null };
+        return { id: 'simulated_id' };
     }
 
     const resend = new Resend(resendApiKey);
 
     try {
-        const data = await resend.emails.send({
+        const { data, error } = await resend.emails.send({
             from: input.from!,
             to: input.to,
             subject: input.subject,
             html: input.html,
         });
 
+        if (error) {
+            console.error('Erro ao enviar e-mail com Resend:', error);
+            throw new Error(`Falha ao enviar e-mail via Resend: ${error.message}`);
+        }
+        
         console.log('E-mail enviado com sucesso via Resend:', data);
-        return { data, error: null };
+        return data;
     } catch (error) {
-        console.error('Erro ao enviar e-mail com Resend:', error);
+        console.error('Erro catastrófico ao enviar e-mail com Resend:', error);
         // Lança o erro para que o chamador possa tratá-lo
         throw new Error('Falha ao enviar e-mail via Resend.');
     }
