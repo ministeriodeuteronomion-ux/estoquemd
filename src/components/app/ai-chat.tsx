@@ -3,7 +3,7 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { Bot, Send, Loader2, User, MessageSquare, ArrowRightLeft } from 'lucide-react';
+import { Bot, Send, Loader2, User, MessageSquare } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '../ui/card';
 import { Input } from '../ui/input';
 import { Button } from '../ui/button';
@@ -17,7 +17,7 @@ import { chat } from '@/ai/flows/chat';
 import Image from 'next/image';
 
 export default function AiChat() {
-  const { systemSettings, chatHistory, setChatHistory, stockItems } = useStore();
+  const { systemSettings, chatHistory, setChatHistory } = useStore();
   const router = useRouter();
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -55,14 +55,11 @@ export default function AiChat() {
     try {
       const result = await chat({
         query: input,
-        stockItems: stockItems,
       });
       
       const aiMessage: ChatMessage = { 
           role: 'model', 
           text: result.text,
-          items: result.items,
-          action: result.action || undefined,
       };
       setChatHistory([...newHistory, aiMessage]);
 
@@ -70,7 +67,7 @@ export default function AiChat() {
       console.error('Error calling AI flow:', error);
       const errorMessage: ChatMessage = {
         role: 'model',
-        text: `Desculpe, ocorreu um erro ao processar sua solicitação. Detalhes: ${error.message}`,
+        text: `Sorry, an error occurred while processing your request. Details: ${error.message}`,
       };
       setChatHistory([...newHistory, errorMessage]);
     } finally {
@@ -135,25 +132,6 @@ export default function AiChat() {
                   )}
                 >
                   <Markdown className="prose prose-sm dark:prose-invert break-words">{msg.text}</Markdown>
-                  {msg.items && msg.items.length > 0 && (
-                      <div className="mt-2 space-y-2">
-                          {msg.items.map(item => (
-                              <div key={item.id} className="flex items-center gap-2 rounded-md border p-2 bg-background/50">
-                                  <Image src={item.imageUrl} alt={item.name} width={40} height={40} className="rounded-md aspect-square object-cover" />
-                                  <div className="text-xs">
-                                      <p className="font-semibold">{item.name}</p>
-                                      <p className="text-muted-foreground">Estoque: {item.quantity} {item.unit}(s)</p>
-                                  </div>
-                              </div>
-                          ))}
-                      </div>
-                  )}
-                  {msg.action === 'GO_TO_MOVEMENTS' && (
-                      <Button className="mt-2" size="sm" onClick={() => router.push('/dashboard/movements')}>
-                          <ArrowRightLeft className="mr-2 h-4 w-4" />
-                          Ir para Movimentações
-                      </Button>
-                  )}
                 </div>
                  {msg.role === 'user' && (
                   <Avatar className="h-8 w-8">
