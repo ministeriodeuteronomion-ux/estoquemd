@@ -265,7 +265,7 @@ export default function DashboardLayout({
         </SidebarContent>
       </Sidebar>
       <SidebarInset>
-         <div className="relative">
+         <div className="relative flex flex-col min-h-screen">
             <header className="flex h-14 items-center gap-4 border-b bg-muted/40 px-4 lg:h-[60px] lg:px-6">
                 <div className="w-full flex-1">
                     {/* Can add a global search here if needed */}
@@ -369,10 +369,16 @@ export default function DashboardLayout({
                 </SheetContent>
             </Sheet>
 
+            <main className="flex-1 flex flex-col gap-4 p-4 lg:gap-6 lg:p-6 lg:pl-12 overflow-x-hidden">
+                {children}
+            </main>
+
+            <footer className="py-4 text-center text-xs text-muted-foreground">
+                © 2025 Ministério Deuteronômion - Todos os direitos reservados
+            </footer>
+
          </div>
-        <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6 lg:pl-12 overflow-x-hidden">
-          {children}
-        </main>
+        
         <MovementDialog />
 
         <Popover open={isAiChatOpen} onOpenChange={setAiChatOpen}>
