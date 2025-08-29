@@ -3,7 +3,7 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { Bot, Send, Loader2, User } from 'lucide-react';
+import { Bot, Send, Loader2, User, ArrowUpCircle, ArrowDownCircle } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '../ui/card';
 import { Input } from '../ui/input';
 import { Button } from '../ui/button';
@@ -21,6 +21,7 @@ import Image from 'next/image';
 type Message = {
   role: 'user' | 'model';
   text: string;
+  action?: 'show_movement_buttons';
 };
 
 const ItemCard = ({ text }: { text: string }) => {
@@ -117,7 +118,11 @@ export default function AiChat() {
     try {
       const result: AgentOutput = await runStockAgentFlow(currentInput);
       
-      const aiMessage: Message = { role: 'model', text: result.text };
+      const aiMessage: Message = { 
+          role: 'model', 
+          text: result.text,
+          action: result.action as 'show_movement_buttons' | undefined
+      };
       setMessages(prev => [...prev, aiMessage]);
 
     } catch (error: any) {
@@ -189,6 +194,16 @@ export default function AiChat() {
                    ) : (
                     <Markdown>{msg.text}</Markdown>
                    )}
+                   {msg.action === 'show_movement_buttons' && (
+                    <div className="mt-2 flex gap-2 border-t pt-2">
+                      <Button size="sm" variant="outline" onClick={() => router.push('/dashboard/movements')}>
+                        <ArrowUpCircle className="mr-2 h-4 w-4" /> Registrar Entrada
+                      </Button>
+                      <Button size="sm" variant="outline" onClick={() => router.push('/dashboard/movements')}>
+                        <ArrowDownCircle className="mr-2 h-4 w-4" /> Registrar Saída
+                      </Button>
+                    </div>
+                  )}
                 </div>
                  {msg.role === 'user' && (
                   <Avatar className="h-8 w-8">
