@@ -102,7 +102,6 @@ const stockAgentPrompt = ai.definePrompt({
 export async function chat(input: ChatInput): Promise<ChatOutput> {
   const llmResponse = await ai.generate({
     prompt: input.query,
-    model: 'googleai/gemini-1.5-flash-preview',
     tools: [searchStockTool],
     tool_context: { stockItems: input.stockItems },
     config: {
