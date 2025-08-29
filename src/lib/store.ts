@@ -4,7 +4,7 @@ import { produce } from 'immer';
 import { sendLowStockEmail } from './email';
 import { db, storage } from './firebase';
 import { collection, getDocs, addDoc, updateDoc, deleteDoc, doc, query, where, writeBatch, serverTimestamp, orderBy, Timestamp, getDoc, setDoc } from 'firebase/firestore';
-import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
+import { ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage';
 
 
 export type StockItem = {
@@ -150,6 +150,22 @@ type StoreState = {
   setMovementDialogState: (state: Partial<MovementDialogState>) => void;
 };
 
+// Helper to convert data URL to Blob
+const dataURLtoBlob = (dataurl: string) => {
+    const arr = dataurl.split(',');
+    if (arr.length < 2) return null;
+    const mimeMatch = arr[0].match(/:(.*?);/);
+    if (!mimeMatch) return null;
+    const mime = mimeMatch[1];
+    const bstr = atob(arr[1]);
+    let n = bstr.length;
+    const u8arr = new Uint8Array(n);
+    while (n--) {
+        u8arr[n] = bstr.charCodeAt(n);
+    }
+    return new Blob([u8arr], { type: mime });
+}
+
 
 const translateStatus = (status: UserStatus): string => {
     switch (status) {
@@ -177,7 +193,7 @@ export const useStore = create<StoreState>()((set, get) => ({
     fetchStockItems: async () => {
         try {
             const stockCollection = collection(db, 'stockItems');
-            const snapshot = await getDocs(stockCollection);
+            const snapshot = await getDocs(query(stockCollection, orderBy('name')));
             const items = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as StockItem));
             set({ stockItems: items });
         } catch (error) {
@@ -186,10 +202,22 @@ export const useStore = create<StoreState>()((set, get) => ({
     },
     addStockItem: async (item) => {
         try {
-            const itemWithQuantity = { ...item, quantity: 0 };
-            const docRef = await addDoc(collection(db, 'stockItems'), itemWithQuantity);
+            const itemData: Omit<StockItem, 'id'> = { ...item, quantity: 0 };
+
+            if (itemData.imageUrl && itemData.imageUrl.startsWith('data:image')) {
+                const blob = dataURLtoBlob(itemData.imageUrl);
+                if (blob) {
+                    const tempId = `temp_${Date.now()}`; // Use a temporary ID for file naming
+                    const storageRef = ref(storage, `stockItems/${tempId}_${item.name.replace(/\s+/g, '_')}`);
+                    const snapshot = await uploadBytes(storageRef, blob);
+                    itemData.imageUrl = await getDownloadURL(snapshot.ref);
+                }
+            }
+
+            const docRef = await addDoc(collection(db, 'stockItems'), itemData);
             set(produce((state: StoreState) => {
-                state.stockItems.unshift({ ...itemWithQuantity, id: docRef.id });
+                state.stockItems.push({ ...itemData, id: docRef.id });
+                state.stockItems.sort((a, b) => a.name.localeCompare(b.name));
             }));
         } catch (error) {
             console.error("Error adding stock item:", error);
@@ -197,13 +225,25 @@ export const useStore = create<StoreState>()((set, get) => ({
     },
     updateStockItem: async (item) => {
         try {
-            const itemRef = doc(db, 'stockItems', item.id);
             const { id, ...itemData } = item;
+            
+            if (itemData.imageUrl && itemData.imageUrl.startsWith('data:image')) {
+                const blob = dataURLtoBlob(itemData.imageUrl);
+                if(blob){
+                    const storageRef = ref(storage, `stockItems/${id}_${item.name.replace(/\s+/g, '_')}`);
+                    const snapshot = await uploadBytes(storageRef, blob);
+                    itemData.imageUrl = await getDownloadURL(snapshot.ref);
+                }
+            }
+
+            const itemRef = doc(db, 'stockItems', id);
             await updateDoc(itemRef, itemData);
+
             set(produce((state: StoreState) => {
-                const index = state.stockItems.findIndex(i => i.id === item.id);
+                const index = state.stockItems.findIndex(i => i.id === id);
                 if(index !== -1) {
-                    state.stockItems[index] = item;
+                    state.stockItems[index] = { ...itemData, id };
+                    state.stockItems.sort((a, b) => a.name.localeCompare(b.name));
                 }
             }));
         } catch (error) {
@@ -211,8 +251,26 @@ export const useStore = create<StoreState>()((set, get) => ({
         }
     },
     deleteStockItem: async (id) => {
+       const itemToDelete = get().stockItems.find(item => item.id === id);
+        if (!itemToDelete) return;
+
         try {
+            // Delete from Firestore
             await deleteDoc(doc(db, 'stockItems', id));
+
+            // Delete image from Storage if it's a firebase URL
+            if (itemToDelete.imageUrl && itemToDelete.imageUrl.includes('firebasestorage.googleapis.com')) {
+                try {
+                    const imageRef = ref(storage, itemToDelete.imageUrl);
+                    await deleteObject(imageRef);
+                } catch (storageError: any) {
+                    // It's okay if the image doesn't exist, log other errors
+                    if (storageError.code !== 'storage/object-not-found') {
+                        console.error("Error deleting item image from Storage:", storageError);
+                    }
+                }
+            }
+
             set(produce((state: StoreState) => {
                 state.stockItems = state.stockItems.filter(item => item.id !== id);
             }));

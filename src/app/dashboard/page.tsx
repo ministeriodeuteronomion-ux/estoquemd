@@ -149,13 +149,12 @@ export default function DashboardPage() {
     }
   }, [isItemDialogOpen]);
   
-  useEffect(() => {
-      if(editingItem){
-          setImagePreview(editingItem.imageUrl);
-          setExpirationDate(editingItem.expirationDate ? new Date(editingItem.expirationDate) : undefined);
-          setItemDialogOpen(true);
-      }
-  }, [editingItem])
+  const openEditDialog = (item: StockItem) => {
+      setImagePreview(item.imageUrl);
+      setExpirationDate(item.expirationDate ? new Date(item.expirationDate) : undefined);
+      setEditingItem(item);
+      setItemDialogOpen(true);
+  }
 
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -754,7 +753,7 @@ export default function DashboardPage() {
                             Registrar Saída
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />
-                        <DropdownMenuItem onSelect={() => setEditingItem(item)}>Editar</DropdownMenuItem>
+                        <DropdownMenuItem onSelect={() => openEditDialog(item)}>Editar</DropdownMenuItem>
                         <DropdownMenuItem onSelect={() => openDeleteDialog(item)} className="text-destructive">Excluir</DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
