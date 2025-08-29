@@ -55,7 +55,7 @@ const stockAgentFlow = ai.defineFlow(
       }
     });
 
-    return llmResponse.output() || { text: 'Não foi possível processar sua solicitação.' };
+    return llmResponse.output || { text: 'Não foi possível processar sua solicitação.' };
   }
 );
 
