@@ -24,7 +24,7 @@ export default function ForgotPasswordPage() {
   const router = useRouter();
   const { systemSettings, users } = useStore();
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
     const email = formData.get('email') as string;
@@ -35,12 +35,12 @@ export default function ForgotPasswordPage() {
       const fakeToken = btoa(`${user.email}::${Date.now() + 3600000}`);
       const resetLink = `${window.location.origin}/reset-password?token=${fakeToken}`;
       
-      sendPasswordResetEmail(user, resetLink);
+      await sendPasswordResetEmail(user, resetLink);
     }
 
     toast({
       title: 'Verifique seu e-mail',
-      description: 'Se sua conta existir, um e-mail com o link de recuperação de senha foi enviado (simulado).',
+      description: 'Se sua conta existir, um e-mail com o link de recuperação de senha foi enviado.',
     });
     router.push('/login');
   };
@@ -68,6 +68,7 @@ export default function ForgotPasswordPage() {
               <Input
                 id="email"
                 type="email"
+                name="email"
                 placeholder="m@example.com"
                 required
               />

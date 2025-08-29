@@ -1,0 +1,65 @@
+
+'use server';
+/**
+ * @fileOverview Um fluxo para enviar e-mails usando o serviço Resend.
+ *
+ * - sendEmailFlow - Um fluxo que lida com o envio de e-mails.
+ * - SendEmailInput - O tipo de entrada para o fluxo.
+ */
+
+import { ai } from '@/ai/genkit';
+import { z } from 'zod';
+import { Resend } from 'resend';
+
+const SendEmailInputSchema = z.object({
+  to: z.union([z.string(), z.array(z.string())]).describe('O(s) destinatário(s) do e-mail.'),
+  subject: z.string().describe('O assunto do e-mail.'),
+  html: z.string().describe('O conteúdo HTML do e-mail.'),
+  from: z.string().optional().default('EstoqueMD <onboarding@resend.dev>').describe('O remetente do e-mail.'),
+});
+export type SendEmailInput = z.infer<typeof SendEmailInputSchema>;
+
+export async function sendEmailFlow(input: SendEmailInput) {
+    return emailSenderFlow(input);
+}
+
+const emailSenderFlow = ai.defineFlow(
+  {
+    name: 'emailSenderFlow',
+    inputSchema: SendEmailInputSchema,
+    outputSchema: z.any(),
+  },
+  async (input) => {
+    const resendApiKey = process.env.RESEND_API_KEY;
+
+    if (!resendApiKey || resendApiKey === 'COLE_SUA_CHAVE_DA_API_RESEND_AQUI') {
+        console.warn('Resend API key não está configurada. Simulando envio de e-mail.');
+        console.log('--- SIMULATING EMAIL ---');
+        console.log(`To: ${input.to}`);
+        console.log(`Subject: ${input.subject}`);
+        console.log('Body (HTML):');
+        console.log(input.html);
+        console.log('--- END OF SIMULATION ---');
+        // Retorna um objeto que se parece com uma resposta bem-sucedida
+        return { data: { id: 'simulated_id' }, error: null };
+    }
+
+    const resend = new Resend(resendApiKey);
+
+    try {
+        const data = await resend.emails.send({
+            from: input.from!,
+            to: input.to,
+            subject: input.subject,
+            html: input.html,
+        });
+
+        console.log('E-mail enviado com sucesso:', data);
+        return { data, error: null };
+    } catch (error) {
+        console.error('Erro ao enviar e-mail com Resend:', error);
+        // Lança o erro para que o chamador possa tratá-lo
+        throw new Error('Falha ao enviar e-mail.');
+    }
+  }
+);

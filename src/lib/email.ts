@@ -1,65 +1,14 @@
 
+'use client';
 import type { User, StockItem } from './store';
-
-// =================================================================================
-// SERVIÇO DE E-MAIL SIMULADO
-// =================================================================================
-// ATENÇÃO: Esta é uma simulação para fins de desenvolvimento e prototipagem.
-// Os e-mails NÃO serão enviados de verdade em um ambiente de produção.
-// Para que o envio funcione após a publicação, esta função deve ser substituída
-// por uma integração real com um provedor de e-mail (ex: SendGrid, Resend, AWS SES).
-// =================================================================================
+import { sendEmailFlow } from '@/ai/flows/send-email-flow';
 
 /**
- * SIMULA O ENVIO DE UM E-MAIL.
- * 
- * @param to O destinatário ou uma lista de destinatários.
- * @param subject O assunto do e-mail.
- * @param body O corpo do e-mail.
- */
-const sendEmail = (to: string | string[], subject: string, body: string) => {
-  const recipients = Array.isArray(to) ? to.join(', ') : to;
-  
-  console.log('--- SIMULATING EMAIL ---');
-  console.log(`To: ${recipients}`);
-  console.log(`Subject: ${subject}`);
-  console.log('Body:');
-  console.log(body);
-  console.log('--- END OF SIMULATION ---');
-
-  // Em um ambiente de desenvolvimento, exibimos um alerta para fácil visualização.
-  // Esta linha deve ser removida em produção.
-  alert(`--- E-MAIL SIMULADO ENVIADO ---\n\nPara: ${recipients}\n\nAssunto: ${subject}\n\nCorpo:\n${body}`);
-
-  // -------------------------------------------------------------------------------
-  // EXEMPLO DE COMO SERIA COM UM SERVIÇO REAL (ex: Resend)
-  // -------------------------------------------------------------------------------
-  /*
-  import { Resend } from 'resend';
-  const resend = new Resend(process.env.RESEND_API_KEY);
-
-  try {
-    await resend.emails.send({
-      from: 'onboarding@resend.dev', // Seu e-mail verificado
-      to: to,
-      subject: subject,
-      html: body.replace(/\n/g, '<br>') // Converte quebras de linha para HTML
-    });
-    console.log("E-mail real enviado com sucesso!");
-  } catch (error) {
-    console.error("Falha ao enviar e-mail real:", error);
-  }
-  */
-  // -------------------------------------------------------------------------------
-};
-
-
-/**
- * Envia um e-mail de redefinição de senha (simulado).
+ * Envia um e-mail de redefinição de senha.
  * @param user O objeto do usuário que solicitou a redefinição.
  * @param resetLink O link de redefinição de senha a ser enviado.
  */
-export const sendPasswordResetEmail = (user: User, resetLink: string) => {
+export const sendPasswordResetEmail = async (user: User, resetLink: string) => {
   const subject = 'Recuperação de Senha - Estoque MD';
   const body = `
 Olá, ${user.name},
@@ -74,15 +23,24 @@ Se você não solicitou isso, pode ignorar este e-mail com segurança.
 Atenciosamente,
 Equipe Estoque MD
   `;
-  sendEmail(user.email, subject, body.trim());
+  try {
+    await sendEmailFlow({
+        to: user.email,
+        subject: subject,
+        html: body.trim().replace(/\n/g, '<br>')
+    });
+  } catch (error) {
+    console.error("Falha ao enviar e-mail de recuperação:", error);
+    // Adicionar um toast de erro para o usuário aqui se necessário
+  }
 };
 
 /**
- * Envia um e-mail de alerta de estoque baixo para administradores (simulado).
+ * Envia um e-mail de alerta de estoque baixo para administradores.
  * @param admins A lista de administradores a serem notificados.
  * @param item O item de estoque que atingiu o nível baixo.
  */
-export const sendLowStockEmail = (admins: User[], item: StockItem) => {
+export const sendLowStockEmail = async (admins: User[], item: StockItem) => {
   const adminEmails = admins.map(admin => admin.email);
   const subject = `ALERTA: Estoque Baixo para ${item.name}`;
   const body = `
@@ -102,6 +60,14 @@ Sistema de Gerenciamento de Estoque MD
   `;
 
   if (adminEmails.length > 0) {
-    sendEmail(adminEmails, subject, body.trim());
+    try {
+        await sendEmailFlow({
+            to: adminEmails,
+            subject: subject,
+            html: body.trim().replace(/\n/g, '<br>')
+        });
+    } catch(error) {
+        console.error("Falha ao enviar e-mail de estoque baixo:", error);
+    }
   }
 };
