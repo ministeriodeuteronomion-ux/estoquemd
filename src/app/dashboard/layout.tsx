@@ -109,14 +109,6 @@ function NavMenu({ inSheet = false }: { inSheet?: boolean }) {
             </Link>
           </SidebarMenuButton>
         </SidebarMenuItem>
-         <SidebarMenuItem>
-          <SidebarMenuButton asChild className={menuItemClass} tooltip={menuNames.management}>
-            <Link href="/dashboard/management">
-              <Archive className={iconClass} />
-              <span>{menuNames.management}</span>
-            </Link>
-          </SidebarMenuButton>
-        </SidebarMenuItem>
       </SidebarMenu>
 
       {isAdmin && (
@@ -126,6 +118,14 @@ function NavMenu({ inSheet = false }: { inSheet?: boolean }) {
             {menuNames.adminArea}
           </span>
           <SidebarMenu>
+            <SidebarMenuItem>
+              <SidebarMenuButton asChild className={menuItemClass} tooltip={menuNames.management}>
+                <Link href="/dashboard/management">
+                  <Archive className={iconClass} />
+                  <span>{menuNames.management}</span>
+                </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
             <SidebarMenuItem>
                <SidebarMenuButton asChild className={menuItemClass} tooltip={menuNames.users}>
                  <Link href="/dashboard/admin/users">
