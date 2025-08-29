@@ -68,6 +68,7 @@ import { useStore } from '@/lib/store';
 import Image from 'next/image';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import AiChat from '@/components/app/ai-chat';
+import { MovementDialog } from '@/components/app/movement-dialog';
 
 function NavMenu({ inSheet = false }: { inSheet?: boolean }) {
   const currentUser = useStore(state => state.users.find(u => u.email === 'lucio.cardoso@deuteronomion.com'));
@@ -360,6 +361,7 @@ export default function DashboardLayout({
                 <AiChat />
             </PopoverContent>
         </Popover>
+        <MovementDialog />
       </SidebarInset>
     </SidebarProvider>
   );

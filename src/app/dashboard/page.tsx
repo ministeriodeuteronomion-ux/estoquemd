@@ -76,8 +76,8 @@ export default function DashboardPage() {
     addStockItem, 
     updateStockItem, 
     deleteStockItem, 
-    addMovement,
-    systemSettings 
+    systemSettings,
+    openMovementDialog,
   } = useStore();
   
   const [nameFilter, setNameFilter] = useState('');
@@ -91,10 +91,6 @@ export default function DashboardPage() {
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [showCamera, setShowCamera] = useState(false);
   const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
-
-  const [isMovementDialogOpen, setMovementDialogOpen] = useState(false);
-  const [selectedItemForMovement, setSelectedItemForMovement] = useState<StockItem | null>(null);
-  const [movementType, setMovementType] = useState<'entry' | 'exit' | null>(null);
 
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -240,53 +236,6 @@ export default function DashboardPage() {
     setDeletingItem(item);
     setDeleteDialogOpen(true);
   }
-
-  const handleMovement = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    if (!selectedItemForMovement || !movementType) return;
-
-    const formData = new FormData(e.currentTarget);
-    const quantity = parseInt(formData.get('quantity') as string, 10);
-
-    if (isNaN(quantity) || quantity <= 0) {
-      toast({
-        variant: 'destructive',
-        title: 'Quantidade Inválida',
-        description: 'Por favor, insira uma quantidade válida.',
-      });
-      return;
-    }
-
-     if (movementType === 'exit' && quantity > selectedItemForMovement.quantity) {
-        toast({
-            variant: 'destructive',
-            title: 'Estoque Insuficiente',
-            description: `Não é possível registrar a saída de ${quantity} ${selectedItemForMovement.unit}(s) para "${selectedItemForMovement.name}".`,
-        });
-        return;
-    }
-
-
-    addMovement({
-        itemId: selectedItemForMovement.id,
-        itemName: selectedItemForMovement.name,
-        type: movementType,
-        quantity: quantity,
-    });
-    
-    toast({
-        title: 'Movimentação Registrada!',
-        description: `${movementType === 'entry' ? 'Entrada' : 'Saída'} de ${quantity} ${selectedItemForMovement.unit}(s) para o item "${selectedItemForMovement.name}".`,
-    });
-
-    setMovementDialogOpen(false);
-  };
-
-  const openMovementDialog = (item: StockItem, type: 'entry' | 'exit') => {
-    setSelectedItemForMovement(item);
-    setMovementType(type);
-    setMovementDialogOpen(true);
-  };
 
   const filteredStockItems = stockItems.filter((item) => {
     return (
@@ -521,68 +470,21 @@ export default function DashboardPage() {
             </DialogContent>
           </Dialog>
 
-          <Dialog open={isMovementDialogOpen} onOpenChange={(isOpen) => {
-              if (!isOpen) {
-                  setSelectedItemForMovement(null);
-                  setMovementType(null);
-              }
-              setMovementDialogOpen(isOpen);
-          }}>
-            <DialogContent className="sm:max-w-xs">
-                <DialogHeader>
-                <DialogTitle className="flex items-center gap-2">
-                    {movementType === 'entry' ? <ArrowUpCircle className="text-green-500" /> : <ArrowDownCircle className="text-red-500" />}
-                    Registrar {movementType === 'entry' ? 'Entrada' : 'Saída'}
-                </DialogTitle>
-                <DialogDescription>
-                    Item: <strong>{selectedItemForMovement?.name}</strong>
-                    <br />
-                    Estoque atual: {selectedItemForMovement?.quantity} {selectedItemForMovement?.unit}(s)
-                </DialogDescription>
-                </DialogHeader>
-                <form onSubmit={handleMovement} className="grid gap-4 py-4">
-                    <div className="grid grid-cols-4 items-center gap-4">
-                        <Label htmlFor="quantity" className="text-right">
-                        Quantidade
-                        </Label>
-                        <Input
-                        id="quantity"
-                        name="quantity"
-                        type="number"
-                        className="col-span-3"
-                        required
-                        min="1"
-                        autoFocus
-                        />
-                    </div>
-                    <DialogFooter>
-                        <DialogClose asChild>
-                        <Button type="button" variant="secondary">
-                            Cancelar
-                        </Button>
-                        </DialogClose>
-                        <Button type="submit">Confirmar</Button>
-                    </DialogFooter>
-                </form>
-            </DialogContent>
-           </Dialog>
-
-            <AlertDialog open={isDeleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-                <AlertDialogContent>
-                    <AlertDialogHeader>
-                    <AlertDialogTitle>Você tem certeza?</AlertDialogTitle>
-                    <AlertDialogDescription>
-                        Esta ação não pode ser desfeita. Isso excluirá permanentemente o item
-                        "{deletingItem?.name}" do seu estoque.
-                    </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                    <AlertDialogCancel onClick={() => setDeletingItem(null)}>Cancelar</AlertDialogCancel>
-                    <AlertDialogAction onClick={handleDeleteItem}>Excluir</AlertDialogAction>
-                    </AlertDialogFooter>
-                </AlertDialogContent>
-            </AlertDialog>
-
+          <AlertDialog open={isDeleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+              <AlertDialogContent>
+                  <AlertDialogHeader>
+                  <AlertDialogTitle>Você tem certeza?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                      Esta ação não pode ser desfeita. Isso excluirá permanentemente o item
+                      "{deletingItem?.name}" do seu estoque.
+                  </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                  <AlertDialogCancel onClick={() => setDeletingItem(null)}>Cancelar</AlertDialogCancel>
+                  <AlertDialogAction onClick={handleDeleteItem}>Excluir</AlertDialogAction>
+                  </AlertDialogFooter>
+              </AlertDialogContent>
+          </AlertDialog>
         </div>
       </div>
 

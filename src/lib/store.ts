@@ -78,6 +78,12 @@ export type SystemSettings = {
     supportEmail: string;
 };
 
+export type MovementDialogState = {
+  isOpen: boolean;
+  item: StockItem | null;
+  type: 'entry' | 'exit' | null;
+};
+
 
 const initialStockItems: StockItem[] = [
   {
@@ -133,9 +139,9 @@ const initialStockItems: StockItem[] = [
 ];
 
 const initialMovements: Movement[] = [
-    { id: 'm1', itemId: '3', itemName: 'Paracetamol 500mg', type: 'entry', quantity: 500, date: new Date('2024-07-28').toISOString() },
-    { id: 'm2', itemId: '5', itemName: 'Luva Cirúrgica Estéril Tam. 7,5', type: 'exit', quantity: 100, date: new Date('2024-07-28').toISOString() },
-    { id: 'm3', itemId: '2', itemName: 'Gaze Estéril 7,5x7,5cm', type: 'entry', quantity: 200, date: new Date('2024-07-27').toISOString() },
+    { id: 'm1', itemId: '3', itemName: 'Paracetamol 500mg', type: 'entry', quantity: 500, date: '2024-07-28T00:00:00.000Z' },
+    { id: 'm2', itemId: '5', itemName: 'Luva Cirúrgica Estéril Tam. 7,5', type: 'exit', quantity: 100, date: '2024-07-28T00:00:00.000Z' },
+    { id: 'm3', itemId: '2', itemName: 'Gaze Estéril 7,5x7,5cm', type: 'entry', quantity: 200, date: '2024-07-27T00:00:00-03:00' },
 ];
 
 const initialCategories: ManagementItem[] = [
@@ -253,6 +259,9 @@ export type StoreState = {
     users: User[];
     userActivityLog: UserActivityLog[];
     systemSettings: SystemSettings;
+    movementDialogState: MovementDialogState;
+    openMovementDialog: (item: StockItem, type: 'entry' | 'exit') => void;
+    closeMovementDialog: () => void;
     addStockItem: (item: Omit<StockItem, 'id'>) => void;
     updateStockItem: (item: StockItem) => void;
     deleteStockItem: (id: string) => void;
@@ -298,6 +307,15 @@ export const useStore = create<StoreState>()(
         users: initialUsers,
         userActivityLog: [],
         systemSettings: initialSystemSettings,
+        movementDialogState: { isOpen: false, item: null, type: null },
+
+        openMovementDialog: (item, type) => set(produce((state: StoreState) => {
+            state.movementDialogState = { isOpen: true, item, type };
+        })),
+
+        closeMovementDialog: () => set(produce((state: StoreState) => {
+            state.movementDialogState = { isOpen: false, item: null, type: null };
+        })),
         
         logUserActivity: (log: Omit<UserActivityLog, 'id' | 'timestamp'>) => {
             set(produce((state: StoreState) => {

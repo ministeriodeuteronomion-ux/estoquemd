@@ -12,7 +12,7 @@ import { runStockAgentFlow, AgentOutput } from '@/ai/flows/stock-agent-flow';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { cn } from '@/lib/utils';
 import Markdown from 'react-markdown';
-import { useStore } from '@/lib/store';
+import { useStore, StockItem } from '@/lib/store';
 import { Logo } from './logo';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '../ui/dialog';
 import Image from 'next/image';
@@ -21,7 +21,6 @@ import Image from 'next/image';
 type Message = {
   role: 'user' | 'model';
   text: string;
-  action?: 'show_movement_buttons';
 };
 
 const ItemCard = ({ text }: { text: string }) => {
@@ -72,7 +71,7 @@ const ItemCard = ({ text }: { text: string }) => {
 
 
 export default function AiChat() {
-  const { systemSettings } = useStore();
+  const { systemSettings, openMovementDialog } = useStore();
   const router = useRouter();
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -112,6 +111,8 @@ export default function AiChat() {
     setMessages((prev) => [...prev, userMessage]);
     
     const currentInput = input;
+    const movementType = currentInput.toLowerCase().includes('entrada') ? 'entry' : currentInput.toLowerCase().includes('saída') || currentInput.toLowerCase().includes('saida') ? 'exit' : null;
+
     setInput('');
     setIsLoading(true);
 
@@ -121,9 +122,12 @@ export default function AiChat() {
       const aiMessage: Message = { 
           role: 'model', 
           text: result.text,
-          action: result.action as 'show_movement_buttons' | undefined
       };
       setMessages(prev => [...prev, aiMessage]);
+
+      if(result.action === 'open_movement_dialog' && result.item && movementType) {
+        openMovementDialog(result.item as StockItem, movementType);
+      }
 
     } catch (error: any) {
       console.error('Error calling AI flow:', error);
@@ -194,16 +198,6 @@ export default function AiChat() {
                    ) : (
                     <Markdown>{msg.text}</Markdown>
                    )}
-                   {msg.action === 'show_movement_buttons' && (
-                    <div className="mt-2 flex flex-col gap-2 border-t pt-2">
-                      <Button size="sm" variant="outline" onClick={() => router.push('/dashboard/movements')} className="justify-start">
-                        <ArrowUpCircle className="mr-2 h-4 w-4" /> Registrar Entrada
-                      </Button>
-                      <Button size="sm" variant="outline" onClick={() => router.push('/dashboard/movements')} className="justify-start">
-                        <ArrowDownCircle className="mr-2 h-4 w-4" /> Registrar Saída
-                      </Button>
-                    </div>
-                  )}
                 </div>
                  {msg.role === 'user' && (
                   <Avatar className="h-8 w-8">
