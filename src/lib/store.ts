@@ -265,41 +265,51 @@ const getInitialChatHistory = (): ChatMessage[] => [{
   text: 'Olá! Sou o assistente Mathétes. Como posso ajudar a consultar o estoque?'
 }];
 
-
-export type StoreState = {
-    stockItems: StockItem[];
-    movements: Movement[];
-    categories: ManagementItem[];
-    locations: ManagementItem[];
-    units: ManagementItem[];
-    users: User[];
-    userActivityLog: UserActivityLog[];
-    systemSettings: SystemSettings;
-    chatHistory: ChatMessage[];
-    chatHistoryTimestamp: number | null;
-    movementDialogState: MovementDialogState;
-    addStockItem: (item: Omit<StockItem, 'id'>) => void;
-    updateStockItem: (item: StockItem) => void;
-    deleteStockItem: (id: string) => void;
-    addMovement: (movement: Omit<Movement, 'id' | 'date'>) => void;
-    addCategory: (name: string) => boolean;
-    removeCategory: (id: string) => void;
-    addLocation: (name: string) => boolean;
-    removeLocation: (id: string) => void;
-    addUnit: (name: string) => boolean;
-    removeUnit: (id: string) => void;
-    addUser: (user: Omit<User, 'id' | 'avatarUrl' | 'status' | 'role' | 'preferences'> & {role?: 'Admin' | 'User', status?: UserStatus}, performingUser: User) => void;
-    updateUser: (user: User, performingUser: User) => void;
-    updateUserProfile: (userId: string, data: { name?: string; avatarUrl?: string }) => void;
-    updateUserPreferences: (userId: string, preferences: UserPreferences) => void;
-    deleteUser: (id: string, performingUser: User) => void;
-    approveUser: (id: string, performingUser: User) => void;
-    rejectUser: (id: string, performingUser: User) => void;
-    undoUserStatusChange: (logId: string, performingUser: User) => boolean;
-    updateSystemSettings: (settings: Partial<SystemSettings>) => void;
-    setChatHistory: (history: ChatMessage[]) => void;
-    setMovementDialogState: (state: Partial<MovementDialogState>) => void;
+type StoreState = {
+  stockItems: StockItem[];
+  movements: Movement[];
+  categories: ManagementItem[];
+  locations: ManagementItem[];
+  units: ManagementItem[];
+  users: User[];
+  userActivityLog: UserActivityLog[];
+  systemSettings: SystemSettings;
+  chatHistory: ChatMessage[];
+  chatHistoryTimestamp: number | null;
+  movementDialogState: MovementDialogState;
+  addStockItem: (item: Omit<StockItem, 'id'>) => void;
+  updateStockItem: (item: StockItem) => void;
+  deleteStockItem: (id: string) => void;
+  addMovement: (movement: Omit<Movement, 'id' | 'date'>) => void;
+  addCategory: (name: string) => boolean;
+  removeCategory: (id: string) => void;
+  addLocation: (name: string) => boolean;
+  removeLocation: (id: string) => void;
+  addUnit: (name: string) => boolean;
+  removeUnit: (id: string) => void;
+  addUser: (
+    user: Omit<User, 'id' | 'avatarUrl' | 'status' | 'role' | 'preferences'> & {
+      role?: 'Admin' | 'User';
+      status?: UserStatus;
+    },
+    performingUser: User
+  ) => void;
+  updateUser: (user: User, performingUser: User) => void;
+  updateUserProfile: (
+    userId: string,
+    data: { name?: string; avatarUrl?: string }
+  ) => void;
+  updateUserPreferences: (userId: string, preferences: UserPreferences) => void;
+  deleteUser: (id: string, performingUser: User) => void;
+  approveUser: (id: string, performingUser: User) => void;
+  rejectUser: (id: string, performingUser: User) => void;
+  undoUserStatusChange: (logId: string, performingUser: User) => boolean;
+  updateSystemSettings: (settings: Partial<SystemSettings>) => void;
+  setChatHistory: (history: ChatMessage[]) => void;
+  clearChatHistory: () => void;
+  setMovementDialogState: (state: Partial<MovementDialogState>) => void;
 };
+
 
 const generateId = (prefix: string) => `${prefix}${new Date().getTime()}${Math.random()}`;
 
@@ -591,6 +601,13 @@ export const useStore = create<StoreState>()(
             }));
         },
 
+        clearChatHistory: () => {
+            set(produce((state: StoreState) => {
+                state.chatHistory = getInitialChatHistory();
+                state.chatHistoryTimestamp = new Date().getTime();
+            }));
+        },
+
         setMovementDialogState: (state) => {
             set(produce((draft: StoreState) => {
                 draft.movementDialogState = { ...draft.movementDialogState, ...state };
@@ -605,8 +622,8 @@ export const useStore = create<StoreState>()(
         return (restoredState, error) => {
             if (error || !restoredState) return;
             const now = new Date().getTime();
-            const THIRTY_MINUTES = 30 * 60 * 1000;
-            if (restoredState.chatHistoryTimestamp && (now - restoredState.chatHistoryTimestamp > THIRTY_MINUTES)) {
+            const THIRTY_SECONDS = 30 * 1000;
+            if (restoredState.chatHistoryTimestamp && (now - restoredState.chatHistoryTimestamp > THIRTY_SECONDS)) {
                 restoredState.chatHistory = getInitialChatHistory();
                 restoredState.chatHistoryTimestamp = now;
             }
@@ -615,3 +632,5 @@ export const useStore = create<StoreState>()(
     }
   )
 );
+
+    
