@@ -44,9 +44,6 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-  DropdownMenuSub,
-  DropdownMenuSubContent,
-  DropdownMenuSubTrigger,
 } from '@/components/ui/dropdown-menu';
 import {
   Table,
@@ -290,7 +287,7 @@ export default function DashboardPage() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.setAttribute('href', url);
-    link.setAttribute('download', 'estoque.csv');
+    link.setAttribute('download', 'MD - Estoque.csv');
     link.style.visibility = 'hidden';
     document.body.appendChild(link);
     link.click();
@@ -358,7 +355,7 @@ export default function DashboardPage() {
       }
     });
 
-    doc.save('estoque.pdf');
+    doc.save('MD - Estoque.pdf');
 
     toast({
         title: 'Exportação Concluída',
