@@ -28,12 +28,6 @@ export type Movement = {
     date: string;
 };
 
-export type PendingMovement = {
-    itemId: string;
-    type: 'entry' | 'exit';
-    quantity: number;
-}
-
 export type UserStatus = 'Active' | 'Blocked' | 'Pending Approval' | 'Rejected';
 
 export type UserPreferences = {
@@ -259,7 +253,6 @@ export type StoreState = {
     users: User[];
     userActivityLog: UserActivityLog[];
     systemSettings: SystemSettings;
-    pendingMovement: PendingMovement | null;
     addStockItem: (item: Omit<StockItem, 'id'>) => void;
     updateStockItem: (item: StockItem) => void;
     deleteStockItem: (id: string) => void;
@@ -279,8 +272,6 @@ export type StoreState = {
     rejectUser: (id: string, performingUser: User) => void;
     undoUserStatusChange: (logId: string, performingUser: User) => boolean;
     updateSystemSettings: (settings: Partial<SystemSettings>) => void;
-    setPendingMovement: (movement: PendingMovement) => void;
-    clearPendingMovement: () => void;
 };
 
 const generateId = (prefix: string) => `${prefix}${new Date().getTime()}${Math.random()}`;
@@ -307,7 +298,6 @@ export const useStore = create<StoreState>()(
         users: initialUsers,
         userActivityLog: [],
         systemSettings: initialSystemSettings,
-        pendingMovement: null,
         
         logUserActivity: (log: Omit<UserActivityLog, 'id' | 'timestamp'>) => {
             set(produce((state: StoreState) => {
@@ -563,15 +553,6 @@ export const useStore = create<StoreState>()(
                 state.systemSettings = { ...state.systemSettings, ...settings };
             }));
         },
-
-        setPendingMovement: (movement) => {
-            set({ pendingMovement: movement });
-        },
-
-        clearPendingMovement: () => {
-            set({ pendingMovement: null });
-        },
-
 
     }),
     {

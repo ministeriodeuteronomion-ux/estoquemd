@@ -71,7 +71,7 @@ const ItemCard = ({ text }: { text: string }) => {
 
 
 export default function AiChat() {
-  const { systemSettings, setPendingMovement } = useStore();
+  const { systemSettings } = useStore();
   const router = useRouter();
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -79,7 +79,7 @@ export default function AiChat() {
   const getInitialMessage = (): Message => {
       return {
           role: 'model',
-          text: `Olá! Sou o assistente Mathétes. Como posso ajudar?`
+          text: `Olá! Sou o assistente Mathétes. Como posso ajudar a consultar o estoque?`
       };
   }
 
@@ -119,11 +119,6 @@ export default function AiChat() {
       
       const aiMessage: Message = { role: 'model', text: result.text };
       setMessages(prev => [...prev, aiMessage]);
-
-      if (result.movement) {
-        setPendingMovement(result.movement);
-        router.push('/dashboard/movements');
-      }
 
     } catch (error: any) {
       console.error('Error calling AI flow:', error);

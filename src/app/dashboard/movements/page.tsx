@@ -107,7 +107,7 @@ function SearchableItemSelect({
 }
 
 export default function MovementsPage() {
-  const { movements, stockItems, addMovement, systemSettings, pendingMovement, clearPendingMovement } = useStore();
+  const { movements, stockItems, addMovement, systemSettings } = useStore();
   const { toast } = useToast();
   const router = useRouter();
 
@@ -117,19 +117,6 @@ export default function MovementsPage() {
   const [filterItemId, setFilterItemId] = React.useState('');
 
   const formRef = React.useRef<HTMLFormElement>(null);
-
-  React.useEffect(() => {
-    if (pendingMovement) {
-      setSelectedItemId(pendingMovement.itemId);
-      setQuantity(pendingMovement.quantity);
-      setMovementType(pendingMovement.type);
-      // Clear the pending movement so it doesn't get re-applied on page refresh
-      clearPendingMovement();
-      
-      // Scroll form into view
-      formRef.current?.scrollIntoView({ behavior: 'smooth' });
-    }
-  }, [pendingMovement, clearPendingMovement]);
 
 
   const handleRegisterMovement = (e: React.FormEvent<HTMLFormElement>) => {

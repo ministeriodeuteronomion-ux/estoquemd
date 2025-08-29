@@ -7,16 +7,11 @@
  */
 import {ai} from '@/ai/genkit';
 import {z} from 'zod';
-import { getStockSummary, findItems, prepareMovement } from '@/ai/tools/stock-tools';
+import { getStockSummary, findItems } from '@/ai/tools/stock-tools';
 
 
 const AgentOutputSchema = z.object({
   text: z.string().describe('A resposta em texto para o usuário.'),
-  movement: z.object({
-    itemId: z.string(),
-    type: z.enum(['entry', 'exit']),
-    quantity: z.number(),
-  }).optional().describe('Os detalhes de uma movimentação de estoque a ser preparada para o usuário.'),
 });
 export type AgentOutput = z.infer<typeof AgentOutputSchema>;
 
@@ -34,33 +29,22 @@ const stockAgentFlow = ai.defineFlow(
     const systemPrompt = `
       Hoje é ${formattedDateTime}. Você é um assistente de gerenciamento de estoque chamado Mathétes.
       Responda às perguntas do usuário de forma cordial e objetiva.
-      Use as ferramentas disponíveis para consultar o estoque, encontrar itens ou preparar movimentações quando o usuário pedir.
+      Use as ferramentas disponíveis para consultar o estoque ou encontrar itens quando o usuário pedir.
       Seja claro sobre as ações que você está tomando.
       Quando você encontrar um item que tenha uma 'imageUrl', você DEVE formatar sua resposta da seguinte maneira: primeiro a descrição completa do item, depois o separador '|||', e então a URL da imagem.
       Exemplo de formato: "Encontrei o item Seringa Descartável. Quantidade: 150. Local: CX M 01.|||https://example.com/image.jpg"
-      Para preparar movimentações, use a ferramenta 'prepareMovement'. Sua resposta final para o usuário deve ser uma mensagem amigável informando que a movimentação foi preparada e que o usuário deve confirmar os detalhes no formulário. Ex: "Entendido. Preparei a movimentação para você. Por favor, confirme os detalhes no formulário."
+      Você não tem a capacidade de registrar entradas ou saídas. Apenas consulte informações.
     `;
 
     const llmResponse = await ai.generate({
       model: 'googleai/gemini-1.5-flash',
-      tools: [getStockSummary, findItems, prepareMovement],
+      tools: [getStockSummary, findItems],
       system: systemPrompt,
       prompt: query,
     });
     
-    const toolCalls = llmResponse.toolCalls;
-    let toolOutput;
-
-    if (toolCalls && Array.isArray(toolCalls) && toolCalls.length > 0) {
-        const prepareMovementCall = toolCalls.find(tc => tc.tool.name === 'prepareMovement');
-        if (prepareMovementCall) {
-            toolOutput = prepareMovementCall.output;
-        }
-    }
-
     return {
-      text: llmResponse.text,
-      movement: toolOutput,
+      text: llmResponse.text
     };
   }
 );

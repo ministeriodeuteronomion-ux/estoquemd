@@ -528,7 +528,7 @@ export default function DashboardPage() {
               }
               setMovementDialogOpen(isOpen);
           }}>
-            <DialogContent>
+            <DialogContent className="sm:max-w-xs">
                 <DialogHeader>
                 <DialogTitle className="flex items-center gap-2">
                     {movementType === 'entry' ? <ArrowUpCircle className="text-green-500" /> : <ArrowDownCircle className="text-red-500" />}
@@ -561,7 +561,7 @@ export default function DashboardPage() {
                             Cancelar
                         </Button>
                         </DialogClose>
-                        <Button type="submit">Confirmar Movimentação</Button>
+                        <Button type="submit">Confirmar</Button>
                     </DialogFooter>
                 </form>
             </DialogContent>
@@ -710,9 +710,11 @@ export default function DashboardPage() {
                       <DropdownMenuContent align="end">
                         <DropdownMenuLabel>Ações</DropdownMenuLabel>
                         <DropdownMenuItem onSelect={() => openMovementDialog(item, 'entry')}>
+                            <ArrowUpCircle className="mr-2 h-4 w-4" />
                             Registrar Entrada
                         </DropdownMenuItem>
                         <DropdownMenuItem onSelect={() => openMovementDialog(item, 'exit')}>
+                            <ArrowDownCircle className="mr-2 h-4 w-4" />
                             Registrar Saída
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />
