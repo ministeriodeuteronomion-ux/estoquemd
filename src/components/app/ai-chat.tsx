@@ -3,7 +3,7 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { Bot, Send, Loader2, User, MessageSquare, Eye } from 'lucide-react';
+import { Bot, Send, Loader2, User, MessageSquare } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '../ui/card';
 import { Input } from '../ui/input';
 import { Button } from '../ui/button';
@@ -17,7 +17,7 @@ import { chat } from '@/ai/flows/chat';
 import Image from 'next/image';
 
 export default function AiChat() {
-  const { systemSettings, chatHistory, setChatHistory, stockItems, setMovementDialogState } = useStore();
+  const { systemSettings, chatHistory, setChatHistory } = useStore();
   const router = useRouter();
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -53,7 +53,6 @@ export default function AiChat() {
     setIsLoading(true);
 
     try {
-      // Pass only the query to the simplified chat flow
       const result = await chat({
         query: input,
       });
@@ -75,13 +74,6 @@ export default function AiChat() {
       setIsLoading(false);
     }
   };
-
-  const handleItemClick = (itemId: string) => {
-    const item = stockItems.find(i => i.id === itemId);
-    if(item) {
-        setMovementDialogState({isOpen: true, item: item, type: 'entry'});
-    }
-  }
 
   return (
     <Card className="relative flex h-[32rem] flex-col overflow-visible border-0 shadow-none bg-background">
@@ -140,21 +132,6 @@ export default function AiChat() {
                   )}
                 >
                   <Markdown className="prose prose-sm dark:prose-invert break-words">{msg.text}</Markdown>
-                   {msg.items && msg.items.length > 0 && (
-                      <div className="mt-2 space-y-2">
-                        {msg.items.map(item => (
-                          <div key={item.id} className="flex items-center gap-2 rounded-md border bg-background/50 p-2">
-                            <Image src={item.imageUrl} alt={item.name} width={32} height={32} className="h-8 w-8 rounded-md" />
-                            <span className="flex-1 text-xs font-medium">{item.name}</span>
-                            {msg.action === 'view' && (
-                                 <Button size="sm" variant="ghost" className="h-auto px-2 py-1 text-xs" onClick={() => handleItemClick(item.id)}>
-                                    <Eye className="mr-1 h-3 w-3" /> Ver
-                                 </Button>
-                            )}
-                          </div>
-                        ))}
-                      </div>
-                    )}
                 </div>
                  {msg.role === 'user' && (
                   <Avatar className="h-8 w-8">
