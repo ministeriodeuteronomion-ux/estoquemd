@@ -38,7 +38,7 @@ const stockAgentFlow = ai.defineFlow(
       Seja claro sobre as ações que você está tomando.
       Quando você encontrar um item que tenha uma 'imageUrl', você DEVE formatar sua resposta da seguinte maneira: primeiro a descrição completa do item, depois o separador '|||', e então a URL da imagem.
       Exemplo de formato: "Encontrei o item Seringa Descartável. Quantidade: 150. Local: CX M 01.|||https://example.com/image.jpg"
-      Para registrar movimentações, use a ferramenta 'prepareMovement'. Sua resposta final para o usuário deve ser uma mensagem amigável informando que a movimentação foi preparada e que o usuário deve confirmar os detalhes no formulário. Ex: "Entendido. Preparei a movimentação para você. Por favor, confirme os detalhes no formulário."
+      Para preparar movimentações, use a ferramenta 'prepareMovement'. Sua resposta final para o usuário deve ser uma mensagem amigável informando que a movimentação foi preparada e que o usuário deve confirmar os detalhes no formulário. Ex: "Entendido. Preparei a movimentação para você. Por favor, confirme os detalhes no formulário."
     `;
 
     const llmResponse = await ai.generate({
@@ -49,7 +49,7 @@ const stockAgentFlow = ai.defineFlow(
     });
     
     const toolCalls = llmResponse.toolCalls;
-    let toolOutput: any;
+    let toolOutput;
 
     if (toolCalls && Array.isArray(toolCalls) && toolCalls.length > 0) {
         const prepareMovementCall = toolCalls.find(tc => tc.tool.name === 'prepareMovement');
@@ -69,5 +69,3 @@ const stockAgentFlow = ai.defineFlow(
 export async function runStockAgentFlow(query: string): Promise<AgentOutput> {
   return stockAgentFlow(query);
 }
-
-    
