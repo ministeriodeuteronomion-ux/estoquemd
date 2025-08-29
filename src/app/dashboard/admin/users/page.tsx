@@ -114,13 +114,17 @@ export default function AdminUsersPage() {
       });
       return;
     }
+    
+    // Se a role for Super Admin, a notificação é obrigatória.
+    const isEditingSuperAdmin = editingUser?.role === 'Super Admin' || (editingUser === null && role === 'Super Admin');
+    const finalLowStockAlerts = isEditingSuperAdmin ? true : lowStockAlerts;
 
     if (editingUser) {
-      const updatedPreferences = { ...editingUser.preferences, lowStockEmailAlerts: lowStockAlerts };
+      const updatedPreferences = { ...editingUser.preferences, lowStockEmailAlerts: finalLowStockAlerts };
       updateUser({ ...editingUser, name, email, role, preferences: updatedPreferences }, loggedInUser);
       toast({ title: 'Usuário atualizado com sucesso!' });
     } else {
-      addUser({ name, email, role, status: 'Active' }, loggedInUser);
+      addUser({ name, email, role, status: 'Active', preferences: { lowStockEmailAlerts: finalLowStockAlerts, newsAndUpdatesEmails: false } }, loggedInUser);
       toast({ title: 'Usuário criado com sucesso!' });
     }
     setUserDialogOpen(false);
@@ -130,7 +134,13 @@ export default function AdminUsersPage() {
   const openUserDialog = (user: UserType | null) => {
     setEditingUser(user);
     if(user) {
-        setLowStockAlerts(user.preferences?.lowStockEmailAlerts || false);
+        if(user.role === 'Super Admin'){
+            setLowStockAlerts(true);
+        } else {
+            setLowStockAlerts(user.preferences?.lowStockEmailAlerts || false);
+        }
+    } else {
+        setLowStockAlerts(false); // Default for new users
     }
     setUserDialogOpen(true);
   };
@@ -415,28 +425,30 @@ export default function AdminUsersPage() {
                           {isSuperAdmin && (
                             <SelectItem value="Admin">Administrador</SelectItem>
                           )}
+                           {isSuperAdmin && (
+                            <SelectItem value="Super Admin">Super Admin</SelectItem>
+                          )}
                         </SelectContent>
                       </Select>
                     </div>
 
-                    {editingUser && (editingUser.role === 'Admin' || editingUser.role === 'Super Admin') && (
-                         <div className="flex items-center justify-between rounded-lg border p-4">
-                            <div className="space-y-0.5">
-                                <Label htmlFor="low-stock-alerts" className="flex items-center gap-2">
-                                    <Mail className="h-4 w-4" />
-                                    <span>Notificações de Estoque Baixo</span>
-                                </Label>
-                                <p className="text-sm text-muted-foreground">
-                                    Receber alertas por e-mail quando um item atingir o estoque mínimo.
-                                </p>
-                            </div>
-                            <Switch 
-                                id="low-stock-alerts"
-                                checked={lowStockAlerts}
-                                onCheckedChange={setLowStockAlerts}
-                            />
+                    <div className="flex items-center justify-between rounded-lg border p-4">
+                        <div className="space-y-0.5">
+                            <Label htmlFor="low-stock-alerts" className="flex items-center gap-2">
+                                <Mail className="h-4 w-4" />
+                                <span>Notificações de Estoque Baixo</span>
+                            </Label>
+                            <p className="text-sm text-muted-foreground">
+                                Receber alertas por e-mail quando um item atingir o estoque mínimo.
+                            </p>
                         </div>
-                    )}
+                        <Switch 
+                            id="low-stock-alerts"
+                            checked={editingUser?.role === 'Super Admin' || lowStockAlerts}
+                            onCheckedChange={setLowStockAlerts}
+                            disabled={editingUser?.role === 'Super Admin'}
+                        />
+                    </div>
 
                     <DialogFooter className="pt-4">
                       <DialogClose asChild>
@@ -576,3 +588,5 @@ export default function AdminUsersPage() {
     </div>
   );
 }
+
+    

@@ -283,10 +283,7 @@ type StoreState = {
   addUnit: (name: string) => boolean;
   removeUnit: (id: string) => void;
   addUser: (
-    user: Omit<User, 'id' | 'avatarUrl' | 'status' | 'role' | 'preferences'> & {
-      role?: 'Admin' | 'User';
-      status?: UserStatus;
-    },
+    user: Omit<User, 'id' | 'avatarUrl' | 'status'>,
     performingUser: User
   ) => void;
   updateUser: (user: User, performingUser: User) => void;
@@ -380,7 +377,7 @@ export const useStore = create<StoreState>()(
           // Verifica se o estoque cruzou o limite mínimo
           if (oldQuantity > item.minimumQuantity && item.quantity <= item.minimumQuantity) {
             const usersToNotify = users.filter(
-              u => (u.role === 'Admin' || u.role === 'Super Admin') && u.preferences?.lowStockEmailAlerts
+              u => u.preferences?.lowStockEmailAlerts
             );
 
             if (usersToNotify.length > 0) {
@@ -435,11 +432,10 @@ export const useStore = create<StoreState>()(
             const newUser: User = { 
                 ...user, 
                 id: generateId('user'), 
-                status: user.status || 'Pending Approval',
-                role: user.role || 'User',
+                status: 'Pending Approval',
                 avatarUrl: `https://picsum.photos/seed/${Math.random()}/50/50`,
-                preferences: {
-                    lowStockEmailAlerts: true,
+                preferences: user.preferences || {
+                    lowStockEmailAlerts: user.role === 'Super Admin' ? true : false,
                     newsAndUpdatesEmails: false,
                 }
             };
@@ -627,13 +623,19 @@ export const useStore = create<StoreState>()(
             if (key === 'stockItems' && Array.isArray(value)) {
               return [key, value.map((item: StockItem) => {
                 const { imageUrl, ...rest } = item;
-                return (typeof imageUrl === 'string' && imageUrl.startsWith('data:image')) ? { ...rest, imageUrl: '' } : item;
+                if(typeof imageUrl === 'string' && imageUrl.startsWith('data:image')) {
+                    return { ...rest, imageUrl: ''};
+                }
+                return { ...rest, imageUrl };
               })];
             }
             if (key === 'users' && Array.isArray(value)) {
                return [key, value.map((user: User) => {
                    const { avatarUrl, ...rest } = user;
-                   return (typeof avatarUrl === 'string' && avatarUrl.startsWith('data:image')) ? { ...rest, avatarUrl: '' } : user;
+                   if(typeof avatarUrl === 'string' && avatarUrl.startsWith('data:image')) {
+                       return { ...rest, avatarUrl: '' };
+                   }
+                   return { ...rest, avatarUrl };
                })];
             }
             return [key, value];
@@ -649,3 +651,5 @@ export const useStore = create<StoreState>()(
     }
   )
 );
+
+    
