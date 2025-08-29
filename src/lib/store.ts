@@ -11,9 +11,9 @@ export type StockItem = {
     category: string;
     quantity: number;
     unit: string;
-    location?: string; // Tornou-se opcional
+    location?: string; 
     minimumQuantity: number;
-    expirationDate?: string; // Adicionado campo de data de validade
+    expirationDate?: string; 
 };
 
 export type ManagementItem = {
@@ -656,5 +656,3 @@ export const useStore = create<StoreState>()(
     }
   )
 );
-
-    
