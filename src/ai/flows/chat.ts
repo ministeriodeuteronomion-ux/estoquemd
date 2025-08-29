@@ -1,13 +1,17 @@
 
 'use server';
+
 /**
- * @fileOverview A simple, foundational chat flow.
+ * @fileOverview A stock management AI agent flow.
+ *
+ * - chat - A function that handles the chat interaction with the AI.
+ * - ChatInput - The input type for the chat function.
+ * - ChatOutput - The return type for the chat function.
  */
 
-import {ai} from '@/ai/genkit';
-import {z} from 'zod';
+import { ai } from '@/ai/genkit';
+import { z } from 'zod';
 
-// Define the schema for a single stock item, matching the store definition
 const StockItemSchema = z.object({
   id: z.string(),
   name: z.string(),
@@ -21,15 +25,13 @@ const StockItemSchema = z.object({
   dataAiHint: z.string(),
 });
 
-// Define the input schema for the chat flow, now including stockItems
-const ChatInputSchema = z.object({
+export const ChatInputSchema = z.object({
   query: z.string(),
   stockItems: z.array(StockItemSchema),
 });
 export type ChatInput = z.infer<typeof ChatInputSchema>;
 
-// Define the output schema, which can include found items
-const ChatOutputSchema = z.object({
+export const ChatOutputSchema = z.object({
   text: z.string(),
   items: z
     .array(
@@ -44,84 +46,100 @@ const ChatOutputSchema = z.object({
 });
 export type ChatOutput = z.infer<typeof ChatOutputSchema>;
 
-// Define the search tool
+// This is the tool that the AI can use to search for stock items.
 const searchStockTool = ai.defineTool(
   {
-    name: 'searchStockTool',
-    description:
-      'Searches the inventory for items matching the user query. Use this tool to answer questions about stock levels, availability, locations, or other item details.',
+    name: 'searchStock',
+    description: 'Search for items in the stock. Returns items that match the query.',
     inputSchema: z.object({
-      query: z.string().describe('The user search query, e.g., "luvas" or "paracetamol 500mg"'),
+      query: z
+        .string()
+        .describe('A search query to filter items by name, category, or location.'),
     }),
     outputSchema: z.object({
-      results: z.array(StockItemSchema),
+      items: z.array(StockItemSchema),
     }),
   },
   async (input, context) => {
-    // IMPORTANT: Genkit tools access context data passed in the `generate` call.
-    // We expect `stockItems` to be in the context.
-    const stockItems = context?.stockItems as z.infer<typeof StockItemSchema>[] || [];
-    
-    if (!stockItems || stockItems.length === 0) {
-      return { results: [] };
+    // IMPORTANT: Access tool context to get the full list of items.
+    const allItems = context?.stockItems as z.infer<typeof StockItemSchema>[];
+
+    if (!allItems) {
+      return { items: [] };
     }
     
-    const searchTerms = input.query.toLowerCase().split(' ');
-    const results = stockItems.filter(item => {
-      const itemData = `${item.name} ${item.category} ${item.location || ''}`.toLowerCase();
-      // Find items where at least one search term is included in the item data
-      return searchTerms.some(term => itemData.includes(term));
-    });
-    return { results };
+    const lowerCaseQuery = input.query.toLowerCase();
+    const filteredItems = allItems.filter(
+      (item) =>
+        item.name.toLowerCase().includes(lowerCaseQuery) ||
+        item.category.toLowerCase().includes(lowerCaseQuery) ||
+        item.location?.toLowerCase().includes(lowerCaseQuery)
+    );
+
+    return { items: filteredItems };
   }
 );
 
 
+const stockAgentPrompt = ai.definePrompt({
+  name: 'stockAgentPrompt',
+  tools: [searchStockTool],
+  input: { schema: ChatInputSchema },
+  output: { schema: ChatOutputSchema },
+  system: `
+    Você é um assistente de controle de estoque chamado Mathétes.
+    Sua principal função é ajudar os usuários a gerenciar o inventário.
+    Responda sempre em português do Brasil (pt-BR).
+
+    Se o usuário perguntar sobre itens no estoque, use a ferramenta 'searchStock' para encontrar a informação.
+    Ao apresentar os itens encontrados, liste-os e defina a ação (action) como 'view' para que o usuário possa interagir com eles.
+    Se nenhum item for encontrado, informe ao usuário de forma clara.
+    Se o usuário fizer uma pergunta geral que não requeira busca no estoque, responda de forma prestativa.
+  `,
+});
+
+
 export async function chat(input: ChatInput): Promise<ChatOutput> {
   const llmResponse = await ai.generate({
-    model: 'googleai/gemini-1.5-flash-latest',
-    system: `Você é um assistente de gerenciamento de estoque chamado Mathétes. Responda sempre em português do Brasil (pt-BR).
-- Se o usuário perguntar sobre itens no estoque, use a ferramenta 'searchStockTool' para encontrar os itens.
-- Após usar a ferramenta, se encontrar resultados, diga "Encontrei estes itens:" e apresente a lista. Não adicione mais nenhum texto.
-- Se a ferramenta for usada mas não encontrar resultados, informe ao usuário que você não encontrou nada correspondente à busca.
-- Para qualquer outra pergunta que não seja sobre o estoque, responda de forma prestativa como um assistente geral.`,
     prompt: input.query,
+    model: 'googleai/gemini-1.5-flash-preview',
     tools: [searchStockTool],
-    tool_context: {
-        stockItems: input.stockItems,
-    }
+    tool_context: { stockItems: input.stockItems },
+    config: {
+        temperature: 0.3,
+    },
+    output: {
+        schema: ChatOutputSchema,
+    },
   });
 
+  const output = llmResponse.output;
+  if (!output) {
+    return { text: 'Desculpe, não consegui processar sua solicitação.' };
+  }
+
+  // Handle the case where the model uses the tool
   const toolCalls = llmResponse.toolCalls();
-
-  // Scenario 1: The model decided to call the tool
-  if (toolCalls && toolCalls.length > 0) {
-    const toolResponse = await llmResponse.toolResponse();
-    // Assuming one tool call for simplicity, as defined in our agent
-    const toolResponseData = toolResponse[0].output as { results: z.infer<typeof StockItemSchema>[] };
-    const foundItems = toolResponseData.results || [];
-    
-    if (foundItems.length > 0) {
-       return {
-        text: `Encontrei ${foundItems.length} item(ns) para sua busca.`,
-        items: foundItems.map(item => ({
-          id: item.id,
-          name: item.name,
-          imageUrl: item.imageUrl,
-        })),
-        action: 'view'
-      };
-    } else {
-        return { text: "Não encontrei nenhum item correspondente à sua busca no estoque."};
-    }
+  if (toolCalls.length > 0) {
+      const searchResult = await llmResponse.toolResult(searchStockTool);
+      if (searchResult) {
+          const foundItems = searchResult.items;
+          if (foundItems.length > 0) {
+              return {
+                  text: `Encontrei ${foundItems.length} item(ns) para você:`,
+                  items: foundItems.map(i => ({ id: i.id, name: i.name, imageUrl: i.imageUrl })),
+                  action: 'view'
+              };
+          } else {
+              return { text: 'Não encontrei nenhum item que corresponda à sua busca.' };
+          }
+      }
   }
-
-  // Scenario 2: The model did not call a tool and just generated text
-  const textResponse = llmResponse.text;
-  if (textResponse) {
-    return { text: textResponse };
-  }
-
-  // Fallback scenario
-  return {text: "Desculpe, não consegui processar sua solicitação neste momento."};
+  
+  // Handle regular text response
+  return {
+    text: llmResponse.text,
+    items: output.items,
+    action: output.action,
+  };
 }
