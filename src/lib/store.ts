@@ -80,17 +80,6 @@ export type SystemSettings = {
     supportEmail: string;
 };
 
-export type ChatMessage = {
-  role: 'user' | 'model';
-  text: string;
-  action?: string;
-  items?: {
-    id: string;
-    name: string;
-    imageUrl: string;
-  }[];
-};
-
 export type MovementDialogState = {
   isOpen: boolean;
   item: StockItem | null;
@@ -269,10 +258,6 @@ const initialSystemSettings: SystemSettings = {
     supportEmail: 'contato@deuteronomion.com',
 };
 
-const getInitialChatHistory = (): ChatMessage[] => [{
-  role: 'model',
-  text: 'Sou Mathétes. Posso ajudar a encontrar itens, verificar quantidades ou fornecer informações. Para outras funções, me chame no WhatsApp.'
-}];
 
 type StoreState = {
   stockItems: StockItem[];
@@ -283,8 +268,6 @@ type StoreState = {
   users: User[];
   userActivityLog: UserActivityLog[];
   systemSettings: SystemSettings;
-  chatHistory: ChatMessage[];
-  chatHistoryTimestamp: number | null;
   movementDialogState: MovementDialogState;
   addStockItem: (item: Omit<StockItem, 'id'>) => void;
   updateStockItem: (item: StockItem) => void;
@@ -314,7 +297,6 @@ type StoreState = {
   rejectUser: (id: string, performingUser: User) => void;
   undoUserStatusChange: (logId: string, performingUser: User) => boolean;
   updateSystemSettings: (settings: Partial<SystemSettings>) => void;
-  setChatHistory: (history: ChatMessage[]) => void;
   setMovementDialogState: (state: Partial<MovementDialogState>) => void;
 };
 
@@ -343,8 +325,6 @@ export const useStore = create<StoreState>()(
         users: initialUsers,
         userActivityLog: [],
         systemSettings: initialSystemSettings,
-        chatHistory: getInitialChatHistory(),
-        chatHistoryTimestamp: new Date().getTime(),
         movementDialogState: { isOpen: false, item: null, type: null },
 
         logUserActivity: (log: Omit<UserActivityLog, 'id' | 'timestamp'>) => {
@@ -602,13 +582,6 @@ export const useStore = create<StoreState>()(
             }));
         },
 
-        setChatHistory: (history: ChatMessage[]) => {
-            set(produce((state: StoreState) => {
-                state.chatHistory = history;
-                state.chatHistoryTimestamp = new Date().getTime();
-            }));
-        },
-
         setMovementDialogState: (state) => {
             set(produce((draft: StoreState) => {
                 draft.movementDialogState = { ...draft.movementDialogState, ...state };
@@ -630,14 +603,14 @@ export const useStore = create<StoreState>()(
               return [key, value.map((item: StockItem) => {
                 const { imageUrl, ...rest } = item;
                 // Return item without imageUrl if it's a base64 string, otherwise keep the original item.
-                return (typeof imageUrl === 'string' && imageUrl.startsWith('data:image')) ? rest : item;
+                return (typeof imageUrl === 'string' && imageUrl.startsWith('data:image')) ? { ...rest } : item;
               })];
             }
             if (key === 'users' && Array.isArray(value)) {
                return [key, value.map((user: User) => {
                    const { avatarUrl, ...rest } = user;
                    // Return user without avatarUrl if it's a base64 string, otherwise keep the original user.
-                   return (typeof avatarUrl === 'string' && avatarUrl.startsWith('data:image')) ? rest : user;
+                   return (typeof avatarUrl === 'string' && avatarUrl.startsWith('data:image')) ? { ...rest } : user;
                })];
             }
             return [key, value];
@@ -648,17 +621,8 @@ export const useStore = create<StoreState>()(
             if (error || !restoredState) return;
             // Always reset systemSettings to initial state on rehydration
             restoredState.systemSettings = initialSystemSettings;
-
-            const now = new Date().getTime();
-            const THIRTY_SECONDS = 30 * 1000;
-            if (restoredState.chatHistoryTimestamp && (now - restoredState.chatHistoryTimestamp > THIRTY_SECONDS)) {
-                restoredState.chatHistory = getInitialChatHistory();
-                restoredState.chatHistoryTimestamp = now;
-            }
         }
       }
     }
   )
 );
-
-    
