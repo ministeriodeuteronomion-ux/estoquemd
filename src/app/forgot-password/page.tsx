@@ -39,12 +39,9 @@ export default function ForgotPasswordPage() {
       const resetLink = `${window.location.origin}/reset-password?token=${fakeToken}`;
       
        const subject = `Recuperação de Senha - Estoque MD`;
-       // O corpo do e-mail informa para qual usuário o link é destinado.
        const body = `
-        Olá,<br><br>
-        Você está recebendo este e-mail porque está em um ambiente de teste.<br>
-        Uma solicitação de recuperação de senha foi feita para o usuário: <b>${user.name} (${user.email})</b>.<br><br>
-        Clique no link abaixo para criar uma nova senha para essa conta:<br>
+        Olá ${user.name},<br><br>
+        Recebemos uma solicitação para redefinir sua senha. Clique no link abaixo para criar uma nova senha:<br><br>
         <a href="${resetLink}">${resetLink}</a><br><br>
         Se você não solicitou isso, pode ignorar este e-mail com segurança.<br><br>
         Atenciosamente,<br>
@@ -53,8 +50,7 @@ export default function ForgotPasswordPage() {
 
       try {
         await sendEmailFlow({
-          // IMPORTANTE: No modo de teste do Resend, o 'to' DEVE ser o seu e-mail verificado.
-          to: verifiedTestEmail,
+          to: user.email,
           subject: subject,
           html: body,
         });
@@ -71,7 +67,7 @@ export default function ForgotPasswordPage() {
 
     toast({
       title: 'Verifique seu e-mail',
-      description: `Se a conta existir, um e-mail de recuperação foi enviado para ${verifiedTestEmail}.`,
+      description: `Se a conta existir, um e-mail de recuperação foi enviado. Devido às limitações de teste, o e-mail pode chegar em ${verifiedTestEmail}.`,
     });
     router.push('/login');
   };

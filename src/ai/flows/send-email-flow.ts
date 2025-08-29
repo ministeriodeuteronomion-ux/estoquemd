@@ -1,7 +1,8 @@
 
 'use server';
 /**
- * @fileOverview Um fluxo para enviar e-mails usando o serviço Resend.
+ * @fileOverview Um fluxo para enviar e-mails usando o serviço Resend,
+ * com tratamento especial para o ambiente de sandbox.
  *
  * - sendEmailFlow - Um fluxo que lida com o envio de e-mails.
  * - SendEmailInput - O tipo de entrada para o fluxo.
@@ -22,36 +23,63 @@ export type SendEmailInput = z.infer<typeof SendEmailInputSchema>;
 export async function sendEmailFlow(input: SendEmailInput) {
     const resendApiKey = process.env.RESEND_API_KEY;
 
-    // Se a chave da API não estiver presente ou for um placeholder, apenas simula o envio no console.
     if (!resendApiKey || resendApiKey === 'COLE_SUA_CHAVE_DA_API_RESEND_AQUI') {
         console.warn('Chave da API Resend não configurada. Simulando envio de e-mail.');
         console.log('--- SIMULATING EMAIL ---');
-        // Usa o remetente padrão na simulação para consistência
         console.log(`From: EstoqueMD <onboarding@resend.dev>`);
         console.log(`To: ${input.to}`);
         console.log(`Subject: ${input.subject}`);
         console.log('Body (HTML):');
         console.log(input.html);
         console.log('--- END OF SIMULATION ---');
-        // Retorna um objeto que se parece com uma resposta bem-sucedida para não quebrar o fluxo do app
         return { id: 'simulated_id' };
     }
 
     const resend = new Resend(resendApiKey);
 
     try {
-        // Envia o e-mail usando o remetente padrão do Resend para garantir a entrega no modo de teste.
-        const { data, error } = await resend.emails.send({
-            from: 'EstoqueMD <onboarding@resend.dev>', // Remetente padrão e verificado do Resend para testes.
+        const payload = {
+            from: 'EstoqueMD <onboarding@resend.dev>',
             to: input.to,
             subject: input.subject,
             html: input.html,
-        });
+        };
+        const { data, error } = await resend.emails.send(payload);
 
         if (error) {
-            console.error('Erro ao enviar e-mail com Resend:', error);
-            // Lança o erro completo para facilitar a depuração no console do servidor.
-            throw new Error(`Falha ao enviar e-mail via Resend: ${JSON.stringify(error)}`);
+            // Verifica se o erro é a restrição de sandbox do Resend
+            const isSandboxError = JSON.stringify(error).includes('You can only send testing emails to your own email address');
+
+            if (isSandboxError) {
+                console.warn(`Resend sandbox mode: Tentativa de envio para ${input.to} bloqueada.`);
+                console.warn('Redirecionando e-mail para o administrador verificado.');
+                
+                // E-mail do administrador verificado no Resend
+                const adminVerifiedEmail = 'ministeriodeuteronomion@gmail.com'; 
+                
+                const redirectedPayload = {
+                    ...payload,
+                    to: adminVerifiedEmail,
+                    subject: `[TESTE] ${input.subject}`,
+                    html: `
+                        <div style="background-color: #fff3cd; border: 1px solid #ffeeba; padding: 15px; border-radius: 5px; margin-bottom: 20px;">
+                            <strong>Aviso de Teste:</strong> Este e-mail foi redirecionado para você (${adminVerifiedEmail}) porque o destinatário original (${input.to}) não pode receber e-mails no modo de teste do Resend.
+                        </div>
+                        <hr>
+                        ${input.html}
+                    `,
+                };
+                
+                const redirectedResult = await resend.emails.send(redirectedPayload);
+                if (redirectedResult.error) {
+                     console.error('Erro ao tentar redirecionar o e-mail para o admin:', redirectedResult.error);
+                     throw new Error(`Falha ao redirecionar e-mail de teste para o administrador: ${JSON.stringify(redirectedResult.error)}`);
+                }
+                console.log('E-mail de teste redirecionado com sucesso para o administrador.');
+                return redirectedResult.data;
+            } else {
+                 throw new Error(`Falha ao enviar e-mail via Resend: ${JSON.stringify(error)}`);
+            }
         }
         
         console.log('E-mail enviado com sucesso via Resend:', data);
@@ -59,7 +87,6 @@ export async function sendEmailFlow(input: SendEmailInput) {
 
     } catch (error) {
         console.error('Erro catastrófico ao tentar enviar e-mail:', error);
-        // Lança o erro para que a aplicação cliente possa saber que algo deu errado.
         throw error;
     }
 }
