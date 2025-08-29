@@ -1,63 +1,39 @@
 
 // Import the functions you need from the SDKs you need
 import { initializeApp, getApps, getApp, FirebaseOptions } from "firebase/app";
-import { getFirestore } from "firebase/firestore";
-import { getStorage } from "firebase/storage";
+import { getFirestore, connectFirestoreEmulator } from "firebase/firestore";
+import { getStorage, connectStorageEmulator } from "firebase/storage";
 import { getAuth, connectAuthEmulator } from "firebase/auth";
 
-let app;
-let auth;
-let db;
-let storage;
-
-// Singleton pattern to initialize Firebase app
-const initializeFirebaseApp = (config: FirebaseOptions) => {
-    if (!getApps().length) {
-        app = initializeApp(config);
-    } else {
-        app = getApp();
-    }
-    auth = getAuth(app);
-    db = getFirestore(app);
-    storage = getStorage(app);
+// --- Firebase Configuration ---
+// This configuration is used for both client-side and server-side operations.
+// It's safe to expose this on the client-side as security is enforced by Firebase Rules.
+const firebaseConfig: FirebaseOptions = {
+    apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
+    authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
+    projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
+    storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
+    messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
+    appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
 };
 
-// Main initialization logic
+// --- Firebase App Initialization (Singleton) ---
+// This pattern ensures that we only initialize the app once.
+const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
+const auth = getAuth(app);
+const db = getFirestore(app);
+const storage = getStorage(app);
+
+// --- Emulator Connection (for development environment) ---
+// If the NEXT_PUBLIC_USE_FIREBASE_EMULATOR is set to 'true' in your .env.local file,
+// the app will connect to local emulators instead of the production Firebase services.
 if (process.env.NEXT_PUBLIC_USE_FIREBASE_EMULATOR === 'true') {
-    // In emulator mode, use a dummy config and connect to emulators
-    const firebaseConfig = {
-      "projectId": "demo-project",
-      "appId": "demo-app-id",
-      "storageBucket": "demo.appspot.com",
-      "apiKey": "demo-api-key",
-      "authDomain": "demo.firebaseapp.com",
-      "messagingSenderId": "demo-sender-id"
-    };
-    initializeFirebaseApp(firebaseConfig);
-    connectAuthEmulator(auth, "http://localhost:9099", { disableWarnings: true });
-} else if (typeof window !== 'undefined') {
-    // On the client-side, fetch config from API
-    // This avoids exposing server-only credentials to the client
-    fetch('/api/firebase-config')
-        .then(response => response.json())
-        .then(config => {
-            if (config.projectId) {
-                initializeFirebaseApp(config);
-            }
-        })
-        .catch(error => console.error("Failed to fetch Firebase config:", error));
-} else {
-    // On the server-side, use environment variables directly
-    const firebaseConfig = {
-      projectId: process.env.FIREBASE_PROJECT_ID,
-      appId: process.env.FIREBASE_APP_ID,
-      storageBucket: process.env.FIREBASE_STORAGE_BUCKET,
-      apiKey: process.env.FIREBASE_API_KEY,
-      authDomain: process.env.FIREBASE_AUTH_DOMAIN,
-      messagingSenderId: process.env.FIREBASE_MESSAGING_SENDER_ID,
-    };
-    initializeFirebaseApp(firebaseConfig);
+    console.log("Connecting to Firebase Emulators");
+    connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true });
+    connectFirestoreEmulator(db, "127.0.0.1", 8080);
+    connectStorageEmulator(storage, "127.0.0.1", 9199);
 }
 
-
-export { app, db, storage, auth };
+// --- Exports ---
+// Export the initialized Firebase services to be used throughout the app.
+export { app, auth, db, storage };
