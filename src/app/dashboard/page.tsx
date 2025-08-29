@@ -34,9 +34,9 @@ import {
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
+  AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogFooter,
 } from "@/components/ui/alert-dialog"
 import {
   DropdownMenu,
@@ -70,6 +70,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { cn } from '@/lib/utils';
+import { Logo } from '@/components/app/logo';
 
 
 export default function DashboardPage() {
@@ -374,8 +375,7 @@ export default function DashboardPage() {
   };
 
   const getThumbnailSrc = (item: StockItem) => {
-    if (!item.imageUrl || item.imageUrl.startsWith('https://picsum.photos')) return item.imageUrl;
-    if (item.imageUrl === '') return null;
+    if (!item.imageUrl || item.imageUrl.startsWith('https://picsum.photos') || item.imageUrl === '') return item.imageUrl;
     return item.imageUrl;
   };
 
@@ -420,73 +420,80 @@ export default function DashboardPage() {
                 </span>
               </Button>
             </DialogTrigger>
-            <DialogContent className="sm:max-w-lg">
-              <DialogHeader>
-                <DialogTitle>{isEditing ? 'Editar Item' : 'Adicionar Novo Item'}</DialogTitle>
-              </DialogHeader>
-              <form onSubmit={handleItemSubmit} className="grid gap-4 py-4">
-                 <div className="grid grid-cols-4 items-center gap-4">
-                    <Label className="text-right">Imagem</Label>
-                    <div className="col-span-3">
-                         {imagePreview && !showCamera && (
-                            <div className="relative w-full aspect-video rounded-md overflow-hidden group">
-                                <Image src={imagePreview} alt="Pré-visualização do item" fill objectFit="cover" />
-                                <Button
-                                    variant="destructive"
-                                    size="icon"
-                                    className="absolute top-2 right-2 h-6 w-6 opacity-0 group-hover:opacity-100"
-                                    onClick={() => setImagePreview(null)}
-                                >
-                                    <X className="h-4 w-4"/>
-                                </Button>
-                            </div>
-                        )}
-                        {!imagePreview && !showCamera &&(
-                            <div className="flex gap-2">
-                                <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()}>
-                                    <Upload className="mr-2"/>
-                                    Upload
-                                </Button>
-                                 <Button type="button" variant="outline" onClick={() => setShowCamera(true)}>
-                                    <Camera className="mr-2"/>
-                                    Tirar Foto
-                                </Button>
-                                <input type="file" ref={fileInputRef} onChange={handleFileChange} accept="image/*" className="hidden"/>
-                            </div>
-                        )}
-                        {showCamera && (
-                             <div className="space-y-2">
-                                <video ref={videoRef} className="w-full aspect-video rounded-md bg-muted" autoPlay muted />
-                                {hasCameraPermission === false && (
-                                     <Alert variant="destructive">
-                                        <AlertTitle>Acesso à câmera necessário</AlertTitle>
-                                        <AlertDescription>
-                                            Por favor, permita o acesso à câmera para usar este recurso.
-                                        </AlertDescription>
-                                    </Alert>
-                                )}
-                                <div className="flex justify-end gap-2">
-                                    <Button type="button" variant="secondary" onClick={() => setShowCamera(false)}>Cancelar</Button>
-                                    <Button type="button" onClick={handleCapture}>Capturar</Button>
-                                </div>
-                                <canvas ref={canvasRef} className="hidden"></canvas>
-                             </div>
+            <DialogContent className="sm:max-w-lg overflow-visible">
+                <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2">
+                    <div className="bg-background p-2 rounded-full border shadow-lg">
+                        {systemSettings.logoUrl ? (
+                            <Image src={systemSettings.logoUrl} alt="Logo" width={40} height={40} className="h-10 w-10" />
+                        ) : (
+                            <Logo className="h-10 w-10 text-primary" />
                         )}
                     </div>
+                </div>
+              <DialogHeader className="pt-8 text-center">
+                <DialogTitle className="font-heading text-2xl">{isEditing ? 'Editar Item' : 'Adicionar Novo Item'}</DialogTitle>
+              </DialogHeader>
+              <form onSubmit={handleItemSubmit} className="grid auto-rows-max items-start gap-4">
+                 <div className="space-y-2">
+                    <Label>Imagem</Label>
+                     {imagePreview && !showCamera && (
+                        <div className="relative w-full aspect-video rounded-md overflow-hidden group">
+                             {imagePreview && <Image src={imagePreview} alt="Pré-visualização do item" fill objectFit="cover" />}
+                            <Button
+                                variant="destructive"
+                                size="icon"
+                                className="absolute top-2 right-2 h-6 w-6 opacity-0 group-hover:opacity-100"
+                                onClick={() => setImagePreview(null)}
+                            >
+                                <X className="h-4 w-4"/>
+                            </Button>
+                        </div>
+                    )}
+                    {!imagePreview && !showCamera &&(
+                        <div className="flex gap-2">
+                            <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()}>
+                                <Upload className="mr-2"/>
+                                Upload
+                            </Button>
+                             <Button type="button" variant="outline" onClick={() => setShowCamera(true)}>
+                                <Camera className="mr-2"/>
+                                Tirar Foto
+                            </Button>
+                            <input type="file" ref={fileInputRef} onChange={handleFileChange} accept="image/*" className="hidden"/>
+                        </div>
+                    )}
+                    {showCamera && (
+                         <div className="space-y-2">
+                            <video ref={videoRef} className="w-full aspect-video rounded-md bg-muted" autoPlay muted />
+                            {hasCameraPermission === false && (
+                                 <Alert variant="destructive">
+                                    <AlertTitle>Acesso à câmera necessário</AlertTitle>
+                                    <AlertDescription>
+                                        Por favor, permita o acesso à câmera para usar este recurso.
+                                    </AlertDescription>
+                                </Alert>
+                            )}
+                            <div className="flex justify-end gap-2">
+                                <Button type="button" variant="secondary" onClick={() => setShowCamera(false)}>Cancelar</Button>
+                                <Button type="button" onClick={handleCapture}>Capturar</Button>
+                            </div>
+                            <canvas ref={canvasRef} className="hidden"></canvas>
+                         </div>
+                    )}
                  </div>
 
-                <div className="grid grid-cols-4 items-center gap-4">
-                  <Label htmlFor="name" className="text-right">
-                    Nome
+                <div className="grid gap-2">
+                  <Label htmlFor="name">
+                    Nome do Item
                   </Label>
-                  <Input id="name" name="name" className="col-span-3" required defaultValue={editingItem?.name} />
+                  <Input id="name" name="name" required defaultValue={editingItem?.name} placeholder="Ex: Seringa Descartável 10ml"/>
                 </div>
-                 <div className="grid grid-cols-4 items-center gap-4">
-                  <Label htmlFor="category" className="text-right">
+                 <div className="grid gap-2">
+                  <Label htmlFor="category">
                     Categoria
                   </Label>
                    <Select name="category" required defaultValue={editingItem?.category}>
-                    <SelectTrigger className="col-span-3">
+                    <SelectTrigger>
                       <SelectValue placeholder="Selecione uma categoria" />
                     </SelectTrigger>
                     <SelectContent>
@@ -499,12 +506,12 @@ export default function DashboardPage() {
                   </Select>
                 </div>
                  <div className="grid grid-cols-2 gap-4">
-                    <div className="grid grid-cols-4 items-center gap-x-4 gap-y-2">
-                        <Label htmlFor="unit" className="text-right col-span-1">
+                    <div className="grid gap-2">
+                        <Label htmlFor="unit">
                             Unidade
                         </Label>
                         <Select name="unit" required defaultValue={editingItem?.unit}>
-                            <SelectTrigger className="col-span-3">
+                            <SelectTrigger>
                             <SelectValue placeholder="Unid." />
                             </SelectTrigger>
                             <SelectContent>
@@ -516,23 +523,23 @@ export default function DashboardPage() {
                             </SelectContent>
                         </Select>
                     </div>
-                     <div className="grid grid-cols-4 items-center gap-x-4 gap-y-2">
-                        <Label htmlFor="minimumQuantity" className="text-right col-span-2">
-                            Qtd. Mín.
+                     <div className="grid gap-2">
+                        <Label htmlFor="minimumQuantity">
+                            Qtd. Mínima
                         </Label>
-                        <Input id="minimumQuantity" name="minimumQuantity" type="number" className="col-span-2" required defaultValue={editingItem?.minimumQuantity} />
+                        <Input id="minimumQuantity" name="minimumQuantity" type="number" required defaultValue={editingItem?.minimumQuantity} placeholder="0"/>
                     </div>
                 </div>
-                <div className="grid grid-cols-4 items-center gap-4">
-                  <Label htmlFor="expirationDate" className="text-right">
-                    Validade
+                <div className="grid gap-2">
+                  <Label htmlFor="expirationDate">
+                    Data de Validade
                   </Label>
                    <Popover>
                         <PopoverTrigger asChild>
                             <Button
                             variant={"outline"}
                             className={cn(
-                                "col-span-3 justify-start text-left font-normal",
+                                "w-full justify-start text-left font-normal",
                                 !expirationDate && "text-muted-foreground"
                             )}
                             >
@@ -550,12 +557,12 @@ export default function DashboardPage() {
                         </PopoverContent>
                     </Popover>
                 </div>
-                 <div className="grid grid-cols-4 items-center gap-4">
-                  <Label htmlFor="location" className="text-right">
-                    Local
+                 <div className="grid gap-2">
+                  <Label htmlFor="location">
+                    Local de Armazenamento
                   </Label>
                    <Select name="location" defaultValue={editingItem?.location}>
-                    <SelectTrigger className="col-span-3">
+                    <SelectTrigger>
                       <SelectValue placeholder="Selecione um local (opcional)" />
                     </SelectTrigger>
                     <SelectContent>
@@ -568,9 +575,9 @@ export default function DashboardPage() {
                     </SelectContent>
                   </Select>
                 </div>
-                <DialogFooter>
+                <DialogFooter className="flex-row justify-end space-x-2 pt-4">
                   <DialogClose asChild>
-                    <Button type="button" variant="secondary">
+                    <Button type="button" variant="outline">
                       Cancelar
                     </Button>
                   </DialogClose>
@@ -667,7 +674,7 @@ export default function DashboardPage() {
                 return (
                 <TableRow key={item.id}>
                   <TableCell className="hidden sm:table-cell">
-                    {thumbnailSrc && (
+                    {thumbnailSrc ? (
                     <Dialog>
                       <DialogTrigger asChild>
                         <button className="focus:outline-none">
@@ -686,7 +693,6 @@ export default function DashboardPage() {
                           <DialogTitle>{item.name}</DialogTitle>
                         </DialogHeader>
                         <div className="mt-4">
-                          {item.imageUrl && (
                            <Image
                             alt={`Imagem de ${item.name}`}
                             className="aspect-video rounded-md object-contain w-full"
@@ -695,12 +701,10 @@ export default function DashboardPage() {
                             width={400}
                             data-ai-hint={item.dataAiHint}
                           />
-                          )}
                         </div>
                       </DialogContent>
                     </Dialog>
-                    )}
-                    {!thumbnailSrc && (
+                    ) : (
                       <div className="aspect-square h-10 w-10 bg-muted rounded-md flex items-center justify-center">
                         <File className="h-5 w-5 text-muted-foreground" />
                       </div>
