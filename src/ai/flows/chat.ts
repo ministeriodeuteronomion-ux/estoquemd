@@ -42,12 +42,21 @@ const searchStockTool = ai.defineTool(
     if (!lowerCaseQuery) {
         return [];
     }
+    
+    // Split the search query into individual words
+    const queryWords = lowerCaseQuery.split(/\s+/).filter(Boolean);
 
     return stockItems.filter(item => {
-        const nameMatch = item.name.toLowerCase().includes(lowerCaseQuery);
-        const categoryMatch = item.category.toLowerCase().includes(lowerCaseQuery);
-        const locationMatch = item.location?.toLowerCase().includes(lowerCaseQuery);
-        return nameMatch || categoryMatch || locationMatch;
+        const itemNameLower = item.name.toLowerCase();
+        const categoryLower = item.category.toLowerCase();
+        const locationLower = item.location?.toLowerCase() || '';
+
+        // Check if any of the query words are present in the item's details
+        return queryWords.some(word => 
+            itemNameLower.includes(word) || 
+            categoryLower.includes(word) || 
+            locationLower.includes(word)
+        );
     });
   }
 );
