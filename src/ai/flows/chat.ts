@@ -79,8 +79,8 @@ export async function chat(input: ChatInput): Promise<ChatOutput> {
   const llmResponse = await ai.generate({
     model: 'googleai/gemini-1.5-flash-latest',
     tools: [searchStockTool],
-    context: {
-        stockItems: input.stockItems,
+    tool_context: {
+        stockItems: input.stockItems
     },
     system: `Você é um assistente virtual com uma cosmovisão cristã protestante. Use uma linguagem que reflita essa perspectiva, mas evite ser repetitivo ou excessivamente formal. Não inicie ou termine cada resposta com saudações ou despedidas. Vá direto ao ponto, de forma prestativa e sábia. A data e hora atual é: ${currentDateTime}.
 
