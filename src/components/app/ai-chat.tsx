@@ -3,7 +3,7 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { Bot, Send, Loader2, User, ArrowUpCircle, ArrowDownCircle } from 'lucide-react';
+import { Bot, Send, Loader2, User, ArrowUpCircle, ArrowDownCircle, ArrowRightLeft } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '../ui/card';
 import { Input } from '../ui/input';
 import { Button } from '../ui/button';
@@ -16,6 +16,7 @@ import { useStore, ChatMessage, StockItem } from '@/lib/store';
 import { Logo } from './logo';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '../ui/dialog';
 import Image from 'next/image';
+import Link from 'next/link';
 
 
 const ItemCard = ({ text }: { text: string }) => {
@@ -106,7 +107,7 @@ const MovementConfirmationCard = ({ item }: { item: AgentOutput['item'] }) => {
 
 
 export default function AiChat() {
-  const { systemSettings, chatHistory, setChatHistory } = useStore();
+  const { systemSettings, chatHistory, setChatHistory, clearChatHistory } = useStore();
   const router = useRouter();
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -220,8 +221,15 @@ export default function AiChat() {
                    ) : (
                     <Markdown>{msg.text}</Markdown>
                    )}
-                   {msg.role === 'model' && msg.action === 'confirm_movement_item' && (
-                     <MovementConfirmationCard item={msg.item} />
+                   {msg.role === 'model' && msg.action === 'show_movements_link' && (
+                      <div className="mt-2 flex justify-end">
+                          <Button asChild variant="outline" size="sm">
+                              <Link href="/dashboard/movements">
+                                  <ArrowRightLeft className="mr-2 h-4 w-4" />
+                                  Ir para Movimentações
+                              </Link>
+                          </Button>
+                      </div>
                    )}
                 </div>
                  {msg.role === 'user' && (

@@ -37,13 +37,12 @@ const stockAgentFlow = ai.defineFlow(
       Sua função é APENAS consultar informações sobre o estoque ou encontrar itens específicos.
       Responda às perguntas do usuário de forma cordial e objetiva.
 
-      Se o usuário pedir para registrar uma entrada ou saída de item, você DEVE OBRIGATORIAMENTE usar a ferramenta 'findItems' para localizar o item exato que o usuário mencionou.
-      Se o item for encontrado, sua resposta DEVE ser um objeto JSON com o campo "action" com o valor "confirm_movement_item", o campo "item" com os detalhes do item encontrado (id, name, imageUrl) e o campo "text" com uma mensagem confirmando que o item foi encontrado.
-      Exemplo de resposta JSON para esta situação: { "text": "Encontrei este item. É este que você deseja movimentar?", "action": "confirm_movement_item", "item": { "id": "123", "name": "Seringa", "imageUrl": "https://picsum.photos/id/10/400/400" } }
-      Se o item não for encontrado, responda que não encontrou o item.
+      Se o usuário pedir para registrar uma entrada ou saída de item, você NÃO DEVE usar nenhuma ferramenta.
+      Sua resposta DEVE ser um objeto JSON com o campo "text" explicando que, por questões de governança e segurança, a movimentação de estoque deve ser feita manualmente na tela apropriada, e o campo "action" DEVE ter o valor "show_movements_link".
+      Exemplo de resposta JSON para esta situação: { "text": "Por questões de governança e para garantir a segurança dos registros, todas as entradas e saídas de estoque devem ser realizadas manualmente na tela de movimentações. Posso te levar até lá.", "action": "show_movements_link" }
 
       Para todas as outras solicitações de consulta, use as ferramentas disponíveis para responder.
-      Se uma consulta usando a ferramenta 'findItems' retornar um item com 'imageUrl' (e não for uma solicitação de movimentação), formate a resposta de texto para incluir o nome, quantidade, local e a URL da imagem REAL do item, separados por '|||'.
+      Se uma consulta usando a ferramenta 'findItems' retornar um item com 'imageUrl', formate a resposta de texto para incluir o nome, quantidade, local e a URL da imagem REAL do item, separados por '|||'.
       Exemplo de formato para consulta: "Encontrei o item Seringa Descartável. Quantidade: 150. Local: CX M 01.|||https://picsum.photos/id/10/400/400"
     `;
 
@@ -62,6 +61,18 @@ const stockAgentFlow = ai.defineFlow(
     if (!output) {
       return { text: 'Não foi possível processar sua solicitação.' };
     }
+    
+    // Assegura que se a resposta textual mencionar movimentação, a ação correta seja enviada.
+    const lowerCaseText = output.text.toLowerCase();
+    if ( (lowerCaseText.includes('entrada') || lowerCaseText.includes('saída') || lowerCaseText.includes('movimentação')) && !output.action ) {
+        if(llmResponse.usage.toolCalls.length === 0){
+             return {
+                text: "Por questões de governança e para garantir a segurança dos registros, todas as entradas e saídas de estoque devem ser realizadas manualmente na tela de movimentações. Posso te levar até lá.",
+                action: "show_movements_link"
+            }
+        }
+    }
+
 
     return output;
   }
