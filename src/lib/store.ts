@@ -2,7 +2,7 @@
 import { create } from 'zustand';
 import { produce } from 'immer';
 import { sendLowStockEmail } from './email';
-import { db } from './firebase';
+import { db, auth } from './firebase';
 import { collection, getDocs, addDoc, updateDoc, deleteDoc, doc, query, where, writeBatch, serverTimestamp, orderBy, Timestamp, getDoc, setDoc } from 'firebase/firestore';
 
 
@@ -132,7 +132,7 @@ type StoreState = {
   removeManagementItem: (collectionName: 'categories' | 'locations' | 'units', id: string) => Promise<void>;
   
   fetchUsers: () => Promise<void>;
-  addUser: (user: Omit<User, 'id' | 'avatarUrl' | 'status' | 'role'>, performingUser: User) => Promise<void>;
+  addUser: (user: Omit<User, 'id'>, performingUser: User) => Promise<void>;
   updateUser: (user: User, performingUser: User) => Promise<void>;
   updateUserProfile: (userId: string, data: { name?: string; avatarUrl?: string }) => Promise<void>;
   updateUserPreferences: (userId: string, preferences: UserPreferences) => Promise<void>;
@@ -335,30 +335,35 @@ export const useStore = create<StoreState>()((set, get) => ({
         try {
             const usersCollection = collection(db, 'users');
             const snapshot = await getDocs(usersCollection);
+            // O id do documento do usuário no Firestore é o UID do Firebase Auth
             const users = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as User));
-            set({ users: users });
+            set({ users });
         } catch (error) {
             console.error("Error fetching users:", error);
         }
     },
     
+    // addUser agora é usado para criação por Admins. O signup tem sua própria lógica.
     addUser: async (user, performingUser) => {
         try {
-            const newUser: Omit<User, 'id'> = { 
-                ...user, 
-                role: 'User', // New users are always 'User' role
-                status: 'Pending Approval',
-                avatarUrl: `https://picsum.photos/seed/${Math.random()}/50/50`,
+             const newUserWithDefaults: Omit<User, 'id'> = {
+                ...user,
+                status: 'Active',
+                avatarUrl: `https://picsum.photos/seed/${Math.random()}/100/100`,
                 preferences: {
                     lowStockEmailAlerts: false,
                     newsAndUpdatesEmails: false,
-                }
-            };
-            const docRef = await addDoc(collection(db, 'users'), newUser);
-            const finalUser = { ...newUser, id: docRef.id };
+                },
+             };
+            // Aqui, a senha deve ser criada de forma segura, talvez enviando um link de definição de senha.
+            // Por enquanto, o usuário não conseguirá logar até que a senha seja definida.
+            const docRef = await addDoc(collection(db, 'users'), newUserWithDefaults);
+            const finalUser = { ...newUserWithDefaults, id: docRef.id };
+
             set(produce((state: StoreState) => {
                 state.users.unshift(finalUser);
             }));
+
             await get().logUserActivity({
                 performingUserId: performingUser.id,
                 performingUserName: performingUser.name,
@@ -443,6 +448,8 @@ export const useStore = create<StoreState>()((set, get) => ({
         const userToDelete = get().users.find(u => u.id === id);
         if (!userToDelete) return;
         
+        // CUIDADO: Esta função não remove o usuário do Firebase Auth.
+        // Em um app de produção, você precisaria de uma Cloud Function para isso.
         try {
             await deleteDoc(doc(db, 'users', id));
             set(produce((state: StoreState) => {

@@ -18,48 +18,91 @@ import { Label } from '@/components/ui/label';
 import { Logo } from '@/components/app/logo';
 import { useStore, User } from '@/lib/store';
 import { useToast } from '@/hooks/use-toast';
+import { auth } from '@/lib/firebase';
+import { createUserWithEmailAndPassword } from 'firebase/auth';
+import { doc, setDoc } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
+
 
 export default function SignupPage() {
   const router = useRouter();
   const { toast } = useToast();
-  const { addUser, systemSettings } = useStore();
+  const { systemSettings } = useStore();
+  const [isLoading, setIsLoading] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    setIsLoading(true);
     const formData = new FormData(e.currentTarget);
     const name = formData.get('full-name') as string;
     const email = formData.get('email') as string;
-    
-    // In a real app, you would have a more secure way to identify the performing user.
-    // For this prototype, we'll use a mock "system" user for the signup action.
-    const systemUser: User = {
-        id: 'system',
-        name: 'Sistema',
-        email: 'system@internal.com',
-        role: 'Admin',
-        status: 'Active'
-    };
+    const password = formData.get('password') as string;
 
-    if (!name || !email) {
+    if (!name || !email || !password) {
       toast({
         variant: 'destructive',
         title: 'Campos obrigatórios',
-        description: 'Por favor, preencha nome e email.',
+        description: 'Por favor, preencha todos os campos.',
       });
+      setIsLoading(false);
       return;
     }
 
-    addUser({ 
-      name, 
-      email, 
-    }, systemUser);
+    try {
+      // 1. Criar usuário no Firebase Authentication
+      const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+      const firebaseUser = userCredential.user;
 
-    toast({
-      title: 'Cadastro enviado!',
-      description: 'Sua conta foi criada e está aguardando aprovação de um administrador.',
-    });
+      // 2. Criar documento do usuário no Firestore
+      const newUser: Omit<User, 'id'> = {
+        name,
+        email,
+        role: 'User',
+        status: 'Pending Approval',
+        avatarUrl: `https://picsum.photos/seed/${firebaseUser.uid}/100/100`,
+        preferences: {
+          lowStockEmailAlerts: false,
+          newsAndUpdatesEmails: false,
+        },
+      };
 
-    router.push('/login');
+      // Usar o UID do Auth como ID do documento no Firestore
+      await setDoc(doc(db, 'users', firebaseUser.uid), newUser);
+
+      // 3. Logar a atividade (opcional, mas bom ter)
+      // A função logUserActivity precisa ser adaptada para poder ser chamada sem um "performingUser" logado
+      // Por enquanto, vamos pular esta etapa no signup.
+
+      toast({
+        title: 'Cadastro enviado!',
+        description: 'Sua conta foi criada e está aguardando aprovação de um administrador.',
+      });
+
+      router.push('/login');
+
+    } catch (error: any) {
+      let description = 'Ocorreu um erro desconhecido.';
+      switch (error.code) {
+        case 'auth/email-already-in-use':
+          description = 'Este e-mail já está em uso. Tente fazer login ou use outro e-mail.';
+          break;
+        case 'auth/weak-password':
+          description = 'A senha é muito fraca. Por favor, use pelo menos 6 caracteres.';
+          break;
+        case 'auth/invalid-email':
+          description = 'O formato do e-mail é inválido.';
+          break;
+        default:
+          console.error("Firebase Auth Error:", error);
+      }
+      toast({
+        variant: 'destructive',
+        title: 'Erro no Cadastro',
+        description: description,
+      });
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -80,7 +123,7 @@ export default function SignupPage() {
           <form onSubmit={handleSubmit} className="grid gap-4">
             <div className="grid gap-2">
               <Label htmlFor="full-name">Nome Completo</Label>
-              <Input id="full-name" name="full-name" placeholder="Seu Nome" required />
+              <Input id="full-name" name="full-name" placeholder="Seu Nome" required disabled={isLoading} />
             </div>
             <div className="grid gap-2">
               <Label htmlFor="email">Email</Label>
@@ -90,14 +133,15 @@ export default function SignupPage() {
                 type="email"
                 placeholder="m@example.com"
                 required
+                disabled={isLoading}
               />
             </div>
             <div className="grid gap-2">
               <Label htmlFor="password">Senha</Label>
-              <Input id="password" name="password" type="password" required/>
+              <Input id="password" name="password" type="password" required disabled={isLoading}/>
             </div>
-            <Button type="submit" className="w-full">
-               Criar conta
+            <Button type="submit" className="w-full" disabled={isLoading}>
+               {isLoading ? 'Criando conta...' : 'Criar conta'}
             </Button>
           </form>
           <div className="mt-4 text-center text-sm">

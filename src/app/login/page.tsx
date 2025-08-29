@@ -18,56 +18,106 @@ import { Label } from '@/components/ui/label';
 import { Logo } from '@/components/app/logo';
 import { useStore } from '@/lib/store';
 import { useToast } from '@/hooks/use-toast';
+import { auth } from '@/lib/firebase';
+import { signInWithEmailAndPassword } from 'firebase/auth';
+import { doc, getDoc } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
 
 
 export default function LoginPage() {
   const router = useRouter();
   const { toast } = useToast();
-  const users = useStore(state => state.users);
+  const usersFromStore = useStore(state => state.users);
   const { systemSettings } = useStore();
+  const [isLoading, setIsLoading] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    setIsLoading(true);
     const formData = new FormData(e.currentTarget);
     const email = formData.get('email') as string;
+    const password = formData.get('password') as string;
     
-    const user = users.find(u => u.email.toLowerCase() === email.toLowerCase());
+    try {
+        const userCredential = await signInWithEmailAndPassword(auth, email, password);
+        const firebaseUser = userCredential.user;
 
-    if (!user) {
+        // Após o login no Auth, buscar os dados do usuário no Firestore
+        const userDocRef = doc(db, "users", firebaseUser.uid);
+        const userDocSnap = await getDoc(userDocRef);
+
+        if (!userDocSnap.exists()) {
+             toast({
+                variant: 'destructive',
+                title: 'Erro de Login',
+                description: 'Não foi possível encontrar os dados deste usuário.',
+            });
+            setIsLoading(false);
+            return;
+        }
+        
+        const userData = userDocSnap.data();
+
+        if (userData.status === 'Blocked') {
+            toast({
+                variant: 'destructive',
+                title: 'Acesso Bloqueado',
+                description: 'Este usuário está bloqueado. Por favor, contate o suporte.',
+            });
+            setIsLoading(false);
+            return;
+        }
+
+        if (userData.status === 'Pending Approval') {
+            toast({
+                variant: 'destructive',
+                title: 'Acesso Pendente',
+                description: 'Seu cadastro ainda não foi aprovado por um administrador.',
+            });
+            setIsLoading(false);
+            return;
+        }
+        
+         if (userData.status === 'Rejected') {
+            toast({
+                variant: 'destructive',
+                title: 'Acesso Rejeitado',
+                description: 'Seu cadastro foi rejeitado. Contate o suporte para mais informações.',
+            });
+            setIsLoading(false);
+            return;
+        }
+
         toast({
+            title: 'Login bem-sucedido!',
+            description: 'Redirecionando para o painel...',
+        });
+
+        router.push('/dashboard');
+
+    } catch (error: any) {
+        let description = 'Ocorreu um erro desconhecido.';
+        switch (error.code) {
+            case 'auth/user-not-found':
+            case 'auth/wrong-password':
+            case 'auth/invalid-credential':
+                description = 'E-mail ou senha inválidos. Por favor, verifique e tente novamente.';
+                break;
+            case 'auth/invalid-email':
+                description = 'O formato do e-mail é inválido.';
+                break;
+            default:
+                console.error("Firebase Auth Error:", error);
+        }
+         toast({
             variant: 'destructive',
             title: 'Erro de Login',
-            description: 'Usuário não encontrado. Verifique seu e-mail.',
+            description: description,
         });
-        return;
+    } finally {
+        setIsLoading(false);
     }
-
-    if (user.status === 'Blocked') {
-        toast({
-            variant: 'destructive',
-            title: 'Acesso Bloqueado',
-            description: 'Este usuário está bloqueado. Por favor, contate o suporte.',
-        });
-        return;
-    }
-
-     if (user.status === 'Pending Approval') {
-      toast({
-        variant: 'destructive',
-        title: 'Acesso Pendente',
-        description:
-          'Seu cadastro ainda não foi aprovado por um administrador.',
-      });
-      return;
-    }
-
-    toast({
-        title: 'Login bem-sucedido!',
-        description: 'Redirecionando para o painel...',
-    });
-
-    // In a real app, you'd set some session state here
-    router.push('/dashboard');
   }
 
   return (
@@ -96,6 +146,7 @@ export default function LoginPage() {
                 type="email"
                 placeholder="m@example.com"
                 required
+                disabled={isLoading}
               />
             </div>
             <div className="grid gap-2">
@@ -108,10 +159,10 @@ export default function LoginPage() {
                   Esqueceu a senha?
                 </Link>
                </div>
-               <Input id="password" name="password" type="password" required />
+               <Input id="password" name="password" type="password" required disabled={isLoading}/>
              </div>
-            <Button type="submit" className="w-full">
-              Login
+            <Button type="submit" className="w-full" disabled={isLoading}>
+              {isLoading ? 'Entrando...' : 'Login'}
             </Button>
           </form>
           <div className="mt-4 text-center text-sm">
