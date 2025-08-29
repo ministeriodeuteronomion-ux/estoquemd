@@ -1,20 +1,14 @@
+
 'use client';
 
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-  DialogDescription,
-} from '@/components/ui/dialog';
+import { Card, CardHeader, CardTitle, CardContent, CardFooter } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Bot, Send, Loader, User } from 'lucide-react';
+import { Bot, Send, Loader, User, X } from 'lucide-react';
 import { chatFlow } from '@/ai/flows/chat-flow';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
+import { Avatar, AvatarFallback } from '../ui/avatar';
 import { cn } from '@/lib/utils';
 import ReactMarkdown from 'react-markdown';
 
@@ -24,14 +18,21 @@ type Message = {
     content: string;
 };
 
-export default function AiChatDialog({ open, onOpenChange }: { open: boolean, onOpenChange: (open: boolean) => void }) {
+export default function AiChatDialog() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const scrollAreaRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (scrollAreaRef.current) {
+      scrollAreaRef.current.scrollTop = scrollAreaRef.current.scrollHeight;
+    }
+  }, [messages]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!input.trim()) return;
+    if (!input.trim() || isLoading) return;
 
     const userMessage: Message = { role: 'user', content: input };
     setMessages(prev => [...prev, userMessage]);
@@ -57,74 +58,80 @@ export default function AiChatDialog({ open, onOpenChange }: { open: boolean, on
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg flex flex-col h-[70vh]">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2"><Bot /> Assistente de IA</DialogTitle>
-          <DialogDescription>
-            Faça perguntas sobre seus dados ou peça ajuda para realizar tarefas.
-          </DialogDescription>
-        </DialogHeader>
+    <Card className="flex flex-col h-[60vh] w-full shadow-xl border-none">
+        <CardHeader className="flex flex-row items-center justify-between p-4 border-b">
+          <CardTitle className="flex items-center gap-2 text-lg font-heading"><Bot /> Assistente de IA</CardTitle>
+          {/* A `PopoverClose` poderia ser adicionada aqui, mas o comportamento padrão já fecha ao clicar fora. */}
+        </CardHeader>
         
-        <ScrollArea className="flex-1 p-4 border rounded-md">
-           <div className="space-y-4">
-            {messages.map((message, index) => (
-              <div
-                key={index}
-                className={cn(
-                  'flex items-start gap-3',
-                  message.role === 'user' ? 'justify-end' : 'justify-start'
-                )}
-              >
-                {message.role === 'model' && (
-                  <Avatar className="h-8 w-8">
-                    <AvatarFallback><Bot className="h-4 w-4"/></AvatarFallback>
-                  </Avatar>
-                )}
+        <CardContent className="flex-1 p-0">
+          <ScrollArea className="h-full">
+            <div className="p-4 space-y-4">
+              {messages.length === 0 && (
+                <div className="text-center text-sm text-muted-foreground py-8">
+                  Pergunte-me qualquer coisa sobre seu inventário!
+                </div>
+              )}
+              {messages.map((message, index) => (
                 <div
+                  key={index}
                   className={cn(
-                    'p-3 rounded-lg max-w-sm prose prose-sm dark:prose-invert',
-                    message.role === 'user'
-                      ? 'bg-primary text-primary-foreground'
-                      : 'bg-muted'
+                    'flex items-start gap-3',
+                    message.role === 'user' ? 'justify-end' : 'justify-start'
                   )}
                 >
-                  <ReactMarkdown>{message.content}</ReactMarkdown>
-                </div>
-                 {message.role === 'user' && (
-                  <Avatar className="h-8 w-8">
-                    <AvatarFallback><User className="h-4 w-4"/></AvatarFallback>
-                  </Avatar>
-                )}
-              </div>
-            ))}
-             {isLoading && (
-               <div className="flex items-start gap-3 justify-start">
-                   <Avatar className="h-8 w-8">
+                  {message.role === 'model' && (
+                    <Avatar className="h-8 w-8 bg-primary/10 text-primary">
                       <AvatarFallback><Bot className="h-4 w-4"/></AvatarFallback>
                     </Avatar>
-                    <div className="p-3 rounded-lg bg-muted flex items-center">
-                        <Loader className="h-5 w-5 animate-spin"/>
-                    </div>
+                  )}
+                  <div
+                    className={cn(
+                      'p-3 rounded-lg max-w-sm prose prose-sm dark:prose-invert',
+                      message.role === 'user'
+                        ? 'bg-primary text-primary-foreground'
+                        : 'bg-muted'
+                    )}
+                  >
+                    <ReactMarkdown components={{ p: ({node, ...props}) => <p className="m-0" {...props} /> }}>
+                      {message.content}
+                    </ReactMarkdown>
+                  </div>
+                   {message.role === 'user' && (
+                    <Avatar className="h-8 w-8">
+                      <AvatarFallback><User className="h-4 w-4"/></AvatarFallback>
+                    </Avatar>
+                  )}
                 </div>
-             )}
-           </div>
-        </ScrollArea>
+              ))}
+               {isLoading && (
+                 <div className="flex items-start gap-3 justify-start">
+                     <Avatar className="h-8 w-8">
+                        <AvatarFallback><Bot className="h-4 w-4"/></AvatarFallback>
+                      </Avatar>
+                      <div className="p-3 rounded-lg bg-muted flex items-center">
+                          <Loader className="h-5 w-5 animate-spin"/>
+                      </div>
+                  </div>
+               )}
+             </div>
+          </ScrollArea>
+        </CardContent>
 
-        <DialogFooter>
+        <CardFooter className="p-4 border-t">
           <form onSubmit={handleSubmit} className="w-full flex items-center gap-2">
             <Input
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder="Pergunte algo..."
               disabled={isLoading}
+              autoFocus
             />
             <Button type="submit" size="icon" disabled={isLoading}>
               <Send className="h-4 w-4" />
             </Button>
           </form>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </CardFooter>
+    </Card>
   );
 }

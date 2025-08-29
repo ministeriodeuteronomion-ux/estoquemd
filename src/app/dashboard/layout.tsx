@@ -36,6 +36,7 @@ import {
   SidebarMenuSubButton,
   SidebarMenuSubContent,
 } from '@/components/ui/sidebar';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 
 import {
   Avatar,
@@ -373,15 +374,28 @@ export default function DashboardLayout({
           {children}
         </main>
         <MovementDialog />
-         <Button
-            size="icon"
-            className="fixed bottom-6 right-6 h-12 w-12 rounded-full shadow-lg z-50"
-            onClick={() => setAiChatOpen(true)}
-        >
-            <Bot className="h-6 w-6" />
-            <span className="sr-only">Abrir Chat de IA</span>
-        </Button>
-        <AiChatDialog open={isAiChatOpen} onOpenChange={setAiChatOpen} />
+
+        <Popover open={isAiChatOpen} onOpenChange={setAiChatOpen}>
+            <PopoverTrigger asChild>
+                 <Button
+                    size="icon"
+                    className="fixed bottom-6 right-6 h-12 w-12 rounded-full shadow-lg z-50"
+                    aria-haspopup="dialog"
+                >
+                    <Bot className="h-6 w-6" />
+                    <span className="sr-only">Abrir Chat de IA</span>
+                </Button>
+            </PopoverTrigger>
+            <PopoverContent 
+                side="top" 
+                align="end" 
+                className="w-80 sm:w-96 p-0 mb-2"
+                onOpenAutoFocus={(e) => e.preventDefault()}
+            >
+                <AiChatDialog />
+            </PopoverContent>
+        </Popover>
+
       </SidebarInset>
     </SidebarProvider>
   );
