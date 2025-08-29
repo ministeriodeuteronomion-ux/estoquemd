@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useStore } from '@/lib/store';
 import type { ManagementItem } from '@/lib/store';
 import { Button } from '@/components/ui/button';
@@ -31,14 +31,14 @@ function ManagementSection({
   title: string;
   description: string;
   items: ManagementItem[];
-  addItem: (name: string) => boolean;
+  addItem: (name: string) => Promise<boolean>;
   removeItem: (id: string, name: string) => void;
   itemName: string;
 }) {
   const [newItemName, setNewItemName] = useState('');
   const { toast } = useToast();
 
-  const handleAddItem = (e: React.FormEvent) => {
+  const handleAddItem = async (e: React.FormEvent) => {
     e.preventDefault();
     if (newItemName.trim() === '') {
       toast({
@@ -48,7 +48,7 @@ function ManagementSection({
       });
       return;
     }
-    const success = addItem(newItemName.trim());
+    const success = await addItem(newItemName.trim());
     if (success) {
         toast({
             title: 'Sucesso!',
@@ -125,20 +125,34 @@ function ManagementSection({
 
 export default function ManagementPage() {
   const { 
-      categories, addCategory, removeCategory, 
-      locations, addLocation, removeLocation, 
-      units, addUnit, removeUnit,
+      categories, 
+      locations, 
+      units,
+      addManagementItem,
+      removeManagementItem,
+      fetchManagementItems,
       stockItems,
       systemSettings
   } = useStore();
   const { toast } = useToast();
 
+  useEffect(() => {
+    fetchManagementItems();
+  }, [fetchManagementItems]);
+
   const createRemoveHandler = (
     type: 'category' | 'location' | 'unit', 
-    removerFn: (id: string) => void
     ) => {
     return (id: string, name: string) => {
-      const isInUse = stockItems.some(item => item[type] === name);
+      const collectionName = `${type}s` as 'categories' | 'locations' | 'units';
+      const fieldName = type;
+      
+      const isInUse = stockItems.some(item => {
+        if (fieldName === 'category') return item.category === name;
+        if (fieldName === 'location') return item.location === name;
+        if (fieldName === 'unit') return item.unit === name;
+        return false;
+      });
       
       if (isInUse) {
         toast({
@@ -149,7 +163,7 @@ export default function ManagementPage() {
         return;
       }
       
-      removerFn(id);
+      removeManagementItem(collectionName, id);
       toast({
           variant: 'default',
           title: 'Removido!',
@@ -158,9 +172,9 @@ export default function ManagementPage() {
     };
   };
 
-  const handleRemoveCategory = createRemoveHandler('category', removeCategory);
-  const handleRemoveLocation = createRemoveHandler('location', removeLocation);
-  const handleRemoveUnit = createRemoveHandler('unit', removeUnit);
+  const handleRemoveCategory = createRemoveHandler('category');
+  const handleRemoveLocation = createRemoveHandler('location');
+  const handleRemoveUnit = createRemoveHandler('unit');
 
   return (
     <div className="flex flex-1 flex-col gap-4">
@@ -181,7 +195,7 @@ export default function ManagementPage() {
             title="Categorias de Itens"
             description="Gerencie as categorias para organizar seus itens de estoque."
             items={categories}
-            addItem={addCategory}
+            addItem={(name) => addManagementItem('categories', name)}
             removeItem={handleRemoveCategory}
             itemName="Categoria"
           />
@@ -191,7 +205,7 @@ export default function ManagementPage() {
             title="Locais de Armazenamento"
             description="Gerencie os locais onde os itens são armazenados."
             items={locations}
-            addItem={addLocation}
+            addItem={(name) => addManagementItem('locations', name)}
             removeItem={handleRemoveLocation}
             itemName="Local"
           />
@@ -201,7 +215,7 @@ export default function ManagementPage() {
             title="Unidades de Medida"
             description="Gerencie as unidades de medida para os itens (ex: Unidade, Pacote, Kg)."
             items={units}
-            addItem={addUnit}
+            addItem={(name) => addManagementItem('units', name)}
             removeItem={handleRemoveUnit}
             itemName="Unidade"
           />

@@ -3,7 +3,7 @@ import { create } from 'zustand';
 import { produce } from 'immer';
 import { sendLowStockEmail } from './email';
 import { db } from './firebase';
-import { collection, getDocs, addDoc, updateDoc, deleteDoc, doc } from 'firebase/firestore';
+import { collection, getDocs, addDoc, updateDoc, deleteDoc, doc, query, where } from 'firebase/firestore';
 
 
 export type StockItem = {
@@ -89,17 +89,6 @@ export type MovementDialogState = {
   type: 'entry' | 'exit' | null;
 };
 
-
-const initialStockItems: StockItem[] = [];
-
-const initialMovements: Movement[] = [];
-
-const initialCategories: ManagementItem[] = [];
-
-const initialLocations: ManagementItem[] = [];
-
-const initialUnits: ManagementItem[] = [];
-
 const initialUsers: User[] = [
   {
     id: 'user-1',
@@ -114,6 +103,7 @@ const initialUsers: User[] = [
     }
   },
 ];
+
 
 const initialSystemSettings: SystemSettings = {
     logoUrl: null,
@@ -143,17 +133,14 @@ type StoreState = {
   systemSettings: SystemSettings;
   movementDialogState: MovementDialogState;
   fetchStockItems: () => Promise<void>;
-  addStockItem: (item: Omit<StockItem, 'id'>) => Promise<void>;
+  addStockItem: (item: Omit<StockItem, 'id' | 'quantity'>) => Promise<void>;
   updateStockItem: (item: StockItem) => Promise<void>;
   deleteStockItem: (id: string) => Promise<void>;
   addMovement: (movement: Omit<Movement, 'id' | 'date'>) => void;
   checkAndNotifyLowStock: (itemId: string, exitQuantity: number) => void;
-  addCategory: (name: string) => boolean;
-  removeCategory: (id: string) => void;
-  addLocation: (name: string) => boolean;
-  removeLocation: (id: string) => void;
-  addUnit: (name: string) => boolean;
-  removeUnit: (id: string) => void;
+  fetchManagementItems: () => Promise<void>;
+  addManagementItem: (collectionName: 'categories' | 'locations' | 'units', name: string) => Promise<boolean>;
+  removeManagementItem: (collectionName: 'categories' | 'locations' | 'units', id: string) => Promise<void>;
   addUser: (
     user: Omit<User, 'id' | 'avatarUrl' | 'status'>,
     performingUser: User
@@ -187,11 +174,11 @@ const translateStatus = (status: UserStatus): string => {
 
 
 export const useStore = create<StoreState>()((set, get) => ({
-    stockItems: initialStockItems,
-    movements: initialMovements,
-    categories: initialCategories,
-    locations: initialLocations,
-    units: initialUnits,
+    stockItems: [],
+    movements: [],
+    categories: [],
+    locations: [],
+    units: [],
     users: initialUsers,
     userActivityLog: [],
     systemSettings: initialSystemSettings,
@@ -215,9 +202,10 @@ export const useStore = create<StoreState>()((set, get) => ({
     },
 
     addStockItem: async (item) => {
-        const docRef = await addDoc(collection(db, 'stockItems'), item);
+        const itemWithQuantity = { ...item, quantity: 0 };
+        const docRef = await addDoc(collection(db, 'stockItems'), itemWithQuantity);
         set(produce((state: StoreState) => {
-            state.stockItems.unshift({ ...item, id: docRef.id });
+            state.stockItems.unshift({ ...itemWithQuantity, id: docRef.id });
         }));
     },
 
@@ -276,49 +264,43 @@ export const useStore = create<StoreState>()((set, get) => ({
         }
       }
     },
-    
-    addCategory: (name) => {
-        let success = false;
-        set(produce((state: StoreState) => {
-            if (!state.categories.some(c => c.name.toLowerCase() === name.toLowerCase())) {
-                state.categories.push({ id: generateId('cat'), name });
-                success = true;
-            }
-        }));
-        return success;
-    },
-    removeCategory: (id) => set(produce((state: StoreState) => {
-        state.categories = state.categories.filter(c => c.id !== id);
-    })),
-    
-    addLocation: (name) => {
-        let success = false;
-        set(produce((state: StoreState) => {
-            if (!state.locations.some(l => l.name.toLowerCase() === name.toLowerCase())) {
-                state.locations.push({ id: generateId('loc'), name });
-                success = true;
-            }
-        }));
-        return success;
-    },
-    removeLocation: (id) => set(produce((state: StoreState) => {
-        state.locations = state.locations.filter(l => l.id !== id);
-    })),
 
-    addUnit: (name) => {
-        let success = false;
-        set(produce((state: StoreState) => {
-            if (!state.units.some(u => u.name.toLowerCase() === name.toLowerCase())) {
-                state.units.push({ id: generateId('un'), name });
-                success = true;
-            }
-        }));
-        return success;
+    fetchManagementItems: async () => {
+        const collections = ['categories', 'locations', 'units'];
+        const [categories, locations, units] = await Promise.all(
+            collections.map(async (col) => {
+                const snapshot = await getDocs(collection(db, col));
+                return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as ManagementItem));
+            })
+        );
+        set({ categories, locations, units });
     },
-    removeUnit: (id) => set(produce((state: StoreState) => {
-        state.units = state.units.filter(u => u.id !== id);
-    })),
 
+    addManagementItem: async (collectionName, name) => {
+        const state = get();
+        const existingItems = state[collectionName];
+
+        if (existingItems.some(item => item.name.toLowerCase() === name.toLowerCase())) {
+            return false;
+        }
+
+        const docRef = await addDoc(collection(db, collectionName), { name });
+        const newItem = { id: docRef.id, name };
+        
+        set(produce((draft: StoreState) => {
+            draft[collectionName].push(newItem);
+        }));
+
+        return true;
+    },
+
+    removeManagementItem: async (collectionName, id) => {
+        await deleteDoc(doc(db, collectionName, id));
+        set(produce((draft: StoreState) => {
+            draft[collectionName] = draft[collectionName].filter(item => item.id !== id);
+        }));
+    },
+    
     addUser: (user, performingUser) => {
         const newUser: User = { 
             ...user, 
