@@ -366,7 +366,7 @@ export default function DashboardLayout({
             </Sheet>
 
          </div>
-        <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6 lg:pl-12">
+        <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6 lg:pl-12 overflow-x-hidden">
           {children}
         </main>
         <MovementDialog />

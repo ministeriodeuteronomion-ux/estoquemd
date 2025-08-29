@@ -465,108 +465,110 @@ export default function AdminUsersPage() {
           </div>
         </CardHeader>
         <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Usuário</TableHead>
-                <TableHead>Função</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>
-                  <span className="sr-only">Ações</span>
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {users.map((user) => (
-                <TableRow key={user.id}>
-                  <TableCell>
-                    <div className="flex items-center gap-3">
-                      <Avatar>
-                        {user.avatarUrl && <AvatarImage src={user.avatarUrl} alt={user.name} />}
-                        <AvatarFallback>
-                          {user.name.charAt(0)}
-                        </AvatarFallback>
-                      </Avatar>
-                      <div className="grid gap-0.5">
-                        <div className="font-medium">{user.name}</div>
-                        <div className="hidden text-xs text-muted-foreground md:inline">
-                            {user.email}
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Usuário</TableHead>
+                  <TableHead className="hidden sm:table-cell">Função</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>
+                    <span className="sr-only">Ações</span>
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {users.map((user) => (
+                  <TableRow key={user.id}>
+                    <TableCell>
+                      <div className="flex items-center gap-3">
+                        <Avatar>
+                          {user.avatarUrl && <AvatarImage src={user.avatarUrl} alt={user.name} />}
+                          <AvatarFallback>
+                            {user.name.charAt(0)}
+                          </AvatarFallback>
+                        </Avatar>
+                        <div className="grid gap-0.5">
+                          <div className="font-medium">{user.name}</div>
+                          <div className="hidden text-xs text-muted-foreground md:inline">
+                              {user.email}
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <Badge
-                      variant={getRoleVariant(user.role)}
-                      className="gap-1"
-                    >
-                      {user.role.includes('Admin') ? (
-                        <Shield className="h-3.5 w-3.5" />
-                      ) : (
-                        <User className="h-3.5 w-3.5" />
-                      )}
-                      {user.role}
-                    </Badge>
-                  </TableCell>
-                  <TableCell>
-                    <Badge
-                      variant={getStatusVariant(user.status)}
-                       className="gap-1"
-                    >
-                      {getStatusIcon(user.status)}
-                      {getStatusText(user.status)}
-                    </Badge>
-                  </TableCell>
-                  <TableCell>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button
-                          aria-haspopup="true"
-                          size="icon"
-                          variant="ghost"
-                          disabled={user.role === 'Super Admin'}
-                        >
-                          <MoreHorizontal className="h-4 w-4" />
-                          <span className="sr-only">Toggle menu</span>
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuLabel>Ações</DropdownMenuLabel>
-                        {user.status === 'Pending Approval' ? (
-                            <>
-                                <DropdownMenuItem onClick={() => handleApproveUser(user.id)}>
-                                    <ThumbsUp className="mr-2 h-4 w-4" /> Aprovar
-                                </DropdownMenuItem>
-                                <DropdownMenuItem onClick={() => handleRejectUser(user)} className="text-destructive">
-                                    <ThumbsDown className="mr-2 h-4 w-4" /> Rejeitar
-                                </DropdownMenuItem>
-                            </>
+                    </TableCell>
+                    <TableCell className="hidden sm:table-cell">
+                      <Badge
+                        variant={getRoleVariant(user.role)}
+                        className="gap-1"
+                      >
+                        {user.role.includes('Admin') ? (
+                          <Shield className="h-3.5 w-3.5" />
                         ) : (
-                            <>
-                                <DropdownMenuItem 
-                                    onClick={() => openUserDialog(user)}
-                                    disabled={!isSuperAdmin && user.role === 'Admin'}
-                                >
-                                    Editar
-                                </DropdownMenuItem>
-                                {user.id !== loggedInUser?.id && (
-                                    <DropdownMenuItem 
-                                        onClick={() => openDeleteDialog(user)} 
-                                        className="text-destructive"
-                                        disabled={!isSuperAdmin && user.role === 'Admin'}
-                                    >
-                                    <Trash2 className="mr-2 h-4 w-4" /> Excluir
-                                    </DropdownMenuItem>
-                                )}
-                           </>
+                          <User className="h-3.5 w-3.5" />
                         )}
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+                        {user.role}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
+                      <Badge
+                        variant={getStatusVariant(user.status)}
+                         className="gap-1"
+                      >
+                        {getStatusIcon(user.status)}
+                        {getStatusText(user.status)}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button
+                            aria-haspopup="true"
+                            size="icon"
+                            variant="ghost"
+                            disabled={user.role === 'Super Admin'}
+                          >
+                            <MoreHorizontal className="h-4 w-4" />
+                            <span className="sr-only">Toggle menu</span>
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuLabel>Ações</DropdownMenuLabel>
+                          {user.status === 'Pending Approval' ? (
+                              <>
+                                  <DropdownMenuItem onClick={() => handleApproveUser(user.id)}>
+                                      <ThumbsUp className="mr-2 h-4 w-4" /> Aprovar
+                                  </DropdownMenuItem>
+                                  <DropdownMenuItem onClick={() => handleRejectUser(user)} className="text-destructive">
+                                      <ThumbsDown className="mr-2 h-4 w-4" /> Rejeitar
+                                  </DropdownMenuItem>
+                              </>
+                          ) : (
+                              <>
+                                  <DropdownMenuItem 
+                                      onClick={() => openUserDialog(user)}
+                                      disabled={!isSuperAdmin && user.role === 'Admin'}
+                                  >
+                                      Editar
+                                  </DropdownMenuItem>
+                                  {user.id !== loggedInUser?.id && (
+                                      <DropdownMenuItem 
+                                          onClick={() => openDeleteDialog(user)} 
+                                          className="text-destructive"
+                                          disabled={!isSuperAdmin && user.role === 'Admin'}
+                                      >
+                                      <Trash2 className="mr-2 h-4 w-4" /> Excluir
+                                      </DropdownMenuItem>
+                                  )}
+                             </>
+                          )}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
         </CardContent>
       </Card>
       

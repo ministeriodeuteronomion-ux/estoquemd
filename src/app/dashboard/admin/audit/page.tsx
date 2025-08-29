@@ -196,12 +196,13 @@ export default function AuditLogPage() {
           </div>
         </CardHeader>
         <CardContent>
+          <div className="overflow-x-auto">
             <Table>
             <TableHeader>
                 <TableRow>
-                <TableHead className="w-[100px]">Ação</TableHead>
-                <TableHead>Administrador</TableHead>
-                <TableHead>Usuário Alvo</TableHead>
+                <TableHead>Ação</TableHead>
+                <TableHead className="hidden md:table-cell">Administrador</TableHead>
+                <TableHead className="hidden md:table-cell">Usuário Alvo</TableHead>
                 <TableHead>Detalhes</TableHead>
                 <TableHead className="text-center">Desfazer</TableHead>
                 <TableHead className="text-right">Data</TableHead>
@@ -228,16 +229,16 @@ export default function AuditLogPage() {
                             <TooltipTrigger asChild>
                             <Badge variant="outline" className="gap-2">
                                 {getActionIcon(log.action)}
-                                <span className="hidden md:inline">{log.action}</span>
+                                <span className="hidden lg:inline">{log.action}</span>
                             </Badge>
                             </TooltipTrigger>
-                            <TooltipContent className="md:hidden">
+                            <TooltipContent className="lg:hidden">
                             <p>{log.action}</p>
                             </TooltipContent>
                         </Tooltip>
                         </TooltipProvider>
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="hidden md:table-cell">
                         <div className="flex items-center gap-2">
                             <Avatar className="h-8 w-8">
                             {performingUser?.avatarUrl && <AvatarImage src={performingUser.avatarUrl} alt={log.performingUserName}/>}
@@ -249,7 +250,7 @@ export default function AuditLogPage() {
                             </div>
                         </div>
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="hidden md:table-cell">
                         {log.targetUserName !== 'Sistema' ? (
                             <div className="flex items-center gap-2">
                             <Avatar className="h-8 w-8">
@@ -305,6 +306,7 @@ export default function AuditLogPage() {
                 })}
             </TableBody>
             </Table>
+            </div>
         </CardContent>
         </Card>
     </div>
