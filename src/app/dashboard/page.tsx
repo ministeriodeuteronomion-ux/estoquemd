@@ -2,7 +2,7 @@
 'use client';
 
 import Image from 'next/image';
-import { PlusCircle, MoreHorizontal, File, Upload, Camera, X, Share2, FileText, FileDown, Mail, MessageSquare, ArrowUpCircle, ArrowDownCircle, LayoutGrid } from 'lucide-react';
+import { PlusCircle, MoreHorizontal, File, Upload, Camera, X, Share2, FileText, FileDown, Mail, MessageSquare, ArrowUpCircle, ArrowDownCircle, LayoutGrid, Download } from 'lucide-react';
 import { useState, useRef, useEffect } from 'react';
 import { useStore } from '@/lib/store';
 import type { StockItem, ManagementItem } from '@/lib/store';
