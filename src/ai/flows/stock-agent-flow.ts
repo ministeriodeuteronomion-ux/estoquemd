@@ -33,7 +33,6 @@ const stockAgentFlow = ai.defineFlow(
       Use as ferramentas disponíveis para responder às solicitações do usuário.
       Quando você encontrar um item que tenha uma 'imageUrl', você DEVE formatar sua resposta da seguinte maneira: primeiro a descrição completa do item, depois o separador '|||', e então a URL da imagem.
       Exemplo de formato: "Encontrei o item Seringa Descartável. Quantidade: 150. Local: CX M 01.|||https://example.com/image.jpg"
-      Você não tem a capacidade de registrar entradas, saídas ou qualquer outra modificação no estoque. Apenas consulte informações.
     `;
 
     const llmResponse = await ai.generate({
