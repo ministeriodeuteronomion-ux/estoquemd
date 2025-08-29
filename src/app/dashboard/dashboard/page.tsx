@@ -132,7 +132,7 @@ export default function DashboardPage() {
                         </svg>
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold">{totalItems.toLocaleString()}</div>
+                        <div className="text-2xl font-bold">{totalItems}</div>
                         <p className="text-xs text-muted-foreground">Soma de todos os itens cadastrados.</p>
                     </CardContent>
                 </Card>
