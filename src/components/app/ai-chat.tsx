@@ -18,7 +18,7 @@ import Link from 'next/link';
 
 
 export default function AiChat() {
-  const { systemSettings, chatHistory, setChatHistory } = useStore();
+  const { systemSettings, chatHistory, setChatHistory, stockItems } = useStore();
   const router = useRouter();
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -53,7 +53,10 @@ export default function AiChat() {
     setIsLoading(true);
 
     try {
-      const result = await chat(input);
+      const result = await chat({
+        query: input,
+        stockItems: stockItems,
+      });
       
       let messageText = result;
       let action: string | undefined = undefined;
