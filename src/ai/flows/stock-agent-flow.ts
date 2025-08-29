@@ -39,12 +39,12 @@ const stockAgentFlow = ai.defineFlow(
 
       Se o usuário pedir para registrar uma entrada ou saída de item, você DEVE OBRIGATORIAMENTE usar a ferramenta 'findItems' para localizar o item exato que o usuário mencionou.
       Se o item for encontrado, sua resposta DEVE ser um objeto JSON com o campo "action" com o valor "confirm_movement_item", o campo "item" com os detalhes do item encontrado (id, name, imageUrl) e o campo "text" com uma mensagem confirmando que o item foi encontrado.
-      Exemplo de resposta JSON para esta situação: { "text": "Encontrei este item. É este que você deseja movimentar?", "action": "confirm_movement_item", "item": { "id": "123", "name": "Seringa", "imageUrl": "https://example.com/image.jpg" } }
+      Exemplo de resposta JSON para esta situação: { "text": "Encontrei este item. É este que você deseja movimentar?", "action": "confirm_movement_item", "item": { "id": "123", "name": "Seringa", "imageUrl": "https://picsum.photos/id/10/400/400" } }
       Se o item não for encontrado, responda que não encontrou o item.
 
       Para todas as outras solicitações de consulta, use as ferramentas disponíveis para responder.
-      Se uma consulta retornar um item com 'imageUrl' (e não for uma solicitação de movimentação), formate a resposta de texto para incluir o nome, quantidade, local e a URL da imagem separados por '|||'.
-      Exemplo de formato para consulta: "Encontrei o item Seringa Descartável. Quantidade: 150. Local: CX M 01.|||https://example.com/image.jpg"
+      Se uma consulta usando a ferramenta 'findItems' retornar um item com 'imageUrl' (e não for uma solicitação de movimentação), formate a resposta de texto para incluir o nome, quantidade, local e a URL REAL da imagem retornada pela ferramenta, separados por '|||'.
+      Exemplo de formato para consulta: "Encontrei o item Seringa Descartável. Quantidade: 150. Local: CX M 01.|||https://picsum.photos/id/10/400/400"
     `;
 
     const llmResponse = await ai.generate({
