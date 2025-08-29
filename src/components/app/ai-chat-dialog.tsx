@@ -76,19 +76,19 @@ export default function AiChatDialog() {
   };
 
   return (
-    <Card className="flex flex-col h-[52vh] max-h-[450px] w-full shadow-xl border-none overflow-visible">
+    <Card className="flex flex-col h-[48vh] max-h-[400px] w-full shadow-xl border-none overflow-visible">
         <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2">
             <div className="bg-background p-1.5 rounded-full border shadow-lg">
                 {systemSettings.logoUrl ? (
-                    <Image src={systemSettings.logoUrl} alt="Logo" width={32} height={32} className="h-8 w-8" />
+                    <Image src={systemSettings.logoUrl} alt="Logo" width={64} height={64} className="h-16 w-16" />
                 ) : (
-                    <Logo className="h-8 w-8 text-primary" />
+                    <Logo className="h-16 w-16 text-primary" />
                 )}
             </div>
         </div>
-        <CardHeader className="flex flex-row items-center justify-between p-4 border-b text-center pt-6">
+        <CardHeader className="flex flex-row items-center justify-between p-4 border-b text-center pt-10">
             <div className="w-full">
-                <CardTitle className="flex items-center justify-center gap-2 text-base font-heading">
+                <CardTitle className="flex items-center justify-center gap-2 text-sm font-heading">
                     <Bot className="h-4 w-4" /> Matetes
                 </CardTitle>
                 <CardDescription className="text-xs">Seu Agente de Gestão de Estoque</CardDescription>
