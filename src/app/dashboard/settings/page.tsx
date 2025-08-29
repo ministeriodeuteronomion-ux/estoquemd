@@ -17,7 +17,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Switch } from '@/components/ui/switch';
 import { useStore } from '@/lib/store';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Camera, Settings } from 'lucide-react';
+import { Camera, Settings, Eye, EyeOff } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 
 export default function SettingsPage() {
@@ -25,6 +25,9 @@ export default function SettingsPage() {
   const router = useRouter();
   const fileInputRef = React.useRef<HTMLInputElement>(null);
   const [isUploading, setIsUploading] = React.useState(false);
+  const [showCurrentPassword, setShowCurrentPassword] = React.useState(false);
+  const [showNewPassword, setShowNewPassword] = React.useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = React.useState(false);
 
 
   const { updateUserProfile, updateUserPreferences, systemSettings } = useStore();
@@ -196,15 +199,51 @@ export default function SettingsPage() {
             <CardContent className="space-y-4">
               <div className="grid gap-2">
                 <Label htmlFor="currentPassword">Senha Atual</Label>
-                <Input id="currentPassword" name="currentPassword" type="password" />
+                <div className="relative">
+                    <Input id="currentPassword" name="currentPassword" type={showCurrentPassword ? 'text' : 'password'} className="pr-10" />
+                     <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
+                        onClick={() => setShowCurrentPassword(prev => !prev)}
+                        >
+                        {showCurrentPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                        <span className="sr-only">{showCurrentPassword ? 'Ocultar senha' : 'Mostrar senha'}</span>
+                    </Button>
+                </div>
               </div>
               <div className="grid gap-2">
                 <Label htmlFor="newPassword">Nova Senha</Label>
-                <Input id="newPassword" name="newPassword" type="password" />
+                <div className="relative">
+                    <Input id="newPassword" name="newPassword" type={showNewPassword ? 'text' : 'password'} className="pr-10" />
+                     <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
+                        onClick={() => setShowNewPassword(prev => !prev)}
+                        >
+                        {showNewPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                        <span className="sr-only">{showNewPassword ? 'Ocultar senha' : 'Mostrar senha'}</span>
+                    </Button>
+                </div>
               </div>
               <div className="grid gap-2">
                 <Label htmlFor="confirmPassword">Confirmar Nova Senha</Label>
-                <Input id="confirmPassword" name="confirmPassword" type="password" />
+                 <div className="relative">
+                    <Input id="confirmPassword" name="confirmPassword" type={showConfirmPassword ? 'text' : 'password'} className="pr-10" />
+                     <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
+                        onClick={() => setShowConfirmPassword(prev => !prev)}
+                        >
+                        {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                        <span className="sr-only">{showConfirmPassword ? 'Ocultar senha' : 'Mostrar senha'}</span>
+                    </Button>
+                </div>
               </div>
             </CardContent>
             <CardFooter className="border-t px-6 py-4">
