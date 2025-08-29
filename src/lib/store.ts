@@ -306,7 +306,6 @@ type StoreState = {
   undoUserStatusChange: (logId: string, performingUser: User) => boolean;
   updateSystemSettings: (settings: Partial<SystemSettings>) => void;
   setChatHistory: (history: ChatMessage[]) => void;
-  clearChatHistory: () => void;
   setMovementDialogState: (state: Partial<MovementDialogState>) => void;
 };
 
@@ -601,13 +600,6 @@ export const useStore = create<StoreState>()(
             }));
         },
 
-        clearChatHistory: () => {
-            set(produce((state: StoreState) => {
-                state.chatHistory = getInitialChatHistory();
-                state.chatHistoryTimestamp = new Date().getTime();
-            }));
-        },
-
         setMovementDialogState: (state) => {
             set(produce((draft: StoreState) => {
                 draft.movementDialogState = { ...draft.movementDialogState, ...state };
@@ -622,8 +614,8 @@ export const useStore = create<StoreState>()(
         return (restoredState, error) => {
             if (error || !restoredState) return;
             const now = new Date().getTime();
-            const THIRTY_MINUTES = 30 * 60 * 1000;
-            if (restoredState.chatHistoryTimestamp && (now - restoredState.chatHistoryTimestamp > THIRTY_MINUTES)) {
+            const THIRTY_SECONDS = 30 * 1000;
+            if (restoredState.chatHistoryTimestamp && (now - restoredState.chatHistoryTimestamp > THIRTY_SECONDS)) {
                 restoredState.chatHistory = getInitialChatHistory();
                 restoredState.chatHistoryTimestamp = now;
             }

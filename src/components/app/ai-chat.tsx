@@ -3,108 +3,23 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { Bot, Send, Loader2, User, ArrowUpCircle, ArrowDownCircle, ArrowRightLeft } from 'lucide-react';
+import { Bot, Send, Loader2, User } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '../ui/card';
 import { Input } from '../ui/input';
 import { Button } from '../ui/button';
 import { ScrollArea } from '../ui/scroll-area';
-import { runStockAgentFlow, AgentOutput } from '@/ai/flows/stock-agent-flow';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { cn } from '@/lib/utils';
 import Markdown from 'react-markdown';
-import { useStore, ChatMessage, StockItem } from '@/lib/store';
+import { useStore, ChatMessage } from '@/lib/store';
 import { Logo } from './logo';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '../ui/dialog';
-import Image from 'next/image';
-import Link from 'next/link';
 
-
-const ItemCard = ({ text }: { text: string }) => {
-    const parts = text.split('|||');
-    if (parts.length !== 2) {
-        return <Markdown>{text}</Markdown>;
-    }
-
-    const description = parts[0];
-    const imageUrl = parts[1].trim();
-    const itemName = description.split('.')[0] || "Imagem do Item";
-
-
-    return (
-         <Card className="flex items-start gap-3 p-3 bg-transparent border-0 shadow-none">
-            <Dialog>
-                <DialogTrigger asChild>
-                    <button className="relative flex-shrink-0 w-20 h-20 rounded-md overflow-hidden focus:outline-none group">
-                        <Image
-                            alt={itemName}
-                            className="aspect-square object-cover cursor-pointer group-hover:opacity-80 transition-opacity"
-                            fill
-                            src={imageUrl.trim()}
-                        />
-                    </button>
-                </DialogTrigger>
-                <DialogContent className="sm:max-w-md">
-                    <DialogHeader>
-                    <DialogTitle>{itemName}</DialogTitle>
-                    </DialogHeader>
-                    <div className="mt-4">
-                    <Image
-                        alt={itemName}
-                        className="aspect-video rounded-md object-contain w-full"
-                        height={400}
-                        src={imageUrl.trim()}
-                        width={400}
-                    />
-                    </div>
-                </DialogContent>
-            </Dialog>
-            <div className="flex-grow">
-                 <Markdown className="text-sm">{description}</Markdown>
-            </div>
-        </Card>
-    );
-};
-
-const MovementConfirmationCard = ({ item }: { item: AgentOutput['item'] }) => {
-    const { stockItems, setMovementDialogState } = useStore();
-    if (!item) return null;
-
-    const fullItem = stockItems.find(i => i.id === item.id);
-    if (!fullItem) return null;
-
-    const handleMovementClick = (type: 'entry' | 'exit') => {
-        setMovementDialogState({
-            isOpen: true,
-            item: fullItem,
-            type,
-        });
-    };
-
-    return (
-        <div className="mt-2 flex flex-col space-y-2">
-            <Card className="flex items-start gap-3 p-3">
-                <div className="relative flex-shrink-0 w-12 h-12 rounded-md overflow-hidden">
-                    <Image
-                        alt={item.name}
-                        className="aspect-square object-cover"
-                        fill
-                        src={item.imageUrl}
-                    />
-                </div>
-                <p className="font-medium text-sm flex-grow self-center">{item.name}</p>
-            </Card>
-            <div className="flex justify-end gap-2 pt-1">
-                <Button variant="outline" size="sm" onClick={() => handleMovementClick('entry')}>
-                    <ArrowUpCircle className="mr-2" /> Registrar Entrada
-                </Button>
-                <Button variant="outline" size="sm" onClick={() => handleMovementClick('exit')}>
-                    <ArrowDownCircle className="mr-2" /> Registrar Saída
-                </Button>
-            </div>
-        </div>
-    );
-};
-
+// Mock function until a new flow is implemented
+async function runStockAgentFlow(query: string): Promise<{ text: string }> {
+  console.log("Mock AI Flow called with query:", query);
+  await new Promise(resolve => setTimeout(resolve, 500));
+  return { text: "A funcionalidade de IA está sendo reconstruída. Esta é uma resposta padrão." };
+}
 
 export default function AiChat() {
   const { systemSettings, chatHistory, setChatHistory } = useStore();
@@ -142,13 +57,11 @@ export default function AiChat() {
     setIsLoading(true);
 
     try {
-      const result: AgentOutput = await runStockAgentFlow(input);
+      const result = await runStockAgentFlow(input);
       
       const aiMessage: ChatMessage = { 
           role: 'model', 
           text: result.text,
-          action: result.action,
-          item: result.item,
       };
       setChatHistory([...chatHistory, userMessage, aiMessage]);
 
@@ -212,28 +125,10 @@ export default function AiChat() {
                     'max-w-xs rounded-lg px-3 py-2 text-sm',
                     msg.role === 'user'
                       ? 'rounded-br-none bg-primary text-primary-foreground'
-                      : 'rounded-bl-none bg-muted',
-                     (msg.text.includes('|||') || msg.action === 'confirm_movement_item') && 'p-0'
+                      : 'rounded-bl-none bg-muted'
                   )}
                 >
-                  {msg.text.includes('|||') ? (
-                    <ItemCard text={msg.text} />
-                   ) : (
-                    <Markdown>{msg.text}</Markdown>
-                   )}
-                   {msg.role === 'model' && msg.action === 'confirm_movement_item' && (
-                       <MovementConfirmationCard item={msg.item} />
-                   )}
-                   {msg.role === 'model' && msg.action === 'show_movements_link' && (
-                      <div className="mt-2 flex justify-end">
-                          <Button asChild variant="outline" size="sm">
-                              <Link href="/dashboard/movements">
-                                  <ArrowRightLeft className="mr-2 h-4 w-4" />
-                                  Ir para Movimentações
-                              </Link>
-                          </Button>
-                      </div>
-                   )}
+                  <Markdown>{msg.text}</Markdown>
                 </div>
                  {msg.role === 'user' && (
                   <Avatar className="h-8 w-8">
