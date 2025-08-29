@@ -17,5 +17,5 @@ export async function chat(query: string): Promise<string> {
     model: 'googleai/gemini-1.5-flash-latest',
   });
 
-  return llmResponse.text();
+  return llmResponse.text;
 }
