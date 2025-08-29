@@ -122,7 +122,7 @@ export default function AuditLogPage() {
                 <TableCell>
                     <div className="flex items-center gap-2">
                         <Avatar className="h-8 w-8">
-                        <AvatarImage src={performingUser?.avatarUrl} alt={log.performingUserName}/>
+                        {performingUser?.avatarUrl && <AvatarImage src={performingUser.avatarUrl} alt={log.performingUserName}/>}
                         <AvatarFallback>{log.performingUserName.charAt(0)}</AvatarFallback>
                         </Avatar>
                         <div>
@@ -135,7 +135,7 @@ export default function AuditLogPage() {
                     {log.targetUserName !== 'Sistema' ? (
                         <div className="flex items-center gap-2">
                         <Avatar className="h-8 w-8">
-                            <AvatarImage src={targetUser?.avatarUrl} alt={log.targetUserName}/>
+                            {targetUser?.avatarUrl && <AvatarImage src={targetUser.avatarUrl} alt={log.targetUserName}/>}
                             <AvatarFallback>{log.targetUserName.charAt(0)}</AvatarFallback>
                         </Avatar>
                         <div>

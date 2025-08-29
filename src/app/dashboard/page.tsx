@@ -300,23 +300,65 @@ export default function DashboardPage() {
   };
 
   const handleExportPdf = () => {
-    toast({
-        title: 'Funcionalidade em Breve',
-        description: 'A exportação para PDF será implementada em futuras versões.',
+    const doc = new jsPDF();
+    const pageWidth = doc.internal.pageSize.getWidth();
+
+    if (systemSettings.logoUrl) {
+      try {
+        doc.addImage(systemSettings.logoUrl, 'PNG', 15, 10, 20, 20);
+      } catch (e) {
+        console.error("Erro ao adicionar a imagem do logo ao PDF:", e);
+        toast({
+          variant: 'destructive',
+          title: 'Erro no Logo',
+          description: 'Não foi possível carregar a imagem do logo para o PDF.',
+        });
+      }
+    }
+    doc.setFontSize(18);
+    doc.setFont('helvetica', 'bold');
+    doc.text('Relatório de Itens em Estoque', pageWidth / 2, 22, { align: 'center' });
+    doc.setFontSize(10);
+    doc.setFont('helvetica', 'normal');
+    doc.text(`Gerado em: ${new Date().toLocaleDateString()}`, pageWidth - 15, 22, { align: 'right' });
+
+
+    autoTable(doc, {
+      startY: 40,
+      head: [['Nome', 'Categoria', 'Qtd.', 'Unidade', 'Local']],
+      body: filteredStockItems.map(item => [
+        item.name,
+        item.category,
+        item.quantity,
+        item.unit,
+        item.location
+      ]),
+      headStyles: {
+        fillColor: [52, 25, 34] // Cor primária do tema
+      },
+      styles: {
+        fontSize: 9,
+      },
+      alternateRowStyles: {
+        fillColor: [245, 245, 245]
+      }
+    });
+
+    doc.save('MD - Estoque.pdf');
+     toast({
+        title: 'Exportação Concluída',
+        description: 'O arquivo PDF com os itens do estoque foi baixado.',
     });
   };
 
   const getThumbnailSrc = (item: StockItem) => {
+    if (!item.imageUrl) return '';
     if (item.imageUrl.includes('picsum.photos')) {
-      // Example URL: https://picsum.photos/id/10/400/400
-      // We want to convert it to https://picsum.photos/id/10/40/40
       const parts = item.imageUrl.split('/');
       if (parts.length >= 6) {
         return `https://picsum.photos/id/${parts[4]}/40/40`;
       }
     }
-    // For user-uploaded images (Base64) or other URLs, use the original image.
-    // The performance impact is minimal now that we don't persist these in localStorage.
     return item.imageUrl;
   };
 
@@ -339,16 +381,16 @@ export default function DashboardPage() {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-                <DropdownMenuLabel>Opções de Exportação</DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={handleExportCsv}>
-                    <Download className="mr-2 h-4 w-4" />
-                    Exportar para CSV
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={handleExportPdf}>
-                    <FileText className="mr-2 h-4 w-4" />
-                    Exportar para PDF
-                </DropdownMenuItem>
+              <DropdownMenuLabel>Opções de Exportação</DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={handleExportCsv}>
+                <Download className="mr-2 h-4 w-4" />
+                Exportar para CSV
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={handleExportPdf}>
+                <FileText className="mr-2 h-4 w-4" />
+                Exportar para PDF
+              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
 
@@ -566,9 +608,12 @@ export default function DashboardPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {filteredStockItems.map((item) => (
+              {filteredStockItems.map((item) => {
+                const thumbnailSrc = getThumbnailSrc(item);
+                return (
                 <TableRow key={item.id}>
                   <TableCell className="hidden sm:table-cell">
+                    {thumbnailSrc ? (
                     <Dialog>
                       <DialogTrigger asChild>
                         <button className="focus:outline-none">
@@ -576,7 +621,7 @@ export default function DashboardPage() {
                             alt={`Imagem de ${item.name}`}
                             className="aspect-square rounded-md object-cover cursor-pointer hover:opacity-80 transition-opacity"
                             height="40"
-                            src={getThumbnailSrc(item)}
+                            src={thumbnailSrc}
                             width="40"
                             data-ai-hint={item.dataAiHint}
                           />
@@ -587,6 +632,7 @@ export default function DashboardPage() {
                           <DialogTitle>{item.name}</DialogTitle>
                         </DialogHeader>
                         <div className="mt-4">
+                          {item.imageUrl && (
                            <Image
                             alt={`Imagem de ${item.name}`}
                             className="aspect-video rounded-md object-contain w-full"
@@ -595,9 +641,15 @@ export default function DashboardPage() {
                             width={400}
                             data-ai-hint={item.dataAiHint}
                           />
+                          )}
                         </div>
                       </DialogContent>
                     </Dialog>
+                    ) : (
+                      <div className="aspect-square h-10 w-10 bg-muted rounded-md flex items-center justify-center">
+                        <File className="h-5 w-5 text-muted-foreground" />
+                      </div>
+                    )}
                   </TableCell>
                   <TableCell className="font-medium">{item.name}</TableCell>
                   <TableCell>
@@ -641,7 +693,7 @@ export default function DashboardPage() {
                     </DropdownMenu>
                   </TableCell>
                 </TableRow>
-              ))}
+              )})}
                 {filteredStockItems.length === 0 && (
                     <TableRow>
                         <TableCell colSpan={7} className="h-24 text-center">

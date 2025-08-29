@@ -255,7 +255,7 @@ export default function DashboardLayout({
                     <DropdownMenuTrigger asChild>
                         <Button variant="ghost" className="flex items-center gap-3 focus-visible:ring-0">
                             <Avatar className="h-9 w-9">
-                                <AvatarImage src={currentUser?.avatarUrl} alt={currentUser?.name} />
+                                {currentUser?.avatarUrl && <AvatarImage src={currentUser.avatarUrl} alt={currentUser.name} />}
                                 <AvatarFallback>{currentUser?.name.charAt(0)}</AvatarFallback>
                             </Avatar>
                             <div className="hidden text-left md:grid gap-0.5">

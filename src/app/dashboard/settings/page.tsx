@@ -121,7 +121,7 @@ export default function SettingsPage() {
               <div className="flex items-center gap-4">
                 <div className="relative">
                     <Avatar className="h-20 w-20">
-                        <AvatarImage src={avatar} alt={currentUser.name} />
+                        {avatar && <AvatarImage src={avatar} alt={currentUser.name} />}
                         <AvatarFallback>{currentUser.name.charAt(0)}</AvatarFallback>
                     </Avatar>
                     <Button 
