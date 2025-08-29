@@ -629,13 +629,14 @@ export const useStore = create<StoreState>()(
             if (key === 'stockItems' && Array.isArray(value)) {
               return [key, value.map((item: StockItem) => {
                 const { imageUrl, ...rest } = item;
-                // Return item without imageUrl if it's a base64 string, otherwise keep it.
-                 return (typeof imageUrl === 'string' && imageUrl.startsWith('data:image')) ? rest : item;
+                // Return item without imageUrl if it's a base64 string, otherwise keep the original item.
+                return (typeof imageUrl === 'string' && imageUrl.startsWith('data:image')) ? rest : item;
               })];
             }
             if (key === 'users' && Array.isArray(value)) {
                return [key, value.map((user: User) => {
                    const { avatarUrl, ...rest } = user;
+                   // Return user without avatarUrl if it's a base64 string, otherwise keep the original user.
                    return (typeof avatarUrl === 'string' && avatarUrl.startsWith('data:image')) ? rest : user;
                })];
             }
@@ -659,3 +660,5 @@ export const useStore = create<StoreState>()(
     }
   )
 );
+
+    
