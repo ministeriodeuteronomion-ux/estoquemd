@@ -51,8 +51,12 @@ const stockAgentFlow = ai.defineFlow(
     });
     
     const toolCalls = llmResponse.toolCalls;
-    const registerMovementCall = toolCalls.find(tc => tc.tool.name === 'registerMovement');
-    const toolOutput = registerMovementCall?.output as any;
+    let toolOutput: any;
+
+    if (toolCalls && Array.isArray(toolCalls)) {
+        const registerMovementCall = toolCalls.find(tc => tc.tool.name === 'registerMovement');
+        toolOutput = registerMovementCall?.output;
+    }
 
     return {
       text: llmResponse.text,
