@@ -12,7 +12,7 @@ import { StockItem } from '@/lib/store';
 
 const AgentOutputSchema = z.object({
   text: z.string().describe('A resposta em texto para o usuário.'),
-  action: z.string().describe('Uma ação sugerida para o frontend realizar.'),
+  action: z.string().optional().describe('Uma ação sugerida para o frontend realizar.'),
   item: z.object({
       id: z.string(),
       name: z.string(),
@@ -43,8 +43,8 @@ const stockAgentFlow = ai.defineFlow(
       Se o item não for encontrado, responda que não encontrou o item.
 
       Para todas as outras solicitações de consulta, use as ferramentas disponíveis para responder.
-      Se uma consulta usando a ferramenta 'findItems' retornar um item com 'imageUrl' (e não for uma solicitação de movimentação), formate a resposta de texto para incluir o nome, quantidade, local e a URL da imagem, separados por '|||'.
-      Exemplo de formato para consulta: "Encontrei o item Seringa Descartável. Quantidade: 150. Local: CX M 01.|||https://example.com/image.jpg"
+      Se uma consulta usando a ferramenta 'findItems' retornar um item com 'imageUrl' (e não for uma solicitação de movimentação), formate a resposta de texto para incluir o nome, quantidade, local e a URL da imagem REAL do item, separados por '|||'.
+      Exemplo de formato para consulta: "Encontrei o item Seringa Descartável. Quantidade: 150. Local: CX M 01.|||https://picsum.photos/id/10/400/400"
     `;
 
     const llmResponse = await ai.generate({
