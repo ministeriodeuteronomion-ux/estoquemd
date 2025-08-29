@@ -32,8 +32,9 @@ const emailSenderFlow = ai.defineFlow(
   async (input) => {
     const resendApiKey = process.env.RESEND_API_KEY;
 
-    if (!resendApiKey || resendApiKey.startsWith('re_') === false) {
-        console.warn('Resend API key não está configurada ou é inválida. Simulando envio de e-mail.');
+    // Se a chave não estiver presente, simula o envio para fins de desenvolvimento.
+    if (!resendApiKey) {
+        console.warn('Chave da API Resend não configurada. Simulando envio de e-mail.');
         console.log('--- SIMULATING EMAIL ---');
         console.log(`From: ${input.from}`);
         console.log(`To: ${input.to}`);
@@ -55,12 +56,12 @@ const emailSenderFlow = ai.defineFlow(
             html: input.html,
         });
 
-        console.log('E-mail enviado com sucesso:', data);
+        console.log('E-mail enviado com sucesso via Resend:', data);
         return { data, error: null };
     } catch (error) {
         console.error('Erro ao enviar e-mail com Resend:', error);
         // Lança o erro para que o chamador possa tratá-lo
-        throw new Error('Falha ao enviar e-mail.');
+        throw new Error('Falha ao enviar e-mail via Resend.');
     }
   }
 );
