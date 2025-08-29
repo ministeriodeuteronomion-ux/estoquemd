@@ -18,16 +18,14 @@ import { Label } from '@/components/ui/label';
 import { Logo } from '@/components/app/logo';
 import { useStore } from '@/lib/store';
 import { useToast } from '@/hooks/use-toast';
-import { auth } from '@/lib/firebase';
+import { auth, db } from '@/lib/firebase';
 import { signInWithEmailAndPassword } from 'firebase/auth';
 import { doc, getDoc } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
 
 
 export default function LoginPage() {
   const router = useRouter();
   const { toast } = useToast();
-  const usersFromStore = useStore(state => state.users);
   const { systemSettings } = useStore();
   const [isLoading, setIsLoading] = useState(false);
 
