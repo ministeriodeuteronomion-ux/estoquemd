@@ -256,17 +256,16 @@ export default function DashboardPage() {
       (locationFilter === '' || item.location === locationFilter)
     );
   });
-
-  const handleExportCsv = () => {
+  
+  const generateCsvContent = () => {
     if (filteredStockItems.length === 0) {
       toast({
         variant: 'destructive',
         title: 'Nenhum item para exportar',
         description: 'A tabela está vazia ou os filtros não retornaram resultados.',
       });
-      return;
+      return null;
     }
-
     const headers = ['Nome', 'Categoria', 'Quantidade', 'Unidade', 'Local'];
     const csvRows = [
       headers.join(','), 
@@ -280,8 +279,13 @@ export default function DashboardPage() {
         ].join(',')
       )
     ];
-    
-    const csvString = csvRows.join('\n');
+    return csvRows.join('\n');
+  }
+
+  const handleExportCsv = () => {
+    const csvString = generateCsvContent();
+    if (!csvString) return;
+
     const blob = new Blob([csvString], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
@@ -305,11 +309,32 @@ export default function DashboardPage() {
     });
   };
 
-  const handleFutureFeature = () => {
-    toast({
-      title: 'Funcionalidade em desenvolvimento',
-      description: 'Esta opção estará disponível em breve.',
-    });
+  const handleShareByEmail = (format: 'csv' | 'pdf') => {
+    if (format === 'pdf') {
+        handleExportPdf();
+        return;
+    }
+
+    const csvContent = generateCsvContent();
+    if (!csvContent) return;
+
+    const subject = 'Relatório de Estoque';
+    const body = `Olá,\n\nSegue o relatório de estoque em formato CSV:\n\n${csvContent}\n\nAtenciosamente,\nEquipe Estoque -MD-`;
+    const mailtoLink = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    window.location.href = mailtoLink;
+  };
+  
+  const handleShareByWhatsApp = (format: 'csv' | 'pdf') => {
+    if (format === 'pdf') {
+        handleExportPdf();
+        return;
+    }
+    const csvContent = generateCsvContent();
+    if (!csvContent) return;
+
+    const message = `Relatório de Estoque:\n\n${csvContent}`;
+    const whatsappLink = `https://wa.me/${systemSettings.supportWhatsapp}?text=${encodeURIComponent(message)}`;
+    window.open(whatsappLink, '_blank');
   };
 
   return (
@@ -343,11 +368,11 @@ export default function DashboardPage() {
                                 <Download className="mr-2 h-4 w-4" />
                                 Download
                             </DropdownMenuItem>
-                            <DropdownMenuItem onClick={handleFutureFeature}>
+                            <DropdownMenuItem onClick={() => handleShareByEmail('csv')}>
                                 <Mail className="mr-2 h-4 w-4" />
                                 Enviar por Email
                             </DropdownMenuItem>
-                            <DropdownMenuItem onClick={handleFutureFeature}>
+                            <DropdownMenuItem onClick={() => handleShareByWhatsApp('csv')}>
                                 <MessageSquare className="mr-2 h-4 w-4" />
                                 Enviar por WhatsApp
                             </DropdownMenuItem>
@@ -366,11 +391,11 @@ export default function DashboardPage() {
                                 <Download className="mr-2 h-4 w-4" />
                                 Download
                             </DropdownMenuItem>
-                            <DropdownMenuItem onClick={handleFutureFeature}>
+                             <DropdownMenuItem onClick={() => handleShareByEmail('pdf')}>
                                 <Mail className="mr-2 h-4 w-4" />
                                 Enviar por Email
                             </DropdownMenuItem>
-                            <DropdownMenuItem onClick={handleFutureFeature}>
+                            <DropdownMenuItem onClick={() => handleShareByWhatsApp('pdf')}>
                                 <MessageSquare className="mr-2 h-4 w-4" />
                                 Enviar por WhatsApp
                             </DropdownMenuItem>
@@ -691,5 +716,7 @@ export default function DashboardPage() {
     </>
   );
 }
+
+    
 
     
