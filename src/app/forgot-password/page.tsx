@@ -17,7 +17,7 @@ import { Logo } from '@/components/app/logo';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import { useStore } from '@/lib/store';
-import { sendPasswordResetEmail } from '@/lib/email';
+import { sendEmailFlow } from '@/ai/flows/send-email-flow';
 
 export default function ForgotPasswordPage() {
   const { toast } = useToast();
@@ -35,7 +35,32 @@ export default function ForgotPasswordPage() {
       const fakeToken = btoa(`${user.email}::${Date.now() + 3600000}`);
       const resetLink = `${window.location.origin}/reset-password?token=${fakeToken}`;
       
-      await sendPasswordResetEmail(user, resetLink);
+       const subject = 'Recuperação de Senha - Estoque MD';
+       const body = `
+        Olá, ${user.name},<br><br>
+        Recebemos uma solicitação para redefinir sua senha.<br><br>
+        Clique no link abaixo para criar uma nova senha:<br>
+        <a href="${resetLink}">${resetLink}</a><br><br>
+        Se você não solicitou isso, pode ignorar este e-mail com segurança.<br><br>
+        Atenciosamente,<br>
+        Equipe Estoque MD
+      `;
+
+      try {
+        await sendEmailFlow({
+          to: user.email,
+          subject: subject,
+          html: body,
+        });
+      } catch (error) {
+        console.error("Falha ao enviar e-mail de recuperação:", error);
+        toast({
+          variant: 'destructive',
+          title: 'Erro no Envio',
+          description: 'Houve um problema ao tentar enviar o e-mail. Por favor, tente novamente.',
+        });
+        return;
+      }
     }
 
     toast({
