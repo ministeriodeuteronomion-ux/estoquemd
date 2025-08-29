@@ -64,9 +64,9 @@ export default function SystemSettingsPage() {
     }
   };
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    updateSystemSettings(settings);
+    await updateSystemSettings(settings);
     toast({
       title: 'Configurações Salvas',
       description: 'As configurações do sistema foram atualizadas com sucesso.',

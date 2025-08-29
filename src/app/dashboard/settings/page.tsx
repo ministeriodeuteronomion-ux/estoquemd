@@ -214,6 +214,7 @@ export default function SettingsPage() {
                     id="low-stock-alerts"
                     checked={preferences.lowStockEmailAlerts}
                     onCheckedChange={(checked) => setPreferences(p => ({...p, lowStockEmailAlerts: checked}))}
+                    disabled={currentUser.role !== 'Super Admin' && currentUser.role !== 'Admin'}
                 />
              </div>
              <div className="flex items-center justify-between rounded-lg border p-4">

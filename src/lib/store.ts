@@ -3,7 +3,7 @@ import { create } from 'zustand';
 import { produce } from 'immer';
 import { sendLowStockEmail } from './email';
 import { db } from './firebase';
-import { collection, getDocs, addDoc, updateDoc, deleteDoc, doc, query, where, writeBatch, serverTimestamp, orderBy, Timestamp } from 'firebase/firestore';
+import { collection, getDocs, addDoc, updateDoc, deleteDoc, doc, query, where, writeBatch, serverTimestamp, orderBy, Timestamp, getDoc, setDoc } from 'firebase/firestore';
 
 
 export type StockItem = {
@@ -123,6 +123,7 @@ type StoreState = {
   updateStockItem: (item: StockItem) => Promise<void>;
   deleteStockItem: (id: string) => Promise<void>;
   
+  fetchMovements: () => Promise<void>;
   addMovement: (movement: Omit<Movement, 'id' | 'date'>) => Promise<void>;
   checkAndNotifyLowStock: (itemId: string, exitQuantity: number) => void;
   
@@ -143,7 +144,8 @@ type StoreState = {
   logUserActivity: (log: Omit<UserActivityLog, 'id' | 'timestamp'>) => Promise<void>;
   undoUserStatusChange: (logId: string, performingUser: User) => Promise<boolean>;
 
-  updateSystemSettings: (settings: Partial<SystemSettings>) => void;
+  fetchSystemSettings: () => Promise<void>;
+  updateSystemSettings: (settings: Partial<SystemSettings>) => Promise<void>;
   setMovementDialogState: (state: Partial<MovementDialogState>) => void;
 };
 
@@ -219,6 +221,16 @@ export const useStore = create<StoreState>()((set, get) => ({
     },
     
     // --- Movements ---
+    fetchMovements: async () => {
+        try {
+            const movementsCollection = collection(db, 'movements');
+            const snapshot = await getDocs(query(movementsCollection, orderBy('date', 'desc')));
+            const movements = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Movement));
+            set({ movements: movements });
+        } catch (error) {
+            console.error("Error fetching movements:", error);
+        }
+    },
     addMovement: async (movement) => {
         const batch = writeBatch(db);
 
@@ -230,12 +242,10 @@ export const useStore = create<StoreState>()((set, get) => ({
             return;
         }
         
-        let newQuantity: number;
-        if (movement.type === 'entry') {
-            newQuantity = itemInState.quantity + movement.quantity;
-        } else {
-            newQuantity = itemInState.quantity - movement.quantity;
-        }
+        const newQuantity = movement.type === 'entry'
+            ? itemInState.quantity + movement.quantity
+            : itemInState.quantity - movement.quantity;
+        
         batch.update(itemRef, { quantity: newQuantity });
         
         // 2. Add movement record to movements collection
@@ -300,6 +310,7 @@ export const useStore = create<StoreState>()((set, get) => ({
             const newItem = { id: docRef.id, name };
             set(produce((draft: StoreState) => {
                 draft[collectionName].push(newItem);
+                draft[collectionName].sort((a, b) => a.name.localeCompare(b.name));
             }));
             return true;
         } catch (error) {
@@ -367,7 +378,9 @@ export const useStore = create<StoreState>()((set, get) => ({
         
         try {
             const userRef = doc(db, 'users', user.id);
-            await updateDoc(userRef, user);
+            const {id, ...userData} = user;
+            await updateDoc(userRef, userData);
+
             set(produce((state: StoreState) => {
                  const index = state.users.findIndex(u => u.id === user.id);
                 if(index !== -1) {
@@ -578,13 +591,35 @@ export const useStore = create<StoreState>()((set, get) => ({
     },
 
     // --- System Settings ---
-    updateSystemSettings: (settings) => {
-        // System settings are still local for now.
-        // Could be moved to a single document in Firestore if needed.
-        set(produce((state: StoreState) => {
-            state.systemSettings = { ...state.systemSettings, ...settings };
-        }));
+    fetchSystemSettings: async () => {
+        try {
+            const settingsDocRef = doc(db, 'systemSettings', 'global');
+            const docSnap = await getDoc(settingsDocRef);
+            if (docSnap.exists()) {
+                set(produce((state: StoreState) => {
+                    state.systemSettings = { ...initialSystemSettings, ...docSnap.data() };
+                }));
+            } else {
+                 // If no settings exist, create them with initial values
+                await get().updateSystemSettings(initialSystemSettings);
+            }
+        } catch (error) {
+            console.error("Error fetching system settings:", error);
+        }
     },
+   updateSystemSettings: async (settings) => {
+        try {
+            const settingsDocRef = doc(db, 'systemSettings', 'global');
+            // Use setDoc with merge to create the document if it doesn't exist.
+            await setDoc(settingsDocRef, settings, { merge: true });
+            set(produce((state: StoreState) => {
+                state.systemSettings = { ...state.systemSettings, ...settings };
+            }));
+        } catch (error) {
+             console.error("Error updating system settings:", error);
+        }
+    },
+
 
     setMovementDialogState: (state) => {
         set(produce((draft: StoreState) => {

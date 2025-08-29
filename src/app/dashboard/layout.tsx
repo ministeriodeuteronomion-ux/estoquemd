@@ -67,6 +67,7 @@ import { useStore } from '@/lib/store';
 import Image from 'next/image';
 import MovementDialog from '@/components/app/movement-dialog';
 import { useRouter } from 'next/navigation';
+import React, { useEffect } from 'react';
 
 
 function NavMenu({ inSheet = false }: { inSheet?: boolean }) {
@@ -200,11 +201,26 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   const router = useRouter();
-  const { users, systemSettings } = useStore(state => ({
-    users: state.users,
-    systemSettings: state.systemSettings,
-  }));
+  const { 
+    users, 
+    systemSettings, 
+    fetchStockItems, 
+    fetchMovements, 
+    fetchManagementItems, 
+    fetchUsers, 
+    fetchUserActivityLog,
+    fetchSystemSettings 
+  } = useStore();
   const currentUser = users.find(u => u.email === 'lucio.cardoso@deuteronomion.com');
+
+  useEffect(() => {
+    fetchStockItems();
+    fetchMovements();
+    fetchManagementItems();
+    fetchUsers();
+    fetchUserActivityLog();
+    fetchSystemSettings();
+  }, [fetchStockItems, fetchMovements, fetchManagementItems, fetchUsers, fetchUserActivityLog, fetchSystemSettings]);
 
   const LogoTrigger = ({className} : {className?: string}) => (
      <div className={className}>
