@@ -177,6 +177,20 @@ const translateStatus = (status: UserStatus): string => {
     }
 }
 
+const defaultUnits = ['Unidade', 'Caixa', 'Pacote', 'Rolo', 'Galão', 'Litro', 'Kg', 'Metro'];
+const defaultCategories = [
+    'Material de Escritório',
+    'Material de Limpeza',
+    'Cozinha e Descartáveis',
+    'Decoração e Eventos',
+    'Material Infantil (EBI)',
+    'Eletrônicos e Mídia',
+    'Manutenção Predial',
+    'Patrimônio',
+    'Ação Social',
+    'Primeiros Socorros'
+];
+
 
 export const useStore = create<StoreState>()((set, get) => ({
     stockItems: [],
@@ -345,13 +359,43 @@ export const useStore = create<StoreState>()((set, get) => ({
     // --- Management Items (Categories, etc.) ---
     fetchManagementItems: async () => {
         try {
-            const collections = ['categories', 'locations', 'units'];
+            const collections = {
+                categories: defaultCategories,
+                locations: [],
+                units: defaultUnits
+            };
             const [categories, locations, units] = await Promise.all(
-                collections.map(async (col) => {
-                    const snapshot = await getDocs(query(collection(db, col), orderBy('name')));
+                Object.keys(collections).map(async (col) => {
+                    const collectionRef = collection(db, col);
+                    const snapshot = await getDocs(query(collectionRef, orderBy('name')));
                     return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as ManagementItem));
                 })
             );
+
+            // Seed categories if empty
+            if (categories.length === 0) {
+                const batch = writeBatch(db);
+                defaultCategories.forEach(name => {
+                    const docRef = doc(collection(db, 'categories'));
+                    batch.set(docRef, { name });
+                });
+                await batch.commit();
+                await get().fetchManagementItems(); // Re-fetch after seeding
+                return;
+            }
+
+            // Seed units if empty
+            if (units.length === 0) {
+                 const batch = writeBatch(db);
+                defaultUnits.forEach(name => {
+                    const docRef = doc(collection(db, 'units'));
+                    batch.set(docRef, { name });
+                });
+                await batch.commit();
+                await get().fetchManagementItems(); // Re-fetch after seeding
+                return;
+            }
+
             set({ categories, locations, units });
         } catch (error) {
             console.error("Error fetching management items:", error);
