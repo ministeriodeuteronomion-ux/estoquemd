@@ -13,13 +13,8 @@ import { cn } from '@/lib/utils';
 import Markdown from 'react-markdown';
 import { useStore, ChatMessage } from '@/lib/store';
 import { Logo } from './logo';
+import { chat } from '@/ai/flows/chat';
 
-// Mock function until a new flow is implemented
-async function runStockAgentFlow(query: string): Promise<{ text: string }> {
-  console.log("Mock AI Flow called with query:", query);
-  await new Promise(resolve => setTimeout(resolve, 500));
-  return { text: "A funcionalidade de IA está sendo reconstruída. Esta é uma resposta padrão." };
-}
 
 export default function AiChat() {
   const { systemSettings, chatHistory, setChatHistory } = useStore();
@@ -57,11 +52,11 @@ export default function AiChat() {
     setIsLoading(true);
 
     try {
-      const result = await runStockAgentFlow(input);
+      const result = await chat(input);
       
       const aiMessage: ChatMessage = { 
           role: 'model', 
-          text: result.text,
+          text: result,
       };
       setChatHistory([...chatHistory, userMessage, aiMessage]);
 
