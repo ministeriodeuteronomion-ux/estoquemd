@@ -36,6 +36,7 @@ import {
   AlertDialogDescription,
   AlertDialogHeader,
   AlertDialogTitle,
+  AlertDialogFooter,
 } from "@/components/ui/alert-dialog"
 import {
   DropdownMenu,
@@ -666,7 +667,7 @@ export default function DashboardPage() {
                 return (
                 <TableRow key={item.id}>
                   <TableCell className="hidden sm:table-cell">
-                    {thumbnailSrc ? (
+                    {thumbnailSrc && (
                     <Dialog>
                       <DialogTrigger asChild>
                         <button className="focus:outline-none">
@@ -698,7 +699,8 @@ export default function DashboardPage() {
                         </div>
                       </DialogContent>
                     </Dialog>
-                    ) : (
+                    )}
+                    {!thumbnailSrc && (
                       <div className="aspect-square h-10 w-10 bg-muted rounded-md flex items-center justify-center">
                         <File className="h-5 w-5 text-muted-foreground" />
                       </div>
