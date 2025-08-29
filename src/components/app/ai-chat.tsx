@@ -94,6 +94,12 @@ export default function AiChat() {
         });
     }
   }, [messages]);
+  
+  useEffect(() => {
+    if (!isLoading) {
+      inputRef.current?.focus();
+    }
+  }, [isLoading]);
 
 
   const handleSendMessage = async (e: React.FormEvent) => {
@@ -123,7 +129,6 @@ export default function AiChat() {
       setMessages((prev) => [...prev, errorMessage]);
     } finally {
       setIsLoading(false);
-      inputRef.current?.focus();
     }
   };
 
