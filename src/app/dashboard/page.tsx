@@ -305,6 +305,13 @@ export default function DashboardPage() {
     });
   };
 
+  const handleFutureFeature = () => {
+    toast({
+      title: 'Funcionalidade em desenvolvimento',
+      description: 'Esta opção estará disponível em breve.',
+    });
+  };
+
   return (
     <>
       <div className="flex items-center">
@@ -336,11 +343,11 @@ export default function DashboardPage() {
                                 <Download className="mr-2 h-4 w-4" />
                                 Download
                             </DropdownMenuItem>
-                            <DropdownMenuItem disabled>
+                            <DropdownMenuItem onClick={handleFutureFeature}>
                                 <Mail className="mr-2 h-4 w-4" />
                                 Enviar por Email
                             </DropdownMenuItem>
-                            <DropdownMenuItem disabled>
+                            <DropdownMenuItem onClick={handleFutureFeature}>
                                 <MessageSquare className="mr-2 h-4 w-4" />
                                 Enviar por WhatsApp
                             </DropdownMenuItem>
@@ -359,11 +366,11 @@ export default function DashboardPage() {
                                 <Download className="mr-2 h-4 w-4" />
                                 Download
                             </DropdownMenuItem>
-                            <DropdownMenuItem disabled>
+                            <DropdownMenuItem onClick={handleFutureFeature}>
                                 <Mail className="mr-2 h-4 w-4" />
                                 Enviar por Email
                             </DropdownMenuItem>
-                            <DropdownMenuItem disabled>
+                            <DropdownMenuItem onClick={handleFutureFeature}>
                                 <MessageSquare className="mr-2 h-4 w-4" />
                                 Enviar por WhatsApp
                             </DropdownMenuItem>
