@@ -3,6 +3,7 @@ import { Inter, Space_Grotesk } from 'next/font/google';
 import './globals.css';
 import { cn } from '@/lib/utils';
 import { Toaster } from '@/components/ui/toaster';
+import StoreInitializer from '@/components/app/store-initializer';
 
 const fontInter = Inter({
   subsets: ['latin'],
@@ -33,6 +34,7 @@ export default function RootLayout({
           fontSpaceGrotesk.variable
         )}
       >
+        <StoreInitializer />
         {children}
         <Toaster />
       </body>
