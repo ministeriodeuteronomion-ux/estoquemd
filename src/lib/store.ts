@@ -621,7 +621,7 @@ export const useStore = create<StoreState>()(
       storage: createJSONStorage(() => localStorage), 
       partialize: (state) =>
         Object.fromEntries(
-          Object.entries(state).map(([key, value]) => {
+          Object.entries(state).filter(([key]) => key !== 'systemSettings').map(([key, value]) => {
              if (key === 'systemSettings' && typeof value === 'object' && value !== null && 'logoUrl' in value) {
                 // Return a version of systemSettings with a null logoUrl
                 return [key, { ...value, logoUrl: null }];
@@ -645,6 +645,9 @@ export const useStore = create<StoreState>()(
       onRehydrateStorage: (state) => {
         return (restoredState, error) => {
             if (error || !restoredState) return;
+            // Always reset systemSettings to initial state on rehydration
+            restoredState.systemSettings = initialSystemSettings;
+
             const now = new Date().getTime();
             const THIRTY_SECONDS = 30 * 1000;
             if (restoredState.chatHistoryTimestamp && (now - restoredState.chatHistoryTimestamp > THIRTY_SECONDS)) {
