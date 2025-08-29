@@ -262,7 +262,7 @@ const initialSystemSettings: SystemSettings = {
 
 const getInitialChatHistory = (): ChatMessage[] => [{
   role: 'model',
-  text: 'Sou Mathétes, seu assistente de estoque. Posso ajudar a encontrar itens, verificar quantidades ou fornecer informações. Para outras funções, me chame no WhatsApp.'
+  text: 'Sou Mathétes. Posso ajudar a encontrar itens, verificar quantidades ou fornecer informações. Para outras funções, me chame no WhatsApp.'
 }];
 
 type StoreState = {
