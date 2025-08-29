@@ -21,7 +21,13 @@ import Image from 'next/image';
 import { Logo } from './logo';
 
 export default function MovementDialog() {
-  const { movementDialogState, setMovementDialogState, addMovement, systemSettings } = useStore();
+  const { 
+      movementDialogState, 
+      setMovementDialogState, 
+      addMovement, 
+      systemSettings,
+      checkAndNotifyLowStock 
+  } = useStore();
   const { toast } = useToast();
   const [quantity, setQuantity] = useState('');
 
@@ -68,6 +74,10 @@ export default function MovementDialog() {
       type: type,
       quantity: movementQuantity,
     });
+    
+    if (type === 'exit') {
+        checkAndNotifyLowStock(item.id, movementQuantity);
+    }
 
     toast({
       title: 'Movimentação registrada!',

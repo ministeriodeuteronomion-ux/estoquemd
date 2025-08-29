@@ -2,6 +2,8 @@
 import { create } from 'zustand';
 import { produce } from 'immer';
 import { persist, createJSONStorage, StateStorage } from 'zustand/middleware';
+import { sendLowStockEmail } from './email';
+
 
 export type StockItem = {
     id: string;
@@ -118,10 +120,10 @@ const initialStockItems: StockItem[] = [
     dataAiHint: 'pills medicine',
     name: 'Paracetamol 500mg',
     category: 'Medicamentos',
-    quantity: 2000,
+    quantity: 55, // Quantidade baixa para teste
     unit: 'Comprimido',
     location: 'CX P 01',
-    minimumQuantity: 500,
+    minimumQuantity: 50,
   },
   {
     id: '4',
@@ -273,6 +275,7 @@ type StoreState = {
   updateStockItem: (item: StockItem) => void;
   deleteStockItem: (id: string) => void;
   addMovement: (movement: Omit<Movement, 'id' | 'date'>) => void;
+  checkAndNotifyLowStock: (itemId: string, exitQuantity: number) => void;
   addCategory: (name: string) => boolean;
   removeCategory: (id: string) => void;
   addLocation: (name: string) => boolean;
@@ -366,6 +369,25 @@ export const useStore = create<StoreState>()(
                 }
             }
         })),
+
+        checkAndNotifyLowStock: (itemId: string, exitQuantity: number) => {
+          const { stockItems, users } = get();
+          const item = stockItems.find(i => i.id === itemId);
+          if (!item) return;
+
+          const oldQuantity = item.quantity + exitQuantity; // Estoque antes da saída
+
+          // Verifica se o estoque cruzou o limite mínimo
+          if (oldQuantity > item.minimumQuantity && item.quantity <= item.minimumQuantity) {
+            const usersToNotify = users.filter(
+              u => (u.role === 'Admin' || u.role === 'Super Admin') && u.preferences?.lowStockEmailAlerts
+            );
+
+            if (usersToNotify.length > 0) {
+              sendLowStockEmail(usersToNotify, item);
+            }
+          }
+        },
         
         addCategory: (name) => {
             let success = false;
@@ -594,23 +616,21 @@ export const useStore = create<StoreState>()(
       storage: createJSONStorage(() => localStorage), 
       partialize: (state) =>
         Object.fromEntries(
-          Object.entries(state).filter(([key]) => key !== 'systemSettings').map(([key, value]) => {
+          Object.entries(state).filter(([key]) => !['movementDialogState'].includes(key)).map(([key, value]) => {
              if (key === 'systemSettings' && typeof value === 'object' && value !== null && 'logoUrl' in value) {
-                // Return a version of systemSettings with a null logoUrl
-                return [key, { ...value, logoUrl: null }];
+                const { logoUrl, ...rest } = value as SystemSettings;
+                return [key, { ...rest, logoUrl: null }];
             }
             if (key === 'stockItems' && Array.isArray(value)) {
               return [key, value.map((item: StockItem) => {
                 const { imageUrl, ...rest } = item;
-                // Return item without imageUrl if it's a base64 string, otherwise keep the original item.
-                return (typeof imageUrl === 'string' && imageUrl.startsWith('data:image')) ? { ...rest } : item;
+                return (typeof imageUrl === 'string' && imageUrl.startsWith('data:image')) ? { ...rest, imageUrl: '' } : item;
               })];
             }
             if (key === 'users' && Array.isArray(value)) {
                return [key, value.map((user: User) => {
                    const { avatarUrl, ...rest } = user;
-                   // Return user without avatarUrl if it's a base64 string, otherwise keep the original user.
-                   return (typeof avatarUrl === 'string' && avatarUrl.startsWith('data:image')) ? { ...rest } : user;
+                   return (typeof avatarUrl === 'string' && avatarUrl.startsWith('data:image')) ? { ...rest, avatarUrl: '' } : user;
                })];
             }
             return [key, value];
@@ -619,7 +639,7 @@ export const useStore = create<StoreState>()(
       onRehydrateStorage: (state) => {
         return (restoredState, error) => {
             if (error || !restoredState) return;
-            // Always reset systemSettings to initial state on rehydration
+            // Always reset systemSettings to initial state on rehydration to avoid saving local changes
             restoredState.systemSettings = initialSystemSettings;
         }
       }

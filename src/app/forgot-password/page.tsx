@@ -17,17 +17,30 @@ import { Logo } from '@/components/app/logo';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import { useStore } from '@/lib/store';
+import { sendPasswordResetEmail } from '@/lib/email';
 
 export default function ForgotPasswordPage() {
   const { toast } = useToast();
   const router = useRouter();
-  const { systemSettings } = useStore();
+  const { systemSettings, users } = useStore();
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    const formData = new FormData(e.currentTarget);
+    const email = formData.get('email') as string;
+    const user = users.find(u => u.email.toLowerCase() === email.toLowerCase());
+
+    if (user) {
+      // Em um app real, aqui você geraria um token seguro e o salvaria no DB.
+      const fakeToken = btoa(`${user.email}::${Date.now() + 3600000}`);
+      const resetLink = `${window.location.origin}/reset-password?token=${fakeToken}`;
+      
+      sendPasswordResetEmail(user, resetLink);
+    }
+
     toast({
       title: 'Verifique seu e-mail',
-      description: 'Se sua conta existir, um link de recuperação de senha foi enviado.',
+      description: 'Se sua conta existir, um e-mail com o link de recuperação de senha foi enviado (simulado).',
     });
     router.push('/login');
   };
