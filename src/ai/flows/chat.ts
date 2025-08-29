@@ -105,15 +105,16 @@ const stockAgentPrompt = ai.definePrompt({
 export async function chat(input: ChatInput): Promise<ChatOutput> {
   const llmResponse = await stockAgentPrompt(input, { tool_context: { stockItems: input.stockItems } });
 
-  const output = llmResponse.output;
-  if (!output) {
+  if (!llmResponse) {
     return { text: 'Desculpe, não consegui processar sua solicitação.' };
   }
 
-  // Handle the case where the model uses the tool
   const toolCalls = llmResponse.toolCalls;
+
+  // Handle the case where the model uses the tool
   if (toolCalls && toolCalls.length > 0) {
       const searchResult = llmResponse.toolResult(searchStockTool);
+      
       if (searchResult) {
           const foundItems = searchResult.items;
           if (foundItems.length > 0) {
@@ -129,9 +130,20 @@ export async function chat(input: ChatInput): Promise<ChatOutput> {
   }
   
   // Handle regular text response
-  return {
-    text: llmResponse.text,
-    items: output.items,
-    action: output.action,
-  };
+  const output = llmResponse.output;
+
+  if (output) {
+      return {
+        text: output.text,
+        items: output.items,
+        action: output.action,
+      };
+  }
+  
+  // Fallback for text-only responses that might not be in the output object
+  if (llmResponse.text) {
+      return { text: llmResponse.text };
+  }
+
+  return { text: 'Não consegui entender sua solicitação. Poderia tentar de outra forma?' };
 }
