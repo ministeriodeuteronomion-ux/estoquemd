@@ -69,3 +69,5 @@ const stockAgentFlow = ai.defineFlow(
 export async function runStockAgentFlow(query: string): Promise<AgentOutput> {
   return stockAgentFlow(query);
 }
+
+    

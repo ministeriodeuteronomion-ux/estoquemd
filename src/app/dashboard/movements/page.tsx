@@ -242,8 +242,8 @@ export default function MovementsPage() {
 
   return (
     <div className="grid flex-1 items-start gap-4 md:gap-8">
-       <Card ref={formRef}>
-        <CardHeader>
+       <Card>
+        <CardHeader ref={formRef}>
            <CardTitle className="flex items-center gap-2 font-heading">
                 <ArrowRightLeft className="h-5 w-5"/>
                 {systemSettings.menuNames.movements}
@@ -423,3 +423,5 @@ export default function MovementsPage() {
     </div>
   );
 }
+
+    
