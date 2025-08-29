@@ -92,16 +92,18 @@ export async function chat(input: ChatInput): Promise<ChatOutput> {
     }
   });
 
-  const output = llmResponse.output();
+  const output = llmResponse.output;
   if (!output) {
-    return {text: "I'm sorry, I couldn't process your request."};
+    return {text: "Desculpe, ocorreu um erro ao processar sua solicitação."};
   }
 
   // Check if the model decided to call the tool
-  if (output.tools?.length) {
-    // If so, the final response content will be in the last part of the output
-    const toolResponsePart = output.tools[output.tools.length-1];
-    const toolResponseData = toolResponsePart.output as {results: z.infer<typeof StockItemSchema>[]};
+  const toolCalls = llmResponse.toolCalls();
+  if (toolCalls && toolCalls.length > 0) {
+    // For this implementation, we assume the model makes one tool call and then responds.
+    // We are not handling complex, multi-turn tool use cases here.
+    const toolResponse = await llmResponse.toolResponse();
+    const toolResponseData = toolResponse[0].output as {results: z.infer<typeof StockItemSchema>[]};
     const foundItems = toolResponseData.results || [];
     
     return {
@@ -115,5 +117,5 @@ export async function chat(input: ChatInput): Promise<ChatOutput> {
     };
   }
 
-  return {text: output.text};
+  return {text: output.text || "Não consegui encontrar uma resposta para isso."};
 }
