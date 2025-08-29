@@ -360,26 +360,6 @@ export const useStore = create<StoreState>()((set, get) => ({
     // --- Management Items (Categories, etc.) ---
     fetchManagementItems: async () => {
         try {
-             // FORÇAR RESET DAS CATEGORIAS
-            console.log("Forçando reset da coleção de categorias...");
-            const categoriesCollectionRef = collection(db, 'categories');
-            const existingCategoriesSnapshot = await getDocs(categoriesCollectionRef);
-            const deleteBatch = writeBatch(db);
-            existingCategoriesSnapshot.docs.forEach(doc => {
-                deleteBatch.delete(doc.ref);
-            });
-            await deleteBatch.commit();
-            console.log("Categorias existentes foram deletadas.");
-
-            const seedBatch = writeBatch(db);
-            defaultCategories.forEach(name => {
-                const docRef = doc(collection(db, 'categories'));
-                seedBatch.set(docRef, { name });
-            });
-            await seedBatch.commit();
-            console.log("Categorias padrão foram recriadas.");
-            
-            // Buscar todos os itens novamente
             const [categories, locations, units] = await Promise.all(
                 ['categories', 'locations', 'units'].map(async (col) => {
                     const collectionRef = collection(db, col);
@@ -388,15 +368,30 @@ export const useStore = create<StoreState>()((set, get) => ({
                 })
             );
 
-            // Seed units if empty
+            let needsReFetch = false;
+
             if (units.length === 0) {
-                 const batch = writeBatch(db);
+                const batch = writeBatch(db);
                 defaultUnits.forEach(name => {
                     const docRef = doc(collection(db, 'units'));
                     batch.set(docRef, { name });
                 });
                 await batch.commit();
-                await get().fetchManagementItems(); // Re-fetch after seeding
+                needsReFetch = true;
+            }
+
+            if (categories.length === 0) {
+                 const batch = writeBatch(db);
+                defaultCategories.forEach(name => {
+                    const docRef = doc(collection(db, 'categories'));
+                    batch.set(docRef, { name });
+                });
+                await batch.commit();
+                needsReFetch = true;
+            }
+
+            if(needsReFetch) {
+                await get().fetchManagementItems();
                 return;
             }
 
@@ -806,4 +801,3 @@ export const useStore = create<StoreState>()((set, get) => ({
     },
 
 }));
-
