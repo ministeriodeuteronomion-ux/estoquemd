@@ -77,7 +77,6 @@ export default function ManagementPage() {
       addManagementItem,
       removeManagementItem,
       fetchManagementItems,
-      stockItems,
       systemSettings
   } = useStore();
   const { toast } = useToast();
@@ -130,32 +129,19 @@ export default function ManagementPage() {
     const collectionName = `${type}s` as 'categories' | 'locations' | 'units';
     const itemName = type === 'unit' ? 'Unidade' : (type.charAt(0).toUpperCase() + type.slice(1));
     
-    // Client-side check if the item is in use
-    const fieldToCheck = type === 'unit' ? 'unit' : type;
-    const isItemInUse = stockItems.some(item => item[fieldToCheck as keyof typeof item] === name);
-
-    if (isItemInUse) {
-        toast({
-            variant: 'destructive',
-            title: 'Exclusão Bloqueada',
-            description: `A ${type.toLowerCase()} "${name}" está vinculada a um ou mais itens e não pode ser removida.`,
-        });
-        return;
-    }
-
     const success = await removeManagementItem(collectionName, id);
-    if(success) {
+
+    if (success) {
         toast({
             variant: 'default',
             title: 'Removido!',
             description: `${itemName} "${name}" foi removido(a).`,
         });
     } else {
-         // This is a fallback, the primary check is now on the client.
          toast({
             variant: 'destructive',
             title: 'Erro ao Excluir',
-            description: `Não foi possível remover "${name}".`,
+            description: `Não foi possível remover "${name}". Provavelmente está em uso por um item do estoque.`,
         });
     }
   };
