@@ -327,26 +327,20 @@ export default function DashboardPage() {
 
     const doc = new jsPDF();
     const pageWidth = doc.internal.pageSize.getWidth();
+    const pageHeight = doc.internal.pageSize.getHeight();
+    const generationDate = `Gerado em: ${new Date().toLocaleString()}`;
 
     if (systemSettings.logoUrl) {
       try {
         doc.addImage(systemSettings.logoUrl, 'PNG', 15, 10, 20, 20);
       } catch (e) {
         console.error("Erro ao adicionar a imagem do logo ao PDF:", e);
-        toast({
-          variant: 'destructive',
-          title: 'Erro no Logo',
-          description: 'Não foi possível carregar a imagem do logo para o PDF.',
-        });
       }
     }
+
     doc.setFontSize(18);
     doc.setFont('helvetica', 'bold');
     doc.text('Relatório de Itens em Estoque', pageWidth / 2, 22, { align: 'center' });
-    doc.setFontSize(10);
-    doc.setFont('helvetica', 'normal');
-    doc.text(`Gerado em: ${new Date().toLocaleDateString()}`, pageWidth - 15, 22, { align: 'right' });
-
 
     autoTable(doc, {
       startY: 40,
@@ -367,6 +361,12 @@ export default function DashboardPage() {
       },
       alternateRowStyles: {
         fillColor: [245, 245, 245]
+      },
+      didDrawPage: (data) => {
+        // Footer
+        doc.setFontSize(8);
+        doc.setTextColor(150);
+        doc.text(generationDate, pageWidth - 15, pageHeight - 10, { align: 'right' });
       }
     });
 
@@ -564,7 +564,7 @@ export default function DashboardPage() {
                   <Label htmlFor="location">
                     Local de Armazenamento
                   </Label>
-                   <Select name="location" defaultValue={editingItem?.location}>
+                   <Select name="location" defaultValue={editingItem?.location || '__NULL__'}>
                     <SelectTrigger>
                       <SelectValue placeholder="Selecione um local (opcional)" />
                     </SelectTrigger>

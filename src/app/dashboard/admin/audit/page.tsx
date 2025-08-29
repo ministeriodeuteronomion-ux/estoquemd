@@ -119,15 +119,16 @@ export default function AuditLogPage() {
     }
     const doc = new jsPDF();
     const pageWidth = doc.internal.pageSize.getWidth();
+    const pageHeight = doc.internal.pageSize.getHeight();
+    const generationDate = `Gerado em: ${new Date().toLocaleString()}`;
+
      if (systemSettings.logoUrl) {
       try { doc.addImage(systemSettings.logoUrl, 'PNG', 15, 10, 20, 20); } catch (e) { console.error(e); }
     }
+    
     doc.setFontSize(18);
     doc.setFont('helvetica', 'bold');
     doc.text('Relatório de Trilha de Auditoria', pageWidth / 2, 22, { align: 'center' });
-    doc.setFontSize(10);
-    doc.setFont('helvetica', 'normal');
-    doc.text(`Gerado em: ${new Date().toLocaleDateString()}`, pageWidth - 15, 22, { align: 'right' });
 
     autoTable(doc, {
       startY: 40,
@@ -141,7 +142,13 @@ export default function AuditLogPage() {
       ]),
       headStyles: { fillColor: [52, 25, 34] },
       styles: { fontSize: 8 },
-      alternateRowStyles: { fillColor: [245, 245, 245] }
+      alternateRowStyles: { fillColor: [245, 245, 245] },
+      didDrawPage: (data) => {
+        // Footer
+        doc.setFontSize(8);
+        doc.setTextColor(150);
+        doc.text(generationDate, pageWidth - 15, pageHeight - 10, { align: 'right' });
+      }
     });
 
     doc.save('MD - Trilha de Auditoria.pdf');
