@@ -55,7 +55,9 @@ const stockAgentFlow = ai.defineFlow(
 
     if (toolCalls && Array.isArray(toolCalls)) {
         const registerMovementCall = toolCalls.find(tc => tc.tool.name === 'registerMovement');
-        toolOutput = registerMovementCall?.output;
+        if (registerMovementCall) {
+            toolOutput = registerMovementCall.output;
+        }
     }
 
     return {
