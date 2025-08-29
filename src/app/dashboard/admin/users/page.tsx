@@ -17,7 +17,8 @@ import {
   Users as UsersIcon,
   Share2,
   FileDown,
-  FileText
+  FileText,
+  Mail
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -44,6 +45,7 @@ import {
   DialogFooter,
   DialogClose,
   DialogTrigger,
+  DialogDescription
 } from '@/components/ui/dialog';
 import {
   AlertDialog,
@@ -77,6 +79,9 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { Logo } from '@/components/app/logo';
+import Image from 'next/image';
+import { Switch } from '@/components/ui/switch';
 
 
 export default function AdminUsersPage() {
@@ -85,6 +90,7 @@ export default function AdminUsersPage() {
   const [editingUser, setEditingUser] = useState<UserType | null>(null);
   const [deletingUser, setDeletingUser] = useState<UserType | null>(null);
   const [isDeleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [lowStockAlerts, setLowStockAlerts] = useState(false);
   const { toast } = useToast();
 
   const loggedInUser = useStore.getState().users.find(u => u.email === 'lucio.cardoso@deuteronomion.com');
@@ -110,7 +116,8 @@ export default function AdminUsersPage() {
     }
 
     if (editingUser) {
-      updateUser({ ...editingUser, name, email, role }, loggedInUser);
+      const updatedPreferences = { ...editingUser.preferences, lowStockEmailAlerts: lowStockAlerts };
+      updateUser({ ...editingUser, name, email, role, preferences: updatedPreferences }, loggedInUser);
       toast({ title: 'Usuário atualizado com sucesso!' });
     } else {
       addUser({ name, email, role, status: 'Active' }, loggedInUser);
@@ -122,6 +129,9 @@ export default function AdminUsersPage() {
 
   const openUserDialog = (user: UserType | null) => {
     setEditingUser(user);
+    if(user) {
+        setLowStockAlerts(user.preferences?.lowStockEmailAlerts || false);
+    }
     setUserDialogOpen(true);
   };
 
@@ -346,27 +356,38 @@ export default function AdminUsersPage() {
                     </span>
                   </Button>
                 </DialogTrigger>
-                <DialogContent>
-                  <DialogHeader>
-                    <DialogTitle>
+                <DialogContent className="overflow-visible">
+                    <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2">
+                        <div className="bg-background p-2 rounded-full border shadow-lg">
+                            {systemSettings.logoUrl ? (
+                                <Image src={systemSettings.logoUrl} alt="Logo" width={40} height={40} className="h-10 w-10" />
+                            ) : (
+                                <Logo className="h-10 w-10 text-primary" />
+                            )}
+                        </div>
+                    </div>
+                  <DialogHeader className="pt-8 text-center">
+                    <DialogTitle className="font-heading text-2xl">
                       {editingUser ? 'Editar Usuário' : 'Criar Novo Usuário'}
                     </DialogTitle>
+                    <DialogDescription>
+                        {editingUser ? 'Atualize as informações do usuário abaixo.' : 'Preencha os dados para criar um novo usuário.'}
+                    </DialogDescription>
                   </DialogHeader>
                   <form onSubmit={handleUserSubmit} className="grid gap-4 py-4">
-                    <div className="grid grid-cols-4 items-center gap-4">
-                      <Label htmlFor="name" className="text-right">
+                    <div className="grid gap-2">
+                      <Label htmlFor="name">
                         Nome
                       </Label>
                       <Input
                         id="name"
                         name="name"
                         defaultValue={editingUser?.name}
-                        className="col-span-3"
                         required
                       />
                     </div>
-                    <div className="grid grid-cols-4 items-center gap-4">
-                      <Label htmlFor="email" className="text-right">
+                    <div className="grid gap-2">
+                      <Label htmlFor="email">
                         Email
                       </Label>
                       <Input
@@ -374,12 +395,11 @@ export default function AdminUsersPage() {
                         name="email"
                         type="email"
                         defaultValue={editingUser?.email}
-                        className="col-span-3"
                         required
                       />
                     </div>
-                    <div className="grid grid-cols-4 items-center gap-4">
-                      <Label htmlFor="role" className="text-right">
+                    <div className="grid gap-2">
+                      <Label htmlFor="role">
                         Função
                       </Label>
                       <Select
@@ -387,7 +407,7 @@ export default function AdminUsersPage() {
                         defaultValue={editingUser?.role || 'User'}
                         disabled={!isSuperAdmin && !!editingUser}
                       >
-                        <SelectTrigger className="col-span-3">
+                        <SelectTrigger>
                           <SelectValue placeholder="Selecione uma função" />
                         </SelectTrigger>
                         <SelectContent>
@@ -398,7 +418,27 @@ export default function AdminUsersPage() {
                         </SelectContent>
                       </Select>
                     </div>
-                    <DialogFooter>
+
+                    {editingUser && (editingUser.role === 'Admin' || editingUser.role === 'Super Admin') && (
+                         <div className="flex items-center justify-between rounded-lg border p-4">
+                            <div className="space-y-0.5">
+                                <Label htmlFor="low-stock-alerts" className="flex items-center gap-2">
+                                    <Mail className="h-4 w-4" />
+                                    <span>Notificações de Estoque Baixo</span>
+                                </Label>
+                                <p className="text-sm text-muted-foreground">
+                                    Receber alertas por e-mail quando um item atingir o estoque mínimo.
+                                </p>
+                            </div>
+                            <Switch 
+                                id="low-stock-alerts"
+                                checked={lowStockAlerts}
+                                onCheckedChange={setLowStockAlerts}
+                            />
+                        </div>
+                    )}
+
+                    <DialogFooter className="pt-4">
                       <DialogClose asChild>
                         <Button variant="outline">Cancelar</Button>
                       </DialogClose>

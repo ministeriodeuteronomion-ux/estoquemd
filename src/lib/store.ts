@@ -472,6 +472,9 @@ export const useStore = create<StoreState>()(
             if(originalUser.email !== user.email) changes.push(`Email alterado.`);
             if(originalUser.role !== user.role) changes.push(`Função alterada de "${originalUser.role}" para "${user.role}".`);
             if(originalUser.status !== user.status) changes.push(`Status alterado de "${translateStatus(originalUser.status)}" para "${translateStatus(user.status)}".`);
+            if(originalUser.preferences?.lowStockEmailAlerts !== user.preferences?.lowStockEmailAlerts){
+                changes.push(`Alertas de estoque baixo ${user.preferences?.lowStockEmailAlerts ? 'ativados' : 'desativados'}.`)
+            }
 
              get().logUserActivity({
                 performingUserId: performingUser.id,
