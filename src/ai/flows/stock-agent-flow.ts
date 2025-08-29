@@ -10,11 +10,23 @@ import {z} from 'zod';
 import { getStockSummary, findItems, registerMovement } from '@/ai/tools/stock-tools';
 
 
+const AgentOutputSchema = z.object({
+  text: z.string().describe('A resposta em texto para o usuário.'),
+  movement: z.object({
+    itemId: z.string(),
+    itemName: z.string(),
+    type: z.enum(['entry', 'exit']),
+    quantity: z.number(),
+  }).optional().describe('Os detalhes de uma movimentação de estoque, se realizada.'),
+});
+export type AgentOutput = z.infer<typeof AgentOutputSchema>;
+
+
 const stockAgentFlow = ai.defineFlow(
   {
     name: 'stockAgentFlow',
     inputSchema: z.string(),
-    outputSchema: z.string(),
+    outputSchema: AgentOutputSchema,
   },
   async (query) => {
     const now = new Date();
@@ -28,7 +40,7 @@ const stockAgentFlow = ai.defineFlow(
       Sempre se baseie nos resultados das ferramentas para responder a perguntas sobre o estoque ou confirmar ações.
       Quando você encontrar um item que tenha uma 'imageUrl', você DEVE formatar sua resposta da seguinte maneira: primeiro a descrição completa do item, depois o separador '|||', e então a URL da imagem.
       Exemplo de formato: "Encontrei o item Seringa Descartável. Quantidade: 150. Local: CX M 01.|||https://example.com/image.jpg"
-      Para registrar movimentações, use a ferramenta 'registerMovement'. Seja explícito na sua resposta sobre o que foi feito. Por exemplo: "Entrada de 10 unidades de Seringa registrada com sucesso. O novo total é de 160 unidades."
+      Para registrar movimentações, use a ferramenta 'registerMovement'. Sua resposta final para o usuário deve ser a mensagem retornada pela ferramenta.
     `;
 
     const llmResponse = await ai.generate({
@@ -37,12 +49,19 @@ const stockAgentFlow = ai.defineFlow(
       system: systemPrompt,
       prompt: query,
     });
+    
+    const toolCalls = llmResponse.toolCalls();
+    const registerMovementCall = toolCalls.find(tc => tc.tool.name === 'registerMovement');
+    const toolOutput = registerMovementCall?.output as any;
 
-    return llmResponse.text;
+    return {
+      text: llmResponse.text,
+      movement: toolOutput?.movement,
+    };
   }
 );
 
 // We need a separate function to be callable from the client component.
-export async function runStockAgentFlow(query: string): Promise<string> {
+export async function runStockAgentFlow(query: string): Promise<AgentOutput> {
   return stockAgentFlow(query);
 }

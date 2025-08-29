@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Input } from '../ui/input';
 import { Button } from '../ui/button';
 import { ScrollArea } from '../ui/scroll-area';
-import { runStockAgentFlow } from '@/ai/flows/stock-agent-flow';
+import { runStockAgentFlow, AgentOutput } from '@/ai/flows/stock-agent-flow';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { cn } from '@/lib/utils';
 import Markdown from 'react-markdown';
@@ -70,8 +70,7 @@ const ItemCard = ({ text }: { text: string }) => {
 
 
 export default function AiChat() {
-  const { systemSettings, users } = useStore();
-  const currentUser = users.find(u => u.email === 'lucio.cardoso@deuteronomion.com');
+  const { systemSettings, addMovement } = useStore();
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -114,11 +113,16 @@ export default function AiChat() {
     setIsLoading(true);
 
     try {
-      const result = await runStockAgentFlow(currentInput);
+      const result: AgentOutput = await runStockAgentFlow(currentInput);
       
-      const aiMessage: Message = { role: 'model', text: result };
-      
+      const aiMessage: Message = { role: 'model', text: result.text };
       setMessages(prev => [...prev, aiMessage]);
+
+      // If the AI performed a movement, update the client-side state
+      if (result.movement) {
+        addMovement(result.movement);
+        console.log('Client-side state updated with movement:', result.movement);
+      }
 
     } catch (error: any) {
       console.error('Error calling AI flow:', error);

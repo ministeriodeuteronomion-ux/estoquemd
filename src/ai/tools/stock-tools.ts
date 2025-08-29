@@ -9,7 +9,7 @@
  */
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
-import { useStore, StockItem, Movement } from '@/lib/store';
+import { useStore, StockItem } from '@/lib/store';
 
 // NOTE: We call useStore.getState() inside each tool to ensure we get the
 // latest state from the client-side store on every tool invocation.
@@ -54,6 +54,7 @@ export const findItems = ai.defineTool(
     }),
     outputSchema: z.array(
       z.object({
+        id: z.string(),
         name: z.string(),
         category: z.string(),
         quantity: z.number(),
@@ -73,6 +74,7 @@ export const findItems = ai.defineTool(
         item.category.toLowerCase().includes(lowerCaseQuery)
     );
     return results.map(item => ({
+        id: item.id,
         name: item.name,
         category: item.category,
         quantity: item.quantity,
@@ -100,6 +102,12 @@ export const registerMovement = ai.defineTool(
       success: z.boolean(),
       message: z.string(),
       updatedQuantity: z.number().optional(),
+      movement: z.object({
+        itemId: z.string(),
+        itemName: z.string(),
+        type: z.enum(['entry', 'exit']),
+        quantity: z.number(),
+      }).optional(),
     }),
   },
   async ({ itemName, type, quantity }) => {
@@ -121,33 +129,32 @@ export const registerMovement = ai.defineTool(
     }
     
     const item = matchingItems[0];
+    let newQuantity = item.quantity;
     
-    if (type === 'exit' && item.quantity < quantity) {
-        return {
-            success: false,
-            message: `Estoque insuficiente para "${item.name}". Quantidade atual: ${item.quantity}.`,
-        };
+    if (type === 'entry') {
+        newQuantity += quantity;
+    } else {
+        if (item.quantity < quantity) {
+            return {
+                success: false,
+                message: `Estoque insuficiente para "${item.name}". Quantidade atual: ${item.quantity}.`,
+            };
+        }
+        newQuantity -= quantity;
     }
     
-    const newMovement: Omit<Movement, 'id' | 'date'> = {
-        itemId: item.id,
-        itemName: item.name,
-        type,
-        quantity,
-    };
-    
-    // This action will update the store state for the next tool call in the same session.
-    state.addMovement(newMovement);
-    
-    // We need to get the state again to find the updated item quantity
-    const updatedState = useStore.getState();
-    const updatedItem = updatedState.stockItems.find(i => i.id === item.id);
-
-
+    // This tool NO LONGER modifies the state directly.
+    // It returns the details of the movement to be performed by the client.
     return {
         success: true,
-        message: `Movimentação de ${type === 'entry' ? 'entrada' : 'saída'} para "${item.name}" registrada com sucesso.`,
-        updatedQuantity: updatedItem?.quantity,
+        message: `Movimentação de ${type === 'entry' ? 'entrada' : 'saída'} para "${item.name}" processada. Novo total: ${newQuantity}.`,
+        updatedQuantity: newQuantity,
+        movement: {
+          itemId: item.id,
+          itemName: item.name,
+          type,
+          quantity,
+        }
     };
   }
 );
