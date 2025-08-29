@@ -83,6 +83,7 @@ export default function AdminUsersPage() {
 
   const loggedInUser = useStore.getState().users.find(u => u.email === 'lucio.cardoso@deuteronomion.com');
   const isSuperAdmin = loggedInUser?.role === 'Super Admin';
+  const isAdmin = loggedInUser?.role === 'Admin' || isSuperAdmin;
 
 
   const handleUserSubmit = (e: React.FormEvent<HTMLFormElement>) => {
@@ -234,7 +235,7 @@ export default function AdminUsersPage() {
               }}
             >
               <DialogTrigger asChild>
-                <Button size="sm" className="gap-1" onClick={() => openUserDialog(null)} disabled={!isSuperAdmin}>
+                <Button size="sm" className="gap-1" onClick={() => openUserDialog(null)} disabled={!isAdmin}>
                   <PlusCircle className="h-3.5 w-3.5" />
                   <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">
                     Criar Usuário
@@ -280,14 +281,16 @@ export default function AdminUsersPage() {
                     <Select
                       name="role"
                       defaultValue={editingUser?.role || 'User'}
-                      disabled={!isSuperAdmin}
+                      disabled={!isSuperAdmin && !!editingUser}
                     >
                       <SelectTrigger className="col-span-3">
                         <SelectValue placeholder="Selecione uma função" />
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="User">Usuário</SelectItem>
-                        <SelectItem value="Admin">Administrador</SelectItem>
+                        {isSuperAdmin && (
+                          <SelectItem value="Admin">Administrador</SelectItem>
+                        )}
                       </SelectContent>
                     </Select>
                   </div>
@@ -428,3 +431,5 @@ export default function AdminUsersPage() {
     </>
   );
 }
+
+    
