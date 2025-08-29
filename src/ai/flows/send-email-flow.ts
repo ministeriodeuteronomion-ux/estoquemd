@@ -32,9 +32,10 @@ const emailSenderFlow = ai.defineFlow(
   async (input) => {
     const resendApiKey = process.env.RESEND_API_KEY;
 
-    if (!resendApiKey || resendApiKey === 'COLE_SUA_CHAVE_DA_API_RESEND_AQUI') {
-        console.warn('Resend API key não está configurada. Simulando envio de e-mail.');
+    if (!resendApiKey || resendApiKey.startsWith('re_') === false) {
+        console.warn('Resend API key não está configurada ou é inválida. Simulando envio de e-mail.');
         console.log('--- SIMULATING EMAIL ---');
+        console.log(`From: ${input.from}`);
         console.log(`To: ${input.to}`);
         console.log(`Subject: ${input.subject}`);
         console.log('Body (HTML):');
