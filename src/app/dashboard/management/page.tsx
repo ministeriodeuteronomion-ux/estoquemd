@@ -77,7 +77,8 @@ export default function ManagementPage() {
       addManagementItem,
       removeManagementItem,
       fetchManagementItems,
-      systemSettings
+      systemSettings,
+      stockItems
   } = useStore();
   const { toast } = useToast();
 
@@ -129,6 +130,19 @@ export default function ManagementPage() {
     const collectionName = `${type}s` as 'categories' | 'locations' | 'units';
     const itemName = type === 'unit' ? 'Unidade' : (type.charAt(0).toUpperCase() + type.slice(1));
     
+    // Client-side check before attempting to remove
+    const fieldName = type;
+    const isItemInUse = stockItems.some(item => (item as any)[fieldName] === name);
+
+    if (isItemInUse) {
+       toast({
+            variant: 'destructive',
+            title: 'Erro ao Excluir',
+            description: `Não foi possível remover "${name}". Está em uso por um item do estoque.`,
+        });
+        return;
+    }
+
     const success = await removeManagementItem(collectionName, id);
 
     if (success) {
@@ -141,7 +155,7 @@ export default function ManagementPage() {
          toast({
             variant: 'destructive',
             title: 'Erro ao Excluir',
-            description: `Não foi possível remover "${name}". Provavelmente está em uso por um item do estoque.`,
+            description: `Não foi possível remover "${name}".`,
         });
     }
   };
