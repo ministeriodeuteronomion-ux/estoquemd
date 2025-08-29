@@ -51,7 +51,7 @@ const stockAgentFlow = ai.defineFlow(
     const toolCalls = llmResponse.toolCalls;
     let toolOutput: any;
 
-    if (toolCalls && Array.isArray(toolCalls)) {
+    if (toolCalls && Array.isArray(toolCalls) && toolCalls.length > 0) {
         const prepareMovementCall = toolCalls.find(tc => tc.tool.name === 'prepareMovement');
         if (prepareMovementCall) {
             toolOutput = prepareMovementCall.output;
