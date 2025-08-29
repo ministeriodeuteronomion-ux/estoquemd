@@ -360,30 +360,33 @@ export const useStore = create<StoreState>()((set, get) => ({
     // --- Management Items (Categories, etc.) ---
     fetchManagementItems: async () => {
         try {
-            const collections = {
-                categories: defaultCategories,
-                locations: [],
-                units: defaultUnits
-            };
+             // FORÇAR RESET DAS CATEGORIAS
+            console.log("Forçando reset da coleção de categorias...");
+            const categoriesCollectionRef = collection(db, 'categories');
+            const existingCategoriesSnapshot = await getDocs(categoriesCollectionRef);
+            const deleteBatch = writeBatch(db);
+            existingCategoriesSnapshot.docs.forEach(doc => {
+                deleteBatch.delete(doc.ref);
+            });
+            await deleteBatch.commit();
+            console.log("Categorias existentes foram deletadas.");
+
+            const seedBatch = writeBatch(db);
+            defaultCategories.forEach(name => {
+                const docRef = doc(collection(db, 'categories'));
+                seedBatch.set(docRef, { name });
+            });
+            await seedBatch.commit();
+            console.log("Categorias padrão foram recriadas.");
+            
+            // Buscar todos os itens novamente
             const [categories, locations, units] = await Promise.all(
-                Object.keys(collections).map(async (col) => {
+                ['categories', 'locations', 'units'].map(async (col) => {
                     const collectionRef = collection(db, col);
                     const snapshot = await getDocs(query(collectionRef, orderBy('name')));
                     return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as ManagementItem));
                 })
             );
-
-            // Seed categories if empty
-            if (categories.length === 0) {
-                const batch = writeBatch(db);
-                defaultCategories.forEach(name => {
-                    const docRef = doc(collection(db, 'categories'));
-                    batch.set(docRef, { name });
-                });
-                await batch.commit();
-                await get().fetchManagementItems(); // Re-fetch after seeding
-                return;
-            }
 
             // Seed units if empty
             if (units.length === 0) {
@@ -464,7 +467,7 @@ export const useStore = create<StoreState>()((set, get) => ({
             return false;
         }
 
-        const isInUse = stockItems.some(item => item[fieldName] === itemToRemove.name);
+        const isInUse = stockItems.some(item => (item as any)[fieldName] === itemToRemove.name);
         if (isInUse) {
             console.log(`Cannot remove "${itemToRemove.name}", it is in use.`);
             return false;
@@ -803,3 +806,4 @@ export const useStore = create<StoreState>()((set, get) => ({
     },
 
 }));
+
