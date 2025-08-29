@@ -4,7 +4,7 @@
 import * as React from 'react';
 import { useStore } from '@/lib/store';
 import { useRouter } from 'next/navigation';
-import { PlusCircle, MoreHorizontal, ArrowUpCircle, ArrowDownCircle, Check, ChevronsUpDown, Share2, FileDown, FileText, Mail, MessageSquare, ArrowRightLeft } from 'lucide-react';
+import { PlusCircle, MoreHorizontal, ArrowUpCircle, ArrowDownCircle, Check, ChevronsUpDown, Share2, FileDown, FileText, ArrowRightLeft } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -21,7 +21,6 @@ import {
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuTrigger,
-  DropdownMenuGroup,
   DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
 import {
@@ -41,6 +40,8 @@ import type { Movement, StockItem } from '@/lib/store';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { cn } from '@/lib/utils';
+import jsPDF from 'jspdf';
+import autoTable from 'jspdf-autotable';
 
 
 function SearchableItemSelect({
@@ -207,7 +208,7 @@ export default function MovementsPage() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.setAttribute('href', url);
-    link.setAttribute('download', 'movimentacoes.csv');
+    link.setAttribute('download', 'MD - Movimentações.csv');
     link.style.visibility = 'hidden';
     document.body.appendChild(link);
     link.click();
@@ -220,9 +221,64 @@ export default function MovementsPage() {
   };
 
   const handleExportPdf = () => {
+    if (filteredMovements.length === 0) {
+      toast({
+        variant: 'destructive',
+        title: 'Nenhuma movimentação para exportar',
+        description: 'A tabela está vazia ou o filtro não retornou resultados.',
+      });
+      return;
+    }
+
+    const doc = new jsPDF();
+    const pageWidth = doc.internal.pageSize.getWidth();
+
+    // Cabeçalho
+    if (systemSettings.logoUrl) {
+      try {
+        doc.addImage(systemSettings.logoUrl, 'PNG', 15, 10, 20, 20);
+      } catch (e) {
+        console.error("Erro ao adicionar a imagem do logo ao PDF:", e);
+        toast({
+          variant: 'destructive',
+          title: 'Erro no Logo',
+          description: 'Não foi possível carregar a imagem do logo para o PDF.',
+        });
+      }
+    }
+    doc.setFontSize(18);
+    doc.setFont('helvetica', 'bold');
+    doc.text('Relatório de Movimentações', pageWidth / 2, 22, { align: 'center' });
+    doc.setFontSize(10);
+    doc.setFont('helvetica', 'normal');
+    doc.text(`Gerado em: ${new Date().toLocaleDateString()}`, pageWidth - 15, 22, { align: 'right' });
+
+    // Tabela
+    autoTable(doc, {
+      startY: 40,
+      head: [['Item', 'Tipo', 'Quantidade', 'Data']],
+      body: filteredMovements.map(m => [
+        m.itemName,
+        m.type === 'entry' ? 'Entrada' : 'Saída',
+        m.quantity,
+        new Date(m.date).toLocaleString(),
+      ]),
+      headStyles: {
+        fillColor: [52, 25, 34] // Cor primária do tema
+      },
+      styles: {
+        fontSize: 9,
+      },
+      alternateRowStyles: {
+        fillColor: [245, 245, 245]
+      }
+    });
+
+    doc.save('MD - Movimentações.pdf');
+
     toast({
-        title: 'Em breve!',
-        description: 'A exportação para PDF estará disponível em futuras atualizações.',
+      title: 'Exportação Concluída',
+      description: 'O arquivo PDF com as movimentações foi baixado.',
     });
   };
 
@@ -294,39 +350,26 @@ export default function MovementsPage() {
                     </CardDescription>
                 </div>
                 <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
+                  <DropdownMenuTrigger asChild>
                     <Button size="sm" variant="outline" className="h-8 gap-1">
-                        <Share2 className="h-3.5 w-3.5" />
-                        <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">
+                      <Share2 className="h-3.5 w-3.5" />
+                      <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">
                         Exportar
-                        </span>
+                      </span>
                     </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
                     <DropdownMenuLabel>Opções de Exportação</DropdownMenuLabel>
                     <DropdownMenuSeparator />
-                    <DropdownMenuGroup>
-                        <DropdownMenuItem onClick={handleExportCsv}>
-                        <FileDown className="mr-2" />
-                        Exportar para CSV
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onClick={handleExportPdf}>
-                        <FileText className="mr-2" />
-                        Exportar para PDF
-                        </DropdownMenuItem>
-                    </DropdownMenuGroup>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuGroup>
-                        <DropdownMenuItem disabled>
-                        <Mail className="mr-2" />
-                        Enviar PDF por Email
-                        </DropdownMenuItem>
-                        <DropdownMenuItem disabled>
-                        <MessageSquare className="mr-2" />
-                        Enviar por WhatsApp
-                        </DropdownMenuItem>
-                    </DropdownMenuGroup>
-                    </DropdownMenuContent>
+                    <DropdownMenuItem onClick={handleExportCsv}>
+                      <FileDown className="mr-2 h-4 w-4" />
+                      Exportar para CSV
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={handleExportPdf}>
+                      <FileText className="mr-2 h-4 w-4" />
+                      Exportar para PDF
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
                 </DropdownMenu>
             </div>
              <div className="max-w-sm">
@@ -410,3 +453,5 @@ export default function MovementsPage() {
     </div>
   );
 }
+
+    
