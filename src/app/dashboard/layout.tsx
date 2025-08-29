@@ -67,8 +67,9 @@ import { Logo } from '@/components/app/logo';
 import { useStore } from '@/lib/store';
 import Image from 'next/image';
 import MovementDialog from '@/components/app/movement-dialog';
+import AiChatDialog from '@/components/app/ai-chat-dialog';
 import { useRouter } from 'next/navigation';
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 
 
 function NavMenu({ inSheet = false }: { inSheet?: boolean }) {
@@ -202,6 +203,7 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   const router = useRouter();
+  const [isAiChatOpen, setAiChatOpen] = useState(false);
   const { 
     users, 
     systemSettings, 
@@ -374,13 +376,13 @@ export default function DashboardLayout({
          <Button
             size="icon"
             className="fixed bottom-6 right-6 h-12 w-12 rounded-full shadow-lg z-50"
+            onClick={() => setAiChatOpen(true)}
         >
             <Bot className="h-6 w-6" />
             <span className="sr-only">Abrir Chat de IA</span>
         </Button>
+        <AiChatDialog open={isAiChatOpen} onOpenChange={setAiChatOpen} />
       </SidebarInset>
     </SidebarProvider>
   );
 }
-
-    
