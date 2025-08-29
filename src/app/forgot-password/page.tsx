@@ -119,7 +119,7 @@ export default function ForgotPasswordPage() {
         </Card>
       </main>
       <footer className="py-4 text-center text-xs text-muted-foreground">
-        © 2025 Ministério Deuteronômion - Todos os direitos reservados
+        © 2025 Ministério Deuteronómion - Todos os direitos reservados
       </footer>
     </div>
   );
