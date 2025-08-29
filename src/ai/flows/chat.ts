@@ -67,7 +67,7 @@ const ChatOutputSchema = z.object({
     name: z.string(),
     imageUrl: z.string(),
   })).optional(),
-  action: z.string().optional(),
+  action: z.string().optional().nullable(),
 });
 export type ChatOutput = z.infer<typeof ChatOutputSchema>;
 
