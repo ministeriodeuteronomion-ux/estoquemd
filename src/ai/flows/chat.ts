@@ -118,9 +118,9 @@ export async function chat(input: ChatInput): Promise<ChatOutput> {
   }
 
   // Handle the case where the model uses the tool
-  const toolCalls = llmResponse.toolCalls();
+  const toolCalls = llmResponse.toolCalls;
   if (toolCalls.length > 0) {
-      const searchResult = await llmResponse.toolResult(searchStockTool);
+      const searchResult = llmResponse.toolResult(searchStockTool);
       if (searchResult) {
           const foundItems = searchResult.items;
           if (foundItems.length > 0) {
