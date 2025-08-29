@@ -34,7 +34,6 @@ import {
   SidebarInset,
   SidebarMenuSub,
   SidebarMenuSubButton,
-  SidebarMenuSubContent,
 } from '@/components/ui/sidebar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 
@@ -123,28 +122,28 @@ function NavMenu({ inSheet = false }: { inSheet?: boolean }) {
              <SidebarMenuItem>
               <SidebarMenuSub>
                 <SidebarMenuSubButton tooltip="Gerenciamento" isActive={pathname.startsWith('/dashboard/management')}>
-                  <Archive className={iconClass} />
-                  <span className="group-data-[collapsible=icon]:hidden">
-                    {menuNames.management}
+                  <span className="flex items-center gap-2">
+                    <Archive className={iconClass} />
+                    <span className="group-data-[collapsible=icon]:hidden">
+                      {menuNames.management}
+                    </span>
                   </span>
                 </SidebarMenuSubButton>
-                 <SidebarMenuSubContent>
-                    <SidebarMenuItem>
-                        <SidebarMenuSubButton asChild isActive={pathname === '/dashboard/management/categories'}>
-                            <Link href="/dashboard/management/categories">Categorias</Link>
-                        </SidebarMenuSubButton>
-                    </SidebarMenuItem>
-                    <SidebarMenuItem>
-                         <SidebarMenuSubButton asChild isActive={pathname === '/dashboard/management/locations'}>
-                            <Link href="/dashboard/management/locations">Locais</Link>
-                        </SidebarMenuSubButton>
-                    </SidebarMenuItem>
-                    <SidebarMenuItem>
-                         <SidebarMenuSubButton asChild isActive={pathname === '/dashboard/management/units'}>
-                            <Link href="/dashboard/management/units">Unidades de Medida</Link>
-                        </SidebarMenuSubButton>
-                    </SidebarMenuItem>
-                </SidebarMenuSubContent>
+                <SidebarMenuItem>
+                    <SidebarMenuSubButton asChild isActive={pathname === '/dashboard/management/categories'}>
+                        <Link href="/dashboard/management/categories">Categorias</Link>
+                    </SidebarMenuSubButton>
+                </SidebarMenuItem>
+                <SidebarMenuItem>
+                      <SidebarMenuSubButton asChild isActive={pathname === '/dashboard/management/locations'}>
+                        <Link href="/dashboard/management/locations">Locais</Link>
+                    </SidebarMenuSubButton>
+                </SidebarMenuItem>
+                <SidebarMenuItem>
+                      <SidebarMenuSubButton asChild isActive={pathname === '/dashboard/management/units'}>
+                        <Link href="/dashboard/management/units">Unidades de Medida</Link>
+                    </SidebarMenuSubButton>
+                </SidebarMenuItem>
               </SidebarMenuSub>
             </SidebarMenuItem>
             <SidebarMenuItem>
