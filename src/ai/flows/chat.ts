@@ -20,7 +20,7 @@ export type ChatOutput = z.infer<typeof ChatOutputSchema>;
 export async function chat(input: ChatInput): Promise<ChatOutput> {
   const llmResponse = await ai.generate({
     model: 'googleai/gemini-1.5-flash-latest',
-    system: `You are a helpful assistant.`,
+    system: `Você é um assistente prestativo. Responda sempre em português do Brasil (pt-BR).`,
     prompt: input.query,
   });
 
