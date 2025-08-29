@@ -20,7 +20,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Camera, Settings, Eye, EyeOff } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { auth } from '@/lib/firebase';
-import { EmailAuthProvider, reauthenticateWithCredential, updatePassword } from 'firebase/auth';
+import { EmailAuthProvider, reauthenticateWithCredential, updatePassword, signOut } from 'firebase/auth';
 
 export default function SettingsPage() {
   const { toast } = useToast();
@@ -119,9 +119,11 @@ export default function SettingsPage() {
       (e.target as HTMLFormElement).reset();
       toast({
         title: 'Senha Alterada',
-        description: 'Sua senha foi alterada com sucesso.',
+        description: 'Sua senha foi alterada com sucesso. Por favor, faça login novamente.',
       });
-      router.push('/dashboard');
+
+      await signOut(auth);
+      router.push('/login');
 
     } catch (error: any) {
       let description = 'Ocorreu um erro desconhecido.';
@@ -342,5 +344,3 @@ export default function SettingsPage() {
     </div>
   );
 }
-
-    
