@@ -521,7 +521,13 @@ export default function DashboardPage() {
             </DialogContent>
           </Dialog>
 
-          <Dialog open={isMovementDialogOpen} onOpenChange={setMovementDialogOpen}>
+          <Dialog open={isMovementDialogOpen} onOpenChange={(isOpen) => {
+              if (!isOpen) {
+                  setSelectedItemForMovement(null);
+                  setMovementType(null);
+              }
+              setMovementDialogOpen(isOpen);
+          }}>
             <DialogContent>
                 <DialogHeader>
                 <DialogTitle className="flex items-center gap-2">
@@ -546,6 +552,7 @@ export default function DashboardPage() {
                         className="col-span-3"
                         required
                         min="1"
+                        autoFocus
                         />
                     </div>
                     <DialogFooter>
