@@ -21,6 +21,7 @@ import Image from 'next/image';
 type Message = {
   role: 'user' | 'model';
   text: string;
+  action?: string;
 };
 
 const ItemCard = ({ text }: { text: string }) => {
@@ -71,7 +72,7 @@ const ItemCard = ({ text }: { text: string }) => {
 
 
 export default function AiChat() {
-  const { systemSettings, openMovementDialog } = useStore();
+  const { systemSettings } = useStore();
   const router = useRouter();
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -110,24 +111,18 @@ export default function AiChat() {
     const userMessage: Message = { role: 'user', text: input };
     setMessages((prev) => [...prev, userMessage]);
     
-    const currentInput = input;
-    const movementType = currentInput.toLowerCase().includes('entrada') ? 'entry' : currentInput.toLowerCase().includes('saída') || currentInput.toLowerCase().includes('saida') ? 'exit' : null;
-
     setInput('');
     setIsLoading(true);
 
     try {
-      const result: AgentOutput = await runStockAgentFlow(currentInput);
+      const result: AgentOutput = await runStockAgentFlow(input);
       
       const aiMessage: Message = { 
           role: 'model', 
           text: result.text,
+          action: result.action,
       };
       setMessages(prev => [...prev, aiMessage]);
-
-      if(result.action === 'open_movement_dialog' && result.item && movementType) {
-        openMovementDialog(result.item as StockItem, movementType);
-      }
 
     } catch (error: any) {
       console.error('Error calling AI flow:', error);
@@ -197,6 +192,16 @@ export default function AiChat() {
                     <ItemCard text={msg.text} />
                    ) : (
                     <Markdown>{msg.text}</Markdown>
+                   )}
+                   {msg.role === 'model' && msg.action === 'show_movement_buttons' && (
+                     <div className="mt-2 flex flex-col space-y-2">
+                        <Button variant="outline" size="sm" onClick={() => router.push('/dashboard/movements')}>
+                            <ArrowUpCircle className="mr-2" /> Registrar Entrada
+                        </Button>
+                         <Button variant="outline" size="sm" onClick={() => router.push('/dashboard/movements')}>
+                            <ArrowDownCircle className="mr-2" /> Registrar Saída
+                        </Button>
+                     </div>
                    )}
                 </div>
                  {msg.role === 'user' && (

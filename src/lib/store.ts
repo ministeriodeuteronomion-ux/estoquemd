@@ -78,13 +78,6 @@ export type SystemSettings = {
     supportEmail: string;
 };
 
-export type MovementDialogState = {
-  isOpen: boolean;
-  item: StockItem | null;
-  type: 'entry' | 'exit' | null;
-};
-
-
 const initialStockItems: StockItem[] = [
   {
     id: '1',
@@ -259,9 +252,6 @@ export type StoreState = {
     users: User[];
     userActivityLog: UserActivityLog[];
     systemSettings: SystemSettings;
-    movementDialogState: MovementDialogState;
-    openMovementDialog: (item: StockItem, type: 'entry' | 'exit') => void;
-    closeMovementDialog: () => void;
     addStockItem: (item: Omit<StockItem, 'id'>) => void;
     updateStockItem: (item: StockItem) => void;
     deleteStockItem: (id: string) => void;
@@ -307,15 +297,6 @@ export const useStore = create<StoreState>()(
         users: initialUsers,
         userActivityLog: [],
         systemSettings: initialSystemSettings,
-        movementDialogState: { isOpen: false, item: null, type: null },
-
-        openMovementDialog: (item, type) => set(produce((state: StoreState) => {
-            state.movementDialogState = { isOpen: true, item, type };
-        })),
-
-        closeMovementDialog: () => set(produce((state: StoreState) => {
-            state.movementDialogState = { isOpen: false, item: null, type: null };
-        })),
         
         logUserActivity: (log: Omit<UserActivityLog, 'id' | 'timestamp'>) => {
             set(produce((state: StoreState) => {
