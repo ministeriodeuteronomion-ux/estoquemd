@@ -201,18 +201,11 @@ export default function DashboardLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const { clearChatHistory, users, systemSettings } = useStore(state => ({
-    clearChatHistory: state.clearChatHistory,
+  const { users, systemSettings } = useStore(state => ({
     users: state.users,
     systemSettings: state.systemSettings,
   }));
   const currentUser = users.find(u => u.email === 'lucio.cardoso@deuteronomion.com');
-
-  const handleLogout = (e: React.MouseEvent<HTMLAnchorElement>) => {
-    e.preventDefault();
-    clearChatHistory();
-    window.location.href = e.currentTarget.href;
-  };
 
   const LogoTrigger = ({className} : {className?: string}) => (
      <div className={className}>
@@ -241,7 +234,7 @@ export default function DashboardLayout({
             <SidebarMenu>
                 <SidebarMenuItem>
                     <SidebarMenuButton asChild tooltip="Logout">
-                        <Link href="/login" onClick={handleLogout}>
+                        <Link href="/login">
                             <LogOut className="h-4 w-4"/>
                             <span className="sr-only sm:not-sr-only">Logout</span>
                         </Link>
@@ -304,7 +297,7 @@ export default function DashboardLayout({
 
                     <DropdownMenuSeparator />
                     <DropdownMenuItem asChild>
-                        <Link href="/login" onClick={handleLogout} className="flex items-center gap-2 cursor-pointer">
+                        <Link href="/login" className="flex items-center gap-2 cursor-pointer">
                         <LogOut className="h-4 w-4"/> Logout
                         </Link>
                     </DropdownMenuItem>
@@ -341,7 +334,7 @@ export default function DashboardLayout({
                         <SidebarMenu>
                            <SidebarMenuItem>
                                 <SidebarMenuButton asChild className="mx-[-0.65rem] flex items-center gap-4 rounded-xl px-3 py-2 text-muted-foreground hover:text-foreground">
-                                    <Link href="/login" onClick={handleLogout}>
+                                    <Link href="/login">
                                         <LogOut className="h-5 w-5"/>
                                         Logout
                                     </Link>
