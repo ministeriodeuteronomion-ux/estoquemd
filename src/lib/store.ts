@@ -298,6 +298,7 @@ export type StoreState = {
     undoUserStatusChange: (logId: string, performingUser: User) => boolean;
     updateSystemSettings: (settings: Partial<SystemSettings>) => void;
     setChatHistory: (history: ChatMessage[]) => void;
+    clearChatHistory: () => void;
     setMovementDialogState: (state: Partial<MovementDialogState>) => void;
 };
 
@@ -587,6 +588,13 @@ export const useStore = create<StoreState>()(
         setChatHistory: (history: ChatMessage[]) => {
             set(produce((state: StoreState) => {
                 state.chatHistory = history;
+                state.chatHistoryTimestamp = new Date().getTime();
+            }));
+        },
+
+        clearChatHistory: () => {
+            set(produce((state: StoreState) => {
+                state.chatHistory = getInitialChatHistory();
                 state.chatHistoryTimestamp = new Date().getTime();
             }));
         },
