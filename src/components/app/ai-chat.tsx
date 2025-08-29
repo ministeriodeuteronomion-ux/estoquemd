@@ -53,17 +53,14 @@ export default function AiChat() {
     setIsLoading(true);
 
     try {
-      // Pass the current stock items to the chat flow
+      // Pass only the query to the simplified chat flow
       const result = await chat({
         query: input,
-        stockItems: stockItems,
       });
       
       const aiMessage: ChatMessage = { 
           role: 'model', 
           text: result.text,
-          items: result.items || undefined,
-          action: result.action || undefined,
       };
       setChatHistory([...newHistory, aiMessage]);
 
