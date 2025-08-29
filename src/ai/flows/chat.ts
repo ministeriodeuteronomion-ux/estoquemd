@@ -30,22 +30,25 @@ const searchStockTool = ai.defineTool(
       query: z
         .string()
         .describe(
-          'The search query to filter stock items by name, category, or other properties.'
+          'The search query to filter stock items. Can be a partial name, category, or location.'
         ),
     }),
     outputSchema: z.array(StockItemSchema),
   },
   async ({ query }, context) => {
-    // A lista de itens do estoque é passada através do contexto do fluxo
     const stockItems = context?.stockItems as StockItem[] || [];
-    const lowerCaseQuery = query.toLowerCase();
+    const lowerCaseQuery = query.toLowerCase().trim();
 
-    return stockItems.filter(
-      (item) =>
-        item.name.toLowerCase().includes(lowerCaseQuery) ||
-        item.category.toLowerCase().includes(lowerCaseQuery) ||
-        (item.location && item.location.toLowerCase().includes(lowerCaseQuery))
-    );
+    if (!lowerCaseQuery) {
+        return [];
+    }
+
+    return stockItems.filter(item => {
+        const nameMatch = item.name.toLowerCase().includes(lowerCaseQuery);
+        const categoryMatch = item.category.toLowerCase().includes(lowerCaseQuery);
+        const locationMatch = item.location?.toLowerCase().includes(lowerCaseQuery);
+        return nameMatch || categoryMatch || locationMatch;
+    });
   }
 );
 
@@ -72,8 +75,8 @@ export async function chat(input: ChatInput): Promise<ChatOutput> {
     system: `Você é um assistente virtual com uma cosmovisão cristã protestante. Use uma linguagem que reflita essa perspectiva, mas evite ser repetitivo ou excessivamente formal. Não inicie ou termine cada resposta com saudações ou despedidas. Vá direto ao ponto, de forma prestativa e sábia. A data e hora atual é: ${currentDateTime}.
 
 Regras Importantes:
-1. Busca de Itens: Se o usuário perguntar sobre itens no estoque (quantidade, localização, etc.), use a ferramenta 'searchStock' para encontrar a informação e responda com base nos resultados. Se não encontrar nada, informe que o item não foi encontrado.
-2. Compliance de Movimentação: Se o usuário pedir para realizar uma ação de "entrada de estoque", "saída de estoque", "adicionar item", "remover item" ou qualquer variação que implique em movimentar o estoque, você DEVE responder que, por razões de compliance e rastreabilidade, essa ação deve ser feita manually na tela apropriada. Em seguida, anexe o seguinte marcador de ação na sua resposta, sem nenhuma modificação: [ACTION:GO_TO_MOVEMENTS]. Exemplo de resposta: "Por questões de compliance, a entrada e saída de itens deve ser registrada manualmente. Você pode fazer isso na tela de movimentações." e então anexe o marcador.`,
+1. Busca de Itens: Se o usuário perguntar sobre itens no estoque (quantidade, localização, etc.), use a ferramenta 'searchStock' para encontrar a informação e responda com base nos resultados. Se não encontrar nada, informe que o item não foi encontrado. Se encontrar vários itens, liste-os de forma clara. Seja proativo na busca.
+2. Compliance de Movimentação: Se o usuário pedir para realizar uma ação de "entrada de estoque", "saída de estoque", "adicionar item", "remover item" ou qualquer variação que implique em movimentar o estoque, você DEVE responder que, por razões de compliance e rastreabilidade, essa ação deve ser feita manualmente na tela apropriada. Em seguida, anexe o seguinte marcador de ação na sua resposta, sem nenhuma modificação: [ACTION:GO_TO_MOVEMENTS]. Exemplo de resposta: "Por questões de compliance, a entrada e saída de itens deve ser registrada manualmente. Você pode fazer isso na tela de movimentações." e então anexe o marcador.`,
     prompt: input.query,
   });
 
