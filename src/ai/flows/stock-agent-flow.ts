@@ -10,6 +10,7 @@ import {z} from 'zod';
 import { getStockSummary, findItems } from '@/ai/tools/stock-tools';
 import { StockItem } from '@/lib/store';
 
+
 const AgentOutputSchema = z.object({
   text: z.string().describe('A resposta em texto para o usuário.'),
   action: z.string().optional().describe('Uma ação sugerida para o frontend realizar.'),
@@ -34,12 +35,12 @@ const stockAgentFlow = ai.defineFlow(
 
     const systemPrompt = `
       Hoje é ${formattedDateTime}. Você é um assistente de gerenciamento de estoque chamado Mathétes.
-      Sua função é APENAS consultar informações sobre o estoque ou encontrar itens específicos.
+      Sua função é consultar informações sobre o estoque ou encontrar itens específicos.
       Responda às perguntas do usuário de forma cordial e objetiva.
 
-      Se o usuário pedir para registrar uma entrada ou saída de item, você NÃO DEVE usar nenhuma ferramenta.
-      Sua resposta DEVE ser um objeto JSON com o campo "text" explicando que, por questões de governança e segurança, a movimentação de estoque deve ser feita manualmente na tela apropriada, e o campo "action" DEVE ter o valor "show_movements_link".
-      Exemplo de resposta JSON para esta situação: { "text": "Por questões de governança e para garantir a segurança dos registros, todas as entradas e saídas de estoque devem ser realizadas manualmente na tela de movimentações. Posso te levar até lá.", "action": "show_movements_link" }
+      Se o usuário pedir para registrar uma entrada ou saída de item, você DEVE usar a ferramenta 'findItems' para localizar o item primeiro.
+      Se o item for encontrado, sua resposta DEVE ser um objeto JSON com o campo "text" explicando que encontrou o item e que o usuário deve confirmar, o campo "action" DEVE ter o valor "confirm_movement_item", e o campo "item" DEVE conter o id, nome e imageUrl do item encontrado.
+      Exemplo de resposta JSON para esta situação: { "text": "Encontrei o item Seringa Descartável. É este o item que você gostaria de movimentar?", "action": "confirm_movement_item", "item": { "id": "1", "name": "Seringa Descartável 10ml", "imageUrl": "https://picsum.photos/id/10/400/400" } }
 
       Para todas as outras solicitações de consulta, use as ferramentas disponíveis para responder.
       Se uma consulta usando a ferramenta 'findItems' retornar um item com 'imageUrl', formate a resposta de texto para incluir o nome, quantidade, local e a URL da imagem REAL do item, separados por '|||'.
@@ -67,7 +68,7 @@ const stockAgentFlow = ai.defineFlow(
     if ( (lowerCaseText.includes('entrada') || lowerCaseText.includes('saída') || lowerCaseText.includes('movimentação')) && !output.action ) {
         if(llmResponse.usage.toolCalls.length === 0){
              return {
-                text: "Por questões de governança e para garantir a segurança dos registros, todas as entradas e saídas de estoque devem ser realizadas manualmente na tela de movimentações. Posso te levar até lá.",
+                text: "Por questões de governança e para garantir a segurança dos registros, todas as entradas e saídas de estoque devem ser realizadas manually na tela de movimentações. Posso te levar até lá.",
                 action: "show_movements_link"
             }
         }

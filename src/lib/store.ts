@@ -622,8 +622,8 @@ export const useStore = create<StoreState>()(
         return (restoredState, error) => {
             if (error || !restoredState) return;
             const now = new Date().getTime();
-            const THIRTY_SECONDS = 30 * 1000;
-            if (restoredState.chatHistoryTimestamp && (now - restoredState.chatHistoryTimestamp > THIRTY_SECONDS)) {
+            const THIRTY_MINUTES = 30 * 60 * 1000;
+            if (restoredState.chatHistoryTimestamp && (now - restoredState.chatHistoryTimestamp > THIRTY_MINUTES)) {
                 restoredState.chatHistory = getInitialChatHistory();
                 restoredState.chatHistoryTimestamp = now;
             }
@@ -632,5 +632,3 @@ export const useStore = create<StoreState>()(
     }
   )
 );
-
-    

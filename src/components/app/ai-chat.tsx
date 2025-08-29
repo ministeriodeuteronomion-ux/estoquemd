@@ -107,7 +107,7 @@ const MovementConfirmationCard = ({ item }: { item: AgentOutput['item'] }) => {
 
 
 export default function AiChat() {
-  const { systemSettings, chatHistory, setChatHistory, clearChatHistory } = useStore();
+  const { systemSettings, chatHistory, setChatHistory } = useStore();
   const router = useRouter();
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -213,13 +213,16 @@ export default function AiChat() {
                     msg.role === 'user'
                       ? 'rounded-br-none bg-primary text-primary-foreground'
                       : 'rounded-bl-none bg-muted',
-                     msg.text.includes('|||') && 'p-0'
+                     (msg.text.includes('|||') || msg.action === 'confirm_movement_item') && 'p-0'
                   )}
                 >
                   {msg.text.includes('|||') ? (
                     <ItemCard text={msg.text} />
                    ) : (
                     <Markdown>{msg.text}</Markdown>
+                   )}
+                   {msg.role === 'model' && msg.action === 'confirm_movement_item' && (
+                       <MovementConfirmationCard item={msg.item} />
                    )}
                    {msg.role === 'model' && msg.action === 'show_movements_link' && (
                       <div className="mt-2 flex justify-end">
