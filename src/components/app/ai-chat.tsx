@@ -12,17 +12,11 @@ import { runStockAgentFlow, AgentOutput } from '@/ai/flows/stock-agent-flow';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { cn } from '@/lib/utils';
 import Markdown from 'react-markdown';
-import { useStore, StockItem } from '@/lib/store';
+import { useStore, ChatMessage } from '@/lib/store';
 import { Logo } from './logo';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '../ui/dialog';
 import Image from 'next/image';
 
-
-type Message = {
-  role: 'user' | 'model';
-  text: string;
-  action?: string;
-};
 
 const ItemCard = ({ text }: { text: string }) => {
     const parts = text.split('|||');
@@ -72,19 +66,11 @@ const ItemCard = ({ text }: { text: string }) => {
 
 
 export default function AiChat() {
-  const { systemSettings } = useStore();
+  const { systemSettings, chatHistory, setChatHistory } = useStore();
   const router = useRouter();
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const getInitialMessage = (): Message => {
-      return {
-          role: 'model',
-          text: `Olá! Sou o assistente Mathétes. Como posso ajudar a consultar o estoque?`
-      };
-  }
-
-  const [messages, setMessages] = useState<Message[]>([getInitialMessage()]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
 
@@ -95,7 +81,7 @@ export default function AiChat() {
             behavior: 'smooth',
         });
     }
-  }, [messages]);
+  }, [chatHistory]);
   
   useEffect(() => {
     if (!isLoading) {
@@ -108,8 +94,8 @@ export default function AiChat() {
     e.preventDefault();
     if (!input.trim() || isLoading) return;
 
-    const userMessage: Message = { role: 'user', text: input };
-    setMessages((prev) => [...prev, userMessage]);
+    const userMessage: ChatMessage = { role: 'user', text: input };
+    setChatHistory([...chatHistory, userMessage]);
     
     setInput('');
     setIsLoading(true);
@@ -117,20 +103,20 @@ export default function AiChat() {
     try {
       const result: AgentOutput = await runStockAgentFlow(input);
       
-      const aiMessage: Message = { 
+      const aiMessage: ChatMessage = { 
           role: 'model', 
           text: result.text,
           action: result.action,
       };
-      setMessages(prev => [...prev, aiMessage]);
+      setChatHistory([...chatHistory, userMessage, aiMessage]);
 
     } catch (error: any) {
       console.error('Error calling AI flow:', error);
-      const errorMessage: Message = {
+      const errorMessage: ChatMessage = {
         role: 'model',
         text: `Desculpe, ocorreu um erro ao processar sua solicitação. Detalhes: ${error.message}`,
       };
-      setMessages((prev) => [...prev, errorMessage]);
+      setChatHistory([...chatHistory, userMessage, errorMessage]);
     } finally {
       setIsLoading(false);
     }
@@ -164,7 +150,7 @@ export default function AiChat() {
       <CardContent className="flex-1 overflow-hidden">
         <ScrollArea className="h-full pr-4" viewportRef={scrollAreaRef}>
           <div className="space-y-4">
-            {messages.map((msg, index) => (
+            {chatHistory.map((msg, index) => (
               <div
                 key={index}
                 className={cn(

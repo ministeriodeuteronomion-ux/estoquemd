@@ -78,6 +78,13 @@ export type SystemSettings = {
     supportEmail: string;
 };
 
+export type ChatMessage = {
+  role: 'user' | 'model';
+  text: string;
+  action?: string;
+};
+
+
 const initialStockItems: StockItem[] = [
   {
     id: '1',
@@ -242,6 +249,11 @@ const initialSystemSettings: SystemSettings = {
     supportEmail: 'contato@deuteronomion.com',
 };
 
+const getInitialChatHistory = (): ChatMessage[] => [{
+  role: 'model',
+  text: 'Olá! Sou o assistente Mathétes. Como posso ajudar a consultar o estoque?'
+}];
+
 
 export type StoreState = {
     stockItems: StockItem[];
@@ -252,6 +264,8 @@ export type StoreState = {
     users: User[];
     userActivityLog: UserActivityLog[];
     systemSettings: SystemSettings;
+    chatHistory: ChatMessage[];
+    chatHistoryTimestamp: number | null;
     addStockItem: (item: Omit<StockItem, 'id'>) => void;
     updateStockItem: (item: StockItem) => void;
     deleteStockItem: (id: string) => void;
@@ -271,6 +285,7 @@ export type StoreState = {
     rejectUser: (id: string, performingUser: User) => void;
     undoUserStatusChange: (logId: string, performingUser: User) => boolean;
     updateSystemSettings: (settings: Partial<SystemSettings>) => void;
+    setChatHistory: (history: ChatMessage[]) => void;
 };
 
 const generateId = (prefix: string) => `${prefix}${new Date().getTime()}${Math.random()}`;
@@ -297,7 +312,9 @@ export const useStore = create<StoreState>()(
         users: initialUsers,
         userActivityLog: [],
         systemSettings: initialSystemSettings,
-        
+        chatHistory: getInitialChatHistory(),
+        chatHistoryTimestamp: new Date().getTime(),
+
         logUserActivity: (log: Omit<UserActivityLog, 'id' | 'timestamp'>) => {
             set(produce((state: StoreState) => {
                 state.userActivityLog.unshift({
@@ -553,10 +570,28 @@ export const useStore = create<StoreState>()(
             }));
         },
 
+        setChatHistory: (history: ChatMessage[]) => {
+            set(produce((state: StoreState) => {
+                state.chatHistory = history;
+                state.chatHistoryTimestamp = new Date().getTime();
+            }));
+        },
+
     }),
     {
-      name: 'stock-app-storage', // name of the item in the storage (must be unique)
-      storage: createJSONStorage(() => localStorage), // Changed to localStorage
+      name: 'stock-app-storage', 
+      storage: createJSONStorage(() => localStorage), 
+      onRehydrateStorage: (state) => {
+        return (restoredState, error) => {
+            if (error || !restoredState) return;
+            const now = new Date().getTime();
+            const THIRTY_MINUTES = 30 * 60 * 1000;
+            if (restoredState.chatHistoryTimestamp && (now - restoredState.chatHistoryTimestamp > THIRTY_MINUTES)) {
+                restoredState.chatHistory = getInitialChatHistory();
+                restoredState.chatHistoryTimestamp = now;
+            }
+        }
+      }
     }
   )
 );
