@@ -2,6 +2,8 @@
 import { create } from 'zustand';
 import { produce } from 'immer';
 import { sendLowStockEmail } from './email';
+import { db } from './firebase';
+import { collection, getDocs, addDoc, updateDoc, deleteDoc, doc } from 'firebase/firestore';
 
 
 export type StockItem = {
@@ -140,9 +142,10 @@ type StoreState = {
   userActivityLog: UserActivityLog[];
   systemSettings: SystemSettings;
   movementDialogState: MovementDialogState;
-  addStockItem: (item: Omit<StockItem, 'id'>) => void;
-  updateStockItem: (item: StockItem) => void;
-  deleteStockItem: (id: string) => void;
+  fetchStockItems: () => Promise<void>;
+  addStockItem: (item: Omit<StockItem, 'id'>) => Promise<void>;
+  updateStockItem: (item: StockItem) => Promise<void>;
+  deleteStockItem: (id: string) => Promise<void>;
   addMovement: (movement: Omit<Movement, 'id' | 'date'>) => void;
   checkAndNotifyLowStock: (itemId: string, exitQuantity: number) => void;
   addCategory: (name: string) => boolean;
@@ -204,20 +207,38 @@ export const useStore = create<StoreState>()((set, get) => ({
         }));
     },
     
-    addStockItem: (item) => set(produce((state: StoreState) => {
-        state.stockItems.unshift({ ...item, id: generateId('item') });
-    })),
+    fetchStockItems: async () => {
+        const stockCollection = collection(db, 'stockItems');
+        const snapshot = await getDocs(stockCollection);
+        const items = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as StockItem));
+        set({ stockItems: items });
+    },
 
-    updateStockItem: (item) => set(produce((state: StoreState) => {
-        const index = state.stockItems.findIndex(i => i.id === item.id);
-        if(index !== -1) {
-            state.stockItems[index] = item;
-        }
-    })),
+    addStockItem: async (item) => {
+        const docRef = await addDoc(collection(db, 'stockItems'), item);
+        set(produce((state: StoreState) => {
+            state.stockItems.unshift({ ...item, id: docRef.id });
+        }));
+    },
 
-    deleteStockItem: (id) => set(produce((state: StoreState) => {
-        state.stockItems = state.stockItems.filter(item => item.id !== id);
-    })),
+    updateStockItem: async (item) => {
+        const itemRef = doc(db, 'stockItems', item.id);
+        const { id, ...itemData } = item;
+        await updateDoc(itemRef, itemData);
+        set(produce((state: StoreState) => {
+            const index = state.stockItems.findIndex(i => i.id === item.id);
+            if(index !== -1) {
+                state.stockItems[index] = item;
+            }
+        }));
+    },
+
+    deleteStockItem: async (id) => {
+        await deleteDoc(doc(db, 'stockItems', id));
+        set(produce((state: StoreState) => {
+            state.stockItems = state.stockItems.filter(item => item.id !== id);
+        }));
+    },
     
     addMovement: (movement) => set(produce((state: StoreState) => {
         const newMovement = { ...movement, id: generateId('mov'), date: new Date().toISOString() };
@@ -231,6 +252,9 @@ export const useStore = create<StoreState>()((set, get) => ({
             } else {
                 item.quantity -= movement.quantity;
             }
+            // Update the item in Firestore
+            const itemRef = doc(db, 'stockItems', item.id);
+            updateDoc(itemRef, { quantity: item.quantity });
         }
     })),
 
