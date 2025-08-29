@@ -19,13 +19,10 @@ const SendEmailInputSchema = z.object({
 });
 export type SendEmailInput = z.infer<typeof SendEmailInputSchema>;
 
-export async function sendEmailFlow(input: SendEmailInput) {
-    return emailSenderFlow(input);
-}
 
-const emailSenderFlow = ai.defineFlow(
+export const sendEmailFlow = ai.defineFlow(
   {
-    name: 'emailSenderFlow',
+    name: 'sendEmailFlow',
     inputSchema: SendEmailInputSchema,
     outputSchema: z.any(),
   },
@@ -66,7 +63,7 @@ const emailSenderFlow = ai.defineFlow(
     } catch (error) {
         console.error('Erro catastrófico ao enviar e-mail com Resend:', error);
         // Lança o erro para que o chamador possa tratá-lo
-        throw new Error('Falha ao enviar e-mail via Resend.');
+        throw error;
     }
   }
 );
