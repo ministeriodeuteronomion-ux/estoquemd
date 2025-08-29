@@ -24,7 +24,7 @@ export async function chat(input: ChatInput): Promise<ChatOutput> {
     prompt: input.query,
   });
 
-  const output = llmResponse.output();
+  const output = llmResponse.output;
   if (!output) {
       return { text: "I'm sorry, I couldn't process your request." };
   }
