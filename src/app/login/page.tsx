@@ -108,7 +108,7 @@ export default function LoginPage() {
                   Esqueceu a senha?
                 </Link>
                </div>
-               <Input id="password" name="password" type="password" defaultValue="qualquercoisa" required />
+               <Input id="password" name="password" type="password" required />
              </div>
             <Button type="submit" className="w-full">
               Login
