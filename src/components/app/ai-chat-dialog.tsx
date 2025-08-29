@@ -3,14 +3,17 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
-import { Card, CardHeader, CardTitle, CardContent, CardFooter } from '@/components/ui/card';
+import { Card, CardHeader, CardTitle, CardContent, CardFooter, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Bot, Send, Loader, User, X } from 'lucide-react';
+import { Bot, Send, Loader, User } from 'lucide-react';
 import { chatFlow } from '@/ai/flows/chat-flow';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Avatar, AvatarFallback } from '../ui/avatar';
 import { cn } from '@/lib/utils';
 import ReactMarkdown from 'react-markdown';
+import { useStore } from '@/lib/store';
+import Image from 'next/image';
+import { Logo } from './logo';
 
 
 type Message = {
@@ -23,11 +26,21 @@ export default function AiChatDialog() {
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const { systemSettings } = useStore();
+
+  const scrollToBottom = () => {
+     if (scrollAreaRef.current) {
+        // We need to use the viewport element inside the scrollarea
+        const viewport = scrollAreaRef.current.querySelector('div');
+        if(viewport) {
+           viewport.scrollTop = viewport.scrollHeight;
+        }
+    }
+  }
 
   useEffect(() => {
-    if (scrollAreaRef.current) {
-      scrollAreaRef.current.scrollTop = scrollAreaRef.current.scrollHeight;
-    }
+    scrollToBottom();
   }, [messages]);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -38,6 +51,9 @@ export default function AiChatDialog() {
     setMessages(prev => [...prev, userMessage]);
     setInput('');
     setIsLoading(true);
+
+    // Focus input right after sending
+    inputRef.current?.focus();
 
     try {
         const response = await chatFlow({
@@ -54,18 +70,33 @@ export default function AiChatDialog() {
       console.error(error);
     } finally {
         setIsLoading(false);
+        // Ensure focus is back on the input after getting a response
+        inputRef.current?.focus();
     }
   };
 
   return (
-    <Card className="flex flex-col h-[60vh] w-full shadow-xl border-none">
-        <CardHeader className="flex flex-row items-center justify-between p-4 border-b">
-          <CardTitle className="flex items-center gap-2 text-lg font-heading"><Bot /> Assistente de IA</CardTitle>
-          {/* A `PopoverClose` poderia ser adicionada aqui, mas o comportamento padrão já fecha ao clicar fora. */}
+    <Card className="flex flex-col h-[70vh] max-h-[600px] w-full shadow-xl border-none overflow-visible">
+        <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2">
+            <div className="bg-background p-2 rounded-full border shadow-lg">
+                {systemSettings.logoUrl ? (
+                    <Image src={systemSettings.logoUrl} alt="Logo" width={40} height={40} className="h-10 w-10" />
+                ) : (
+                    <Logo className="h-10 w-10 text-primary" />
+                )}
+            </div>
+        </div>
+        <CardHeader className="flex flex-row items-center justify-between p-4 border-b text-center pt-8">
+            <div className="w-full">
+                <CardTitle className="flex items-center justify-center gap-2 text-lg font-heading">
+                    <Bot className="h-5 w-5" /> Matetes
+                </CardTitle>
+                <CardDescription>Seu Agente de Gestão de Estoque</CardDescription>
+            </div>
         </CardHeader>
         
         <CardContent className="flex-1 p-0">
-          <ScrollArea className="h-full">
+          <ScrollArea className="h-full" viewportRef={scrollAreaRef}>
             <div className="p-4 space-y-4">
               {messages.length === 0 && (
                 <div className="text-center text-sm text-muted-foreground py-8">
@@ -106,7 +137,7 @@ export default function AiChatDialog() {
               ))}
                {isLoading && (
                  <div className="flex items-start gap-3 justify-start">
-                     <Avatar className="h-8 w-8">
+                     <Avatar className="h-8 w-8 bg-primary/10 text-primary">
                         <AvatarFallback><Bot className="h-4 w-4"/></AvatarFallback>
                       </Avatar>
                       <div className="p-3 rounded-lg bg-muted flex items-center">
@@ -121,13 +152,14 @@ export default function AiChatDialog() {
         <CardFooter className="p-4 border-t">
           <form onSubmit={handleSubmit} className="w-full flex items-center gap-2">
             <Input
+              ref={inputRef}
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder="Pergunte algo..."
               disabled={isLoading}
               autoFocus
             />
-            <Button type="submit" size="icon" disabled={isLoading}>
+            <Button type="submit" size="icon" disabled={isLoading || !input.trim()}>
               <Send className="h-4 w-4" />
             </Button>
           </form>
