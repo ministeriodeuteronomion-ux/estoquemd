@@ -11,7 +11,7 @@ const firebaseConfig: FirebaseOptions = {
     apiKey: "AIzaSyD5Yjkn9ifDkoZlsHz8EPgt5onW3bcE7CA",
     authDomain: "estoque-md-web-app.firebaseapp.com",
     projectId: "estoque-md-web-app",
-    storageBucket: "estoque-md-web-app.firebasestorage.app",
+    storageBucket: "estoque-md-web-app.appspot.com",
     messagingSenderId: "224024420602",
     appId: "1:224024420602:web:bb10abd864384e9d6fa943"
 };
@@ -28,7 +28,8 @@ const isFirebaseConfigured = () => {
     const requiredKeys: (keyof FirebaseOptions)[] = ['apiKey', 'authDomain', 'projectId', 'storageBucket', 'appId'];
     return requiredKeys.every(key => {
         const value = firebaseConfig[key];
-        return value && !value.includes('SUA_') && !value.includes('SEU_');
+        // Check if the value is a non-empty string and does not contain placeholders.
+        return typeof value === 'string' && value.length > 0 && !value.includes('SUA_') && !value.includes('SEU_');
     });
 };
 
