@@ -83,7 +83,7 @@
   }
   .dark {
     body {
-       background: radial-gradient(circle at top right, hsl(355, 41%, 25%) 0%, hsl(var(--background)) 40%);
+       background: linear-gradient(to bottom, hsl(355, 41%, 25%) 0%, hsl(var(--background)) 80%);
     }
   }
   /* Fix for browser autofill styles in dark mode */
