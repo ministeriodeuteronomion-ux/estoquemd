@@ -80,7 +80,7 @@ export default function ForgotPasswordPage() {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-transparent p-4">
       <main className="flex w-full flex-1 items-center justify-center">
-        <Card className="relative mx-auto w-full max-w-sm pt-8">
+        <Card className="relative mx-auto w-full max-w-sm pt-8 bg-card/80 backdrop-blur-sm">
           <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2">
               <div className="bg-background p-2 rounded-full border shadow-lg">
                   {systemSettings.logoUrl ? (
@@ -108,6 +108,7 @@ export default function ForgotPasswordPage() {
                   name="email"
                   placeholder=""
                   required
+                  className="bg-white text-black"
                 />
               </div>
               <Button type="submit" className="w-full">
@@ -123,7 +124,7 @@ export default function ForgotPasswordPage() {
           </CardContent>
         </Card>
       </main>
-      <footer className="py-4 text-center text-xs text-muted-foreground">
+      <footer className="py-4 text-center text-xs text-[#471a1e]">
         © 2025 Ministério Deuteronómion - Todos os direitos reservados
       </footer>
     </div>

@@ -127,7 +127,7 @@ export default function LoginPage() {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-transparent p-4">
         <main className="flex w-full flex-1 items-center justify-center">
-            <Card className="relative mx-auto w-full max-w-sm pt-8">
+            <Card className="relative mx-auto w-full max-w-sm pt-8 bg-card/80 backdrop-blur-sm">
                 <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2">
                     <div className="bg-background p-2 rounded-full border shadow-lg">
                         {systemSettings.logoUrl ? (
@@ -156,6 +156,7 @@ export default function LoginPage() {
                         placeholder=""
                         required
                         disabled={isLoading}
+                        className="bg-white text-black"
                     />
                     </div>
                     <div className="grid gap-2">
@@ -169,12 +170,12 @@ export default function LoginPage() {
                         </Link>
                     </div>
                         <div className="relative">
-                        <Input id="password" name="password" type={showPassword ? 'text' : 'password'} required disabled={isLoading} className="pr-10"/>
+                        <Input id="password" name="password" type={showPassword ? 'text' : 'password'} required disabled={isLoading} className="pr-10 bg-white text-black"/>
                         <Button
                             type="button"
                             variant="ghost"
                             size="icon"
-                            className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
+                            className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent text-black"
                             onClick={() => setShowPassword(prev => !prev)}
                             >
                             {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -195,7 +196,7 @@ export default function LoginPage() {
                 </CardContent>
             </Card>
         </main>
-        <footer className="py-4 text-center text-xs text-muted-foreground">
+        <footer className="py-4 text-center text-xs text-[#471a1e]">
             © 2025 Ministério Deuteronómion - Todos os direitos reservados
         </footer>
     </div>
