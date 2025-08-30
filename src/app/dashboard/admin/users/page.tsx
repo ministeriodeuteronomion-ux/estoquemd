@@ -87,11 +87,14 @@ import { Switch } from '@/components/ui/switch';
 
 
 export default function AdminUsersPage() {
-  const { users, addUser, updateUser, deleteUser, approveUser, rejectUser, systemSettings } = useStore();
+  const { users, addUser, updateUser, deleteUser, approveUser, rejectUser, resetUserPassword, systemSettings } = useStore();
   const [isUserDialogOpen, setUserDialogOpen] = useState(false);
   const [editingUser, setEditingUser] = useState<UserType | null>(null);
   const [deletingUser, setDeletingUser] = useState<UserType | null>(null);
   const [isDeleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [resettingUser, setResettingUser] = useState<UserType | null>(null);
+  const [newPassword, setNewPassword] = useState('');
+  const [isResetConfirmOpen, setResetConfirmOpen] = useState(false);
   const [lowStockAlerts, setLowStockAlerts] = useState(false);
   const [phone, setPhone] = useState('');
   const { toast } = useToast();
@@ -169,6 +172,30 @@ export default function AdminUsersPage() {
   const openDeleteDialog = (user: UserType) => {
     setDeletingUser(user);
     setDeleteDialogOpen(true);
+  };
+
+  const handleResetPassword = async (user: UserType) => {
+    const tempPassword = Math.random().toString(36).slice(-8);
+    setNewPassword(tempPassword);
+    setResettingUser(user);
+
+    const result = await resetUserPassword(user.id, tempPassword);
+
+    if (result.success) {
+      setResetConfirmOpen(true);
+    } else {
+      toast({
+        variant: 'destructive',
+        title: 'Erro ao Resetar Senha',
+        description: result.message,
+      });
+    }
+  };
+
+  const sendPasswordViaWhatsApp = () => {
+    if (!resettingUser || !resettingUser.phone) return;
+    const message = encodeURIComponent(`Olá ${resettingUser.name}, sua senha provisória para o sistema de estoque é: *${newPassword}*`);
+    window.open(`https://wa.me/${resettingUser.phone}?text=${message}`, '_blank');
   };
 
   const handleDeleteUser = () => {
@@ -319,7 +346,6 @@ export default function AdminUsersPage() {
       styles: { fontSize: 9 },
       alternateRowStyles: { fillColor: [245, 245, 245] },
       didDrawPage: (data) => {
-        // Footer
         doc.setFontSize(8);
         doc.setTextColor(150);
         doc.text(`Gerado em: ${generationDate}`, pageWidth - 15, pageHeight - 10, { align: 'right' });
@@ -331,295 +357,323 @@ export default function AdminUsersPage() {
   };
 
   return (
-    <div className="flex flex-1 flex-col gap-4">
-        <div className="flex items-center">
-            <h1 className="flex items-center gap-2 font-heading text-lg font-semibold md:text-2xl">
-                <UsersIcon className="h-5 w-5" />
-                {systemSettings.menuNames.users}
-            </h1>
-        </div>
-      <Card>
-        <CardHeader>
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <CardTitle className="font-heading">
-                Gerenciamento de Usuários
-              </CardTitle>
-              <CardDescription>
-                Crie, edite e gerencie os usuários do sistema.
-              </CardDescription>
-            </div>
-            <div className="flex items-center gap-2">
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button size="sm" variant="outline" className="h-8 gap-1">
-                    <Share2 className="h-3.5 w-3.5" />
-                    <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">
-                      Exportar
-                    </span>
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <DropdownMenuLabel>Opções de Exportação</DropdownMenuLabel>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={handleExportCsv}>
-                    <FileDown className="mr-2 h-4 w-4" />
-                    Exportar para CSV
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={handleExportPdf}>
-                    <FileText className="mr-2 h-4 w-4" />
-                    Exportar para PDF
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-              <Dialog
-                open={isUserDialogOpen}
-                onOpenChange={(isOpen) => {
-                  setUserDialogOpen(isOpen);
-                  if (!isOpen) setEditingUser(null);
-                }}
-              >
-                <DialogTrigger asChild>
-                  <Button size="sm" className="h-8 gap-1" onClick={() => openUserDialog(null)} disabled={!isAdmin}>
-                    <PlusCircle className="h-3.5 w-3.5" />
-                    <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">
-                      Criar Usuário
-                    </span>
-                  </Button>
-                </DialogTrigger>
-                <DialogContent className="overflow-visible">
-                    <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2">
-                        <div className="bg-background p-2 rounded-full border shadow-lg">
-                            {systemSettings.logoUrl ? (
-                                <Image src={systemSettings.logoUrl} alt="Logo" width={40} height={40} className="h-10 w-10" />
-                            ) : (
-                                <Logo className="h-10 w-10 text-primary" />
-                            )}
-                        </div>
-                    </div>
-                  <DialogHeader className="pt-8 text-center">
-                    <DialogTitle className="font-heading text-2xl">
-                      {editingUser ? 'Editar Usuário' : 'Criar Novo Usuário'}
-                    </DialogTitle>
-                    <DialogDescription>
-                        {editingUser ? 'Atualize as informações do usuário abaixo.' : 'Preencha os dados para criar um novo usuário.'}
-                    </DialogDescription>
-                  </DialogHeader>
-                  <form onSubmit={handleUserSubmit} className="grid gap-4 py-4">
-                    <div className="grid gap-2">
-                      <Label htmlFor="name">
-                        Nome
-                      </Label>
-                      <Input
-                        id="name"
-                        name="name"
-                        defaultValue={editingUser?.name}
-                        required
-                      />
-                    </div>
-                    <div className="grid gap-2">
-                      <Label htmlFor="email">
-                        E-mail
-                      </Label>
-                      <Input
-                        id="email"
-                        name="email"
-                        type="email"
-                        defaultValue={editingUser?.email}
-                        required
-                      />
-                    </div>
-                    <div className="grid gap-2">
-                        <Label htmlFor="phone">Telefone</Label>
-                        <Input
-                            id="phone"
-                            name="phone"
-                            value={phone}
-                            onChange={handlePhoneChange}
-                            maxLength={15}
-                            placeholder="(21) 99999-8888"
-                        />
-                    </div>
-                    <div className="grid gap-2">
-                      <Label htmlFor="role">
-                        Função
-                      </Label>
-                      <Select
-                        name="role"
-                        defaultValue={editingUser?.role || 'User'}
-                        disabled={!isSuperAdmin && !!editingUser}
-                      >
-                        <SelectTrigger>
-                          <SelectValue placeholder="Selecione uma função" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="User">Usuário</SelectItem>
-                          {isSuperAdmin && (
-                            <SelectItem value="Admin">Administrador</SelectItem>
-                          )}
-                           {isSuperAdmin && (
-                            <SelectItem value="Super Admin">Super Admin</SelectItem>
-                          )}
-                        </SelectContent>
-                      </Select>
-                    </div>
-
-                    <div className="flex items-center justify-between rounded-lg border p-4">
-                        <div className="space-y-0.5">
-                            <Label htmlFor="low-stock-alerts" className="flex items-center gap-2">
-                                <Mail className="h-4 w-4" />
-                                <span>Notificações de Estoque Baixo</span>
-                            </Label>
-                            <p className="text-sm text-muted-foreground">
-                                Receber alertas por e-mail quando um item atingir o estoque mínimo.
-                            </p>
-                        </div>
-                        <Switch 
-                            id="low-stock-alerts"
-                            checked={editingUser?.role === 'Super Admin' || lowStockAlerts}
-                            onCheckedChange={setLowStockAlerts}
-                            disabled={editingUser?.role === 'Super Admin'}
-                        />
-                    </div>
-
-                    <DialogFooter className="pt-4">
-                      <DialogClose asChild>
-                        <Button variant="outline">Cancelar</Button>
-                      </DialogClose>
-                      <Button type="submit">
-                        {editingUser ? 'Salvar Alterações' : 'Criar Usuário'}
-                      </Button>
-                    </DialogFooter>
-                  </form>
-                </DialogContent>
-              </Dialog>
-            </div>
+    <>
+      <div className="flex flex-1 flex-col gap-4">
+          <div className="flex items-center">
+              <h1 className="flex items-center gap-2 font-heading text-lg font-semibold md:text-2xl">
+                  <UsersIcon className="h-5 w-5" />
+                  {systemSettings.menuNames.users}
+              </h1>
           </div>
-        </CardHeader>
-        <CardContent>
-          <div className="overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Usuário</TableHead>
-                  <TableHead className="hidden sm:table-cell">Função</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>
-                    <span className="sr-only">Ações</span>
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {users.map((user) => (
-                  <TableRow key={user.id}>
-                    <TableCell>
-                      <div className="flex items-center gap-3">
-                        <Avatar>
-                          {user.avatarUrl && <AvatarImage src={user.avatarUrl} alt={user.name} />}
-                          <AvatarFallback>
-                            {user.name.charAt(0)}
-                          </AvatarFallback>
-                        </Avatar>
-                        <div className="grid gap-0.5">
-                          <div className="font-medium">{user.name}</div>
-                          <div className="hidden text-xs text-muted-foreground md:inline">
-                              {user.email}
+        <Card>
+          <CardHeader>
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <CardTitle className="font-heading">
+                  Gerenciamento de Usuários
+                </CardTitle>
+                <CardDescription>
+                  Crie, edite e gerencie os usuários do sistema.
+                </CardDescription>
+              </div>
+              <div className="flex items-center gap-2">
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button size="sm" variant="outline" className="h-8 gap-1">
+                      <Share2 className="h-3.5 w-3.5" />
+                      <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">
+                        Exportar
+                      </span>
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuLabel>Opções de Exportação</DropdownMenuLabel>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onClick={handleExportCsv}>
+                      <FileDown className="mr-2 h-4 w-4" />
+                      Exportar para CSV
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={handleExportPdf}>
+                      <FileText className="mr-2 h-4 w-4" />
+                      Exportar para PDF
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+                <Dialog
+                  open={isUserDialogOpen}
+                  onOpenChange={(isOpen) => {
+                    setUserDialogOpen(isOpen);
+                    if (!isOpen) setEditingUser(null);
+                  }}
+                >
+                  <DialogTrigger asChild>
+                    <Button size="sm" className="h-8 gap-1" onClick={() => openUserDialog(null)} disabled={!isAdmin}>
+                      <PlusCircle className="h-3.5 w-3.5" />
+                      <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">
+                        Criar Usuário
+                      </span>
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent className="overflow-visible">
+                      <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2">
+                          <div className="bg-background p-2 rounded-full border shadow-lg">
+                              {systemSettings.logoUrl ? (
+                                  <Image src={systemSettings.logoUrl} alt="Logo" width={40} height={40} className="h-10 w-10" />
+                              ) : (
+                                  <Logo className="h-10 w-10 text-primary" />
+                              )}
+                          </div>
+                      </div>
+                    <DialogHeader className="pt-8 text-center">
+                      <DialogTitle className="font-heading text-2xl">
+                        {editingUser ? 'Editar Usuário' : 'Criar Novo Usuário'}
+                      </DialogTitle>
+                      <DialogDescription>
+                          {editingUser ? 'Atualize as informações do usuário abaixo.' : 'Preencha os dados para criar um novo usuário.'}
+                      </DialogDescription>
+                    </DialogHeader>
+                    <form onSubmit={handleUserSubmit} className="grid gap-4 py-4">
+                      <div className="grid gap-2">
+                        <Label htmlFor="name">
+                          Nome
+                        </Label>
+                        <Input
+                          id="name"
+                          name="name"
+                          defaultValue={editingUser?.name}
+                          required
+                        />
+                      </div>
+                      <div className="grid gap-2">
+                        <Label htmlFor="email">
+                          E-mail
+                        </Label>
+                        <Input
+                          id="email"
+                          name="email"
+                          type="email"
+                          defaultValue={editingUser?.email}
+                          required
+                        />
+                      </div>
+                      <div className="grid gap-2">
+                          <Label htmlFor="phone">Telefone</Label>
+                          <Input
+                              id="phone"
+                              name="phone"
+                              value={phone}
+                              onChange={handlePhoneChange}
+                              maxLength={15}
+                              placeholder="(21) 99999-8888"
+                          />
+                      </div>
+                      <div className="grid gap-2">
+                        <Label htmlFor="role">
+                          Função
+                        </Label>
+                        <Select
+                          name="role"
+                          defaultValue={editingUser?.role || 'User'}
+                          disabled={!isSuperAdmin && !!editingUser}
+                        >
+                          <SelectTrigger>
+                            <SelectValue placeholder="Selecione uma função" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="User">Usuário</SelectItem>
+                            {isSuperAdmin && (
+                              <SelectItem value="Admin">Administrador</SelectItem>
+                            )}
+                             {isSuperAdmin && (
+                              <SelectItem value="Super Admin">Super Admin</SelectItem>
+                            )}
+                          </SelectContent>
+                        </Select>
+                      </div>
+
+                      <div className="flex items-center justify-between rounded-lg border p-4">
+                          <div className="space-y-0.5">
+                              <Label htmlFor="low-stock-alerts" className="flex items-center gap-2">
+                                  <Mail className="h-4 w-4" />
+                                  <span>Notificações de Estoque Baixo</span>
+                              </Label>
+                              <p className="text-sm text-muted-foreground">
+                                  Receber alertas por e-mail quando um item atingir o estoque mínimo.
+                              </p>
+                          </div>
+                          <Switch 
+                              id="low-stock-alerts"
+                              checked={editingUser?.role === 'Super Admin' || lowStockAlerts}
+                              onCheckedChange={setLowStockAlerts}
+                              disabled={editingUser?.role === 'Super Admin'}
+                          />
+                      </div>
+
+                      <DialogFooter className="pt-4">
+                        <DialogClose asChild>
+                          <Button variant="outline">Cancelar</Button>
+                        </DialogClose>
+                        <Button type="submit">
+                          {editingUser ? 'Salvar Alterações' : 'Criar Usuário'}
+                        </Button>
+                      </DialogFooter>
+                    </form>
+                  </DialogContent>
+                </Dialog>
+              </div>
+            </div>
+          </CardHeader>
+          <CardContent>
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Usuário</TableHead>
+                    <TableHead className="hidden sm:table-cell">Função</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>
+                      <span className="sr-only">Ações</span>
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {users.map((user) => (
+                    <TableRow key={user.id}>
+                      <TableCell>
+                        <div className="flex items-center gap-3">
+                          <Avatar>
+                            {user.avatarUrl && <AvatarImage src={user.avatarUrl} alt={user.name} />}
+                            <AvatarFallback>
+                              {user.name.charAt(0)}
+                            </AvatarFallback>
+                          </Avatar>
+                          <div className="grid gap-0.5">
+                            <div className="font-medium">{user.name}</div>
+                            <div className="hidden text-xs text-muted-foreground md:inline">
+                                {user.email}
+                            </div>
                           </div>
                         </div>
-                      </div>
-                    </TableCell>
-                    <TableCell className="hidden sm:table-cell">
-                      <Badge
-                        variant={getRoleVariant(user.role)}
-                        className="gap-1"
-                      >
-                        {user.role.includes('Admin') ? (
-                          <Shield className="h-3.5 w-3.5" />
-                        ) : (
-                          <User className="h-3.5 w-3.5" />
-                        )}
-                        {user.role}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>
-                      <Badge
-                        variant={getStatusVariant(user.status)}
-                         className="gap-1"
-                      >
-                        {getStatusIcon(user.status)}
-                        {getStatusText(user.status)}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button
-                            aria-haspopup="true"
-                            size="icon"
-                            variant="ghost"
-                          >
-                            <MoreHorizontal className="h-4 w-4" />
-                            <span className="sr-only">Toggle menu</span>
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuLabel>Ações</DropdownMenuLabel>
-                          {user.status === 'Pending Approval' ? (
-                              <>
-                                  <DropdownMenuItem onClick={() => handleApproveUser(user.id)}>
-                                      <ThumbsUp className="mr-2 h-4 w-4" /> Aprovar
-                                  </DropdownMenuItem>
-                                  <DropdownMenuItem onClick={() => handleRejectUser(user)} className="text-destructive">
-                                      <ThumbsDown className="mr-2 h-4 w-4" /> Rejeitar
-                                  </DropdownMenuItem>
-                              </>
+                      </TableCell>
+                      <TableCell className="hidden sm:table-cell">
+                        <Badge
+                          variant={getRoleVariant(user.role)}
+                          className="gap-1"
+                        >
+                          {user.role.includes('Admin') ? (
+                            <Shield className="h-3.5 w-3.5" />
                           ) : (
-                              <>
-                                  <DropdownMenuItem 
-                                      onClick={() => openUserDialog(user)}
-                                      disabled={!isSuperAdmin && (user.role === 'Admin' || user.role === 'Super Admin')}
-                                  >
-                                      Editar
-                                  </DropdownMenuItem>
-                                  {user.id !== loggedInUser?.id && (
-                                      <DropdownMenuItem 
-                                          onClick={() => openDeleteDialog(user)} 
-                                          className="text-destructive"
-                                          disabled={!isSuperAdmin && (user.role === 'Admin' || user.role === 'Super Admin')}
-                                      >
-                                      <Trash2 className="mr-2 h-4 w-4" /> Excluir
-                                      </DropdownMenuItem>
-                                  )}
-                             </>
+                            <User className="h-3.5 w-3.5" />
                           )}
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-        </CardContent>
-      </Card>
-      
-       <AlertDialog open={isDeleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+                          {user.role}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>
+                        <Badge
+                          variant={getStatusVariant(user.status)}
+                           className="gap-1"
+                        >
+                          {getStatusIcon(user.status)}
+                          {getStatusText(user.status)}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button
+                              aria-haspopup="true"
+                              size="icon"
+                              variant="ghost"
+                            >
+                              <MoreHorizontal className="h-4 w-4" />
+                              <span className="sr-only">Toggle menu</span>
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuLabel>Ações</DropdownMenuLabel>
+                            {user.status === 'Pending Approval' ? (
+                                <>
+                                    <DropdownMenuItem onClick={() => handleApproveUser(user.id)}>
+                                        <ThumbsUp className="mr-2 h-4 w-4" /> Aprovar
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem onClick={() => handleRejectUser(user)} className="text-destructive">
+                                        <ThumbsDown className="mr-2 h-4 w-4" /> Rejeitar
+                                    </DropdownMenuItem>
+                                </>
+                            ) : (
+                                <>
+                                    <DropdownMenuItem 
+                                        onClick={() => openUserDialog(user)}
+                                        disabled={!isSuperAdmin && (user.role === 'Admin' || user.role === 'Super Admin')}
+                                    >
+                                        Editar
+                                    </DropdownMenuItem>
+                                     {isSuperAdmin && user.id !== loggedInUser?.id && (
+                                        <DropdownMenuItem onClick={() => handleResetPassword(user)}>
+                                            <KeyRound className="mr-2 h-4 w-4" /> Resetar Senha
+                                        </DropdownMenuItem>
+                                    )}
+                                    {user.id !== loggedInUser?.id && (
+                                        <DropdownMenuItem 
+                                            onClick={() => openDeleteDialog(user)} 
+                                            className="text-destructive"
+                                            disabled={!isSuperAdmin && (user.role === 'Admin' || user.role === 'Super Admin')}
+                                        >
+                                        <Trash2 className="mr-2 h-4 w-4" /> Excluir
+                                        </DropdownMenuItem>
+                                    )}
+                               </>
+                            )}
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          </CardContent>
+        </Card>
+        
+        <AlertDialog open={isDeleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+            <AlertDialogContent>
+                <AlertDialogHeader>
+                <AlertDialogTitle>Você tem certeza?</AlertDialogTitle>
+                <AlertDialogDescription>
+                    Esta ação não pode ser desfeita. Isso excluirá permanentemente o usuário
+                    "{deletingUser?.name}" e todos os seus dados.
+                </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                <AlertDialogCancel onClick={() => setDeletingUser(null)}>Cancelar</AlertDialogCancel>
+                <AlertDialogAction onClick={handleDeleteUser}>Excluir</AlertDialogAction>
+                </AlertDialogFooter>
+            </AlertDialogContent>
+        </AlertDialog>
+
+        <AlertDialog open={isResetConfirmOpen} onOpenChange={setResetConfirmOpen}>
           <AlertDialogContent>
-              <AlertDialogHeader>
-              <AlertDialogTitle>Você tem certeza?</AlertDialogTitle>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Senha Resetada</AlertDialogTitle>
               <AlertDialogDescription>
-                  Esta ação não pode ser desfeita. Isso excluirá permanentemente o usuário
-                  "{deletingUser?.name}" e todos os seus dados.
+                A senha para o usuário <strong>{resettingUser?.name}</strong> foi alterada. A nova senha provisória é:
+                <div className="my-4 flex items-center justify-center rounded-md bg-muted p-2">
+                  <pre className="font-mono text-lg font-bold text-foreground">{newPassword}</pre>
+                </div>
+                O usuário será solicitado a alterar esta senha no próximo login.
               </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-              <AlertDialogCancel onClick={() => setDeletingUser(null)}>Cancelar</AlertDialogCancel>
-              <AlertDialogAction onClick={handleDeleteUser}>Excluir</AlertDialogAction>
-              </AlertDialogFooter>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel onClick={() => setResetConfirmOpen(false)}>Fechar</AlertDialogCancel>
+              <AlertDialogAction onClick={sendPasswordViaWhatsApp}>
+                <MessageSquare className="mr-2 h-4 w-4" /> Enviar por WhatsApp
+              </AlertDialogAction>
+            </AlertDialogFooter>
           </AlertDialogContent>
-      </AlertDialog>
-    </div>
+        </AlertDialog>
+
+      </div>
+    </>
   );
 }
     
-

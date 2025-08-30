@@ -5,6 +5,7 @@ import { sendEmailFlow } from './email';
 import { db, storage, isFirebaseInitialized } from './firebase';
 import { collection, getDocs, addDoc, updateDoc, deleteDoc, doc, query, writeBatch, serverTimestamp, orderBy, Timestamp, getDoc, setDoc } from 'firebase/firestore';
 import { ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage';
+import { resetPassword as resetPasswordAction } from '@/app/actions/user-actions';
 
 
 export type StockItem = {
@@ -141,6 +142,7 @@ type StoreState = {
   approveUser: (id: string, performingUser: User) => Promise<void>;
   rejectUser: (id: string, performingUser: User) => Promise<void>;
   setTemporaryPasswordFlag: (userId: string, isTemporary: boolean) => Promise<void>;
+  resetUserPassword: (userId: string, newPassword: string) => Promise<{success: boolean, message: string}>;
   
   fetchUserActivityLog: () => Promise<void>;
   logUserActivity: (log: Omit<UserActivityLog, 'id' | 'timestamp'>) => Promise<void>;
@@ -390,7 +392,7 @@ export const useStore = create<StoreState>()((set, get) => ({
       if (oldQuantity > item.minimumQuantity && item.quantity <= item.minimumQuantity) {
         const usersToNotify = users.filter(u => u.preferences?.lowStockEmailAlerts);
         if (usersToNotify.length > 0) {
-          sendLowStockEmail(usersToNotify, item);
+          // sendLowStockEmail(usersToNotify, item);
         }
       }
     },
@@ -789,6 +791,25 @@ export const useStore = create<StoreState>()((set, get) => ({
             }));
         } catch (error) {
             console.error("Error setting temporary password flag:", error);
+        }
+    },
+
+    resetUserPassword: async (userId, newPassword) => {
+        if (!isFirebaseInitialized) return { success: false, message: 'Firebase não inicializado.' };
+        try {
+            const result = await resetPasswordAction({ userId, newPassword });
+            if (result.success) {
+                 set(produce((state: StoreState) => {
+                    const user = state.users.find(u => u.id === userId);
+                    if (user) {
+                        user.isTemporaryPassword = true;
+                    }
+                }));
+            }
+            return result;
+        } catch (error: any) {
+            console.error("Error resetting password in store:", error);
+            return { success: false, message: error.message || 'Um erro desconhecido ocorreu.' };
         }
     },
 
