@@ -248,16 +248,22 @@ export default function DashboardPage() {
       return;
     }
 
+    const itemData = {
+      name: itemName,
+      category: itemCategory,
+      quantity: itemQuantity,
+      unit: itemUnit,
+      location: itemLocation.trim() === '' ? undefined : itemLocation,
+      minimumQuantity: itemMinimumQuantity,
+      imageUrl: imagePreview || `https://picsum.photos/seed/${Math.random()}/400/400`,
+      dataAiHint: 'new item',
+      expirationDate: expirationDate?.toISOString(),
+    };
+
     if (isEditing && editingItem) {
         const updatedItem: StockItem = {
             ...editingItem,
-            name: itemName,
-            category: itemCategory,
-            unit: itemUnit,
-            location: itemLocation || undefined,
-            minimumQuantity: itemMinimumQuantity,
-            imageUrl: imagePreview || editingItem.imageUrl,
-            expirationDate: expirationDate?.toISOString(),
+            ...itemData
         };
         updateStockItem(updatedItem);
         toast({
@@ -265,21 +271,10 @@ export default function DashboardPage() {
             description: `Item "${updatedItem.name}" atualizado.`,
         });
     } else {
-         const newItem: Omit<StockItem, 'id'> = {
-          name: itemName,
-          category: itemCategory,
-          quantity: itemQuantity,
-          unit: itemUnit,
-          location: itemLocation || undefined,
-          minimumQuantity: itemMinimumQuantity,
-          imageUrl: imagePreview || `https://picsum.photos/seed/${Math.random()}/400/400`,
-          dataAiHint: 'new item',
-          expirationDate: expirationDate?.toISOString(),
-        };
-        addStockItem(newItem, itemQuantity);
+        addStockItem(itemData);
         toast({
             title: 'Sucesso!',
-            description: `Item "${newItem.name}" adicionado ao estoque.`,
+            description: `Item "${itemData.name}" adicionado ao estoque.`,
         });
     }
    
@@ -640,7 +635,7 @@ export default function DashboardPage() {
                       <SelectValue placeholder="Selecione um local (opcional)" />
                     </SelectTrigger>
                     <SelectContent>
-                       <SelectItem value="">Nenhum</SelectItem>
+                       <SelectItem value=" ">Nenhum</SelectItem>
                       {locations.map((location) => (
                         <SelectItem key={location.id} value={location.name}>
                           {location.name}
