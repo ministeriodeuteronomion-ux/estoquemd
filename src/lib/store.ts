@@ -2,7 +2,7 @@
 import { create } from 'zustand';
 import { produce } from 'immer';
 import { sendLowStockEmail } from './email';
-import { db, storage } from './firebase';
+import { db, storage, isFirebaseInitialized } from './firebase';
 import { collection, getDocs, addDoc, updateDoc, deleteDoc, doc, query, writeBatch, serverTimestamp, orderBy, Timestamp, getDoc, setDoc } from 'firebase/firestore';
 import { ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage';
 
@@ -17,6 +17,7 @@ export type StockItem = {
     location?: string; 
     minimumQuantity: number;
     expirationDate?: string; 
+    dataAiHint?: string;
 };
 
 export type ManagementItem = {
@@ -117,7 +118,7 @@ type StoreState = {
   movementDialogState: MovementDialogState;
 
   fetchItems: () => Promise<void>;
-  addStockItem: (itemData: Omit<StockItem, 'id' | 'quantity' | 'imageUrl'>, initialQuantity: number, imageFile: File | null) => Promise<void>;
+  addStockItem: (itemData: Omit<StockItem, 'id' | 'imageUrl' | 'quantity'>, imageFile: File | null) => Promise<void>;
   updateStockItem: (item: StockItem, imageFile: File | null) => Promise<void>;
   deleteStockItem: (id: string) => Promise<void>;
   
@@ -188,6 +189,7 @@ export const useStore = create<StoreState>()((set, get) => ({
     
     // --- Stock Items ---
     fetchItems: async () => {
+        if (!isFirebaseInitialized) return;
         try {
             const stockCollection = collection(db, 'items');
             const snapshot = await getDocs(query(stockCollection, orderBy('name')));
@@ -200,30 +202,38 @@ export const useStore = create<StoreState>()((set, get) => ({
             console.error("Error fetching stock items:", error);
         }
     },
-    addStockItem: async (itemData, initialQuantity, imageFile) => {
+    addStockItem: async (itemData, imageFile) => {
+        if (!isFirebaseInitialized) return;
+        console.log("Attempting to add stock item:", itemData);
         try {
             let imageUrl = `https://picsum.photos/seed/${Date.now()}/400/400`;
 
             if (imageFile) {
+                console.log("Image file provided, starting upload...");
                 const storageRef = ref(storage, `items/item_${Date.now()}_${imageFile.name}`);
                 const snapshot = await uploadBytes(storageRef, imageFile);
                 imageUrl = await getDownloadURL(snapshot.ref);
+                console.log("Image uploaded successfully:", imageUrl);
             }
 
             const firestoreData = {
                 ...itemData,
-                quantity: initialQuantity,
+                quantity: itemData.quantity || 0,
+                location: itemData.location || '',
+                expirationDate: itemData.expirationDate || null,
                 imageUrl,
                 createdAt: serverTimestamp(),
                 updatedAt: serverTimestamp(),
             };
             
+            console.log("Saving to Firestore:", firestoreData);
             const docRef = await addDoc(collection(db, 'items'), firestoreData);
+            console.log("Successfully saved to Firestore with ID:", docRef.id);
             
             const finalItem: StockItem = {
                 id: docRef.id,
                 ...itemData,
-                quantity: initialQuantity,
+                quantity: firestoreData.quantity,
                 imageUrl,
             };
             
@@ -232,20 +242,21 @@ export const useStore = create<StoreState>()((set, get) => ({
                 state.stockItems.sort((a, b) => a.name.localeCompare(b.name));
             }));
 
-            if(initialQuantity > 0){
+            if(finalItem.quantity > 0){
                 await get().addMovement({
                     itemId: docRef.id,
                     itemName: finalItem.name,
                     type: 'entry',
-                    quantity: initialQuantity,
+                    quantity: finalItem.quantity,
                 });
             }
 
         } catch (error) {
-            console.error("Error saving stock item to Firestore:", error);
+            console.error("Error in addStockItem:", error);
         }
     },
    updateStockItem: async (item, imageFile) => {
+        if (!isFirebaseInitialized) return;
         try {
             const { id, ...itemData } = item;
             
@@ -262,6 +273,7 @@ export const useStore = create<StoreState>()((set, get) => ({
                 updatedAt: serverTimestamp(),
             };
             
+            // Do not update quantity this way
             delete (firestoreData as any).quantity;
             
             const itemRef = doc(db, 'items', id);
@@ -280,6 +292,7 @@ export const useStore = create<StoreState>()((set, get) => ({
         }
     },
     deleteStockItem: async (id) => {
+       if (!isFirebaseInitialized) return;
        const itemToDelete = get().stockItems.find(item => item.id === id);
         if (!itemToDelete) return;
 
@@ -307,6 +320,7 @@ export const useStore = create<StoreState>()((set, get) => ({
     
     // --- Movements ---
     fetchMovements: async () => {
+        if (!isFirebaseInitialized) return;
         try {
             const movementsCollection = collection(db, 'movements');
             const snapshot = await getDocs(query(movementsCollection, orderBy('date', 'desc')));
@@ -317,6 +331,7 @@ export const useStore = create<StoreState>()((set, get) => ({
         }
     },
     addMovement: async (movement) => {
+        if (!isFirebaseInitialized) return;
         const batch = writeBatch(db);
 
         const itemRef = doc(db, 'items', movement.itemId);
@@ -367,6 +382,7 @@ export const useStore = create<StoreState>()((set, get) => ({
 
     // --- Management Items (Categories, etc.) ---
     fetchManagementItems: async (options) => {
+        if (!isFirebaseInitialized) return;
         const resetAndSeed = async (collectionName: 'categories' | 'locations' | 'units', defaultData: string[]) => {
             const collectionRef = collection(db, collectionName);
             const existingDocsSnap = await getDocs(collectionRef);
@@ -451,6 +467,7 @@ export const useStore = create<StoreState>()((set, get) => ({
 
 
     addManagementItem: async (collectionName, name) => {
+        if (!isFirebaseInitialized) return false;
         const trimmedName = name.trim();
         if (!trimmedName) return false;
     
@@ -484,6 +501,7 @@ export const useStore = create<StoreState>()((set, get) => ({
     },
 
     removeManagementItem: async (collectionName, id) => {
+        if (!isFirebaseInitialized) return false;
         const state = get();
         const { stockItems } = state;
         let itemsList: ManagementItem[];
@@ -533,6 +551,7 @@ export const useStore = create<StoreState>()((set, get) => ({
     
     // --- Users ---
     fetchUsers: async () => {
+        if (!isFirebaseInitialized) return;
         try {
             const usersCollection = collection(db, 'users');
             const snapshot = await getDocs(usersCollection);
@@ -544,6 +563,7 @@ export const useStore = create<StoreState>()((set, get) => ({
     },
     
     addUser: async (user, performingUser) => {
+        if (!isFirebaseInitialized) return;
         try {
              const newUserWithDefaults: Omit<User, 'id'> = {
                 ...user,
@@ -575,6 +595,7 @@ export const useStore = create<StoreState>()((set, get) => ({
     },
 
     updateUser: async (user, performingUser) => {
+        if (!isFirebaseInitialized) return;
         const originalUser = get().users.find(u => u.id === user.id);
         if (!originalUser) return;
         
@@ -611,6 +632,7 @@ export const useStore = create<StoreState>()((set, get) => ({
     },
     
     updateUserProfile: async (userId, data) => {
+        if (!isFirebaseInitialized) return;
         try {
             const userRef = doc(db, 'users', userId);
             const updateData: { name?: string; avatarUrl?: string } = {};
@@ -643,6 +665,7 @@ export const useStore = create<StoreState>()((set, get) => ({
     },
 
     updateUserPreferences: async (userId, preferences) => {
+        if (!isFirebaseInitialized) return;
         try {
             const userRef = doc(db, 'users', userId);
             await updateDoc(userRef, { preferences });
@@ -658,6 +681,7 @@ export const useStore = create<StoreState>()((set, get) => ({
     },
 
     deleteUser: async (id, performingUser) => {
+        if (!isFirebaseInitialized) return;
         const userToDelete = get().users.find(u => u.id === id);
         if (!userToDelete) return;
         
@@ -679,6 +703,7 @@ export const useStore = create<StoreState>()((set, get) => ({
     },
     
     approveUser: async (id, performingUser) => {
+        if (!isFirebaseInitialized) return;
         const user = get().users.find(u => u.id === id);
         if (user && user.status === 'Pending Approval') {
             const previousStatus = user.status;
@@ -706,6 +731,7 @@ export const useStore = create<StoreState>()((set, get) => ({
     },
 
     rejectUser: async (id, performingUser) => {
+        if (!isFirebaseInitialized) return;
         const userToReject = get().users.find(u => u.id === id);
         if (!userToReject) return;
         
@@ -734,6 +760,7 @@ export const useStore = create<StoreState>()((set, get) => ({
 
     // --- User Activity Log ---
     fetchUserActivityLog: async () => {
+        if (!isFirebaseInitialized) return;
         try {
             const logCollection = collection(db, 'userActivityLog');
             const q = query(logCollection, orderBy('timestamp', 'desc'));
@@ -746,6 +773,7 @@ export const useStore = create<StoreState>()((set, get) => ({
     },
 
     logUserActivity: async (log) => {
+        if (!isFirebaseInitialized) return;
         try {
             const logWithTimestamp = { ...log, timestamp: serverTimestamp() };
             const docRef = await addDoc(collection(db, 'userActivityLog'), logWithTimestamp);
@@ -761,6 +789,7 @@ export const useStore = create<StoreState>()((set, get) => ({
     },
 
     undoUserStatusChange: async (logId: string, performingUser: User) => {
+        if (!isFirebaseInitialized) return false;
         const logToUndo = get().userActivityLog.find(log => log.id === logId);
 
         if (!logToUndo || !logToUndo.canBeUndone || !logToUndo.targetUserId || !logToUndo.previousState?.status) {
@@ -808,6 +837,7 @@ export const useStore = create<StoreState>()((set, get) => ({
 
     // --- System Settings ---
     fetchSystemSettings: async () => {
+        if (!isFirebaseInitialized) return;
         try {
             const settingsDocRef = doc(db, 'systemSettings', 'global');
             const docSnap = await getDoc(settingsDocRef);
@@ -823,6 +853,7 @@ export const useStore = create<StoreState>()((set, get) => ({
         }
     },
    updateSystemSettings: async (settings) => {
+        if (!isFirebaseInitialized) return;
         try {
             const settingsDocRef = doc(db, 'systemSettings', 'global');
             await setDoc(settingsDocRef, settings, { merge: true });
@@ -842,3 +873,5 @@ export const useStore = create<StoreState>()((set, get) => ({
     },
 
 }));
+
+    

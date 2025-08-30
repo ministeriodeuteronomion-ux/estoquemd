@@ -208,7 +208,8 @@ export default function DashboardPage() {
 
     const blob = dataURLtoBlob(dataUrl);
     if (blob) {
-      setImageFile(new File([blob], `item_image_${Date.now()}`, { type: blob.type }));
+      const file = new File([blob], `item_image_${Date.now()}`, { type: blob.type });
+      setImageFile(file);
     }
 
     setIsIdentifying(true);
@@ -239,7 +240,6 @@ export default function DashboardPage() {
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
-      setImageFile(file);
       const reader = new FileReader();
       reader.onloadend = () => {
         handleImageSelection(reader.result as string);
@@ -273,11 +273,21 @@ export default function DashboardPage() {
       });
       return;
     }
+    
+    if (!isEditing && !imageFile) {
+       toast({
+        variant: 'destructive',
+        title: 'Imagem Obrigatória',
+        description: 'Por favor, envie uma imagem para o novo item.',
+      });
+      return;
+    }
 
     const itemData = {
       name: itemName,
       category: itemCategory,
       unit: itemUnit,
+      quantity: itemQuantity,
       location: itemLocation || undefined,
       minimumQuantity: itemMinimumQuantity,
       expirationDate: expirationDate?.toISOString() || undefined,
@@ -295,7 +305,7 @@ export default function DashboardPage() {
             description: `Item "${updatedItem.name}" atualizado.`,
         });
     } else {
-        addStockItem({ ...itemData, quantity: itemQuantity, imageUrl: '' }, imageFile);
+        addStockItem({ ...itemData, dataAiHint: itemName.split(' ').slice(0,2).join(' ') }, imageFile);
         toast({
             title: 'Sucesso!',
             description: `Item "${itemData.name}" adicionado ao estoque.`,
@@ -783,6 +793,7 @@ export default function DashboardPage() {
                             height="40"
                             src={thumbnailSrc}
                             width="40"
+                            data-ai-hint={item.dataAiHint}
                           />
                         </button>
                       </DialogTrigger>
@@ -798,6 +809,7 @@ export default function DashboardPage() {
                             height={400}
                             src={item.imageUrl}
                             width={400}
+                            data-ai-hint={item.dataAiHint}
                           />
                         </div>
                       </DialogContent>
@@ -871,3 +883,5 @@ export default function DashboardPage() {
     </>
   );
 }
+
+    
