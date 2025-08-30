@@ -376,6 +376,9 @@ export const useStore = create<StoreState>()((set, get) => ({
                 });
                 await addBatch.commit();
                 console.log("Default categories have been re-seeded.");
+                // After seeding, we need to refetch all management items to update the state
+                await get().fetchManagementItems();
+                return; // Exit to avoid running the rest of the function
             }
 
             const [categories, locations, units] = await Promise.all(
@@ -388,6 +391,16 @@ export const useStore = create<StoreState>()((set, get) => ({
 
             let needsReFetch = false;
 
+            if (categories.length === 0) {
+                const batch = writeBatch(db);
+                defaultCategories.forEach(name => {
+                    const docRef = doc(collection(db, 'categories'));
+                    batch.set(docRef, { name });
+                });
+                await batch.commit();
+                needsReFetch = true;
+            }
+
             if (units.length === 0) {
                 const batch = writeBatch(db);
                 defaultUnits.forEach(name => {
@@ -397,7 +410,6 @@ export const useStore = create<StoreState>()((set, get) => ({
                 await batch.commit();
                 needsReFetch = true;
             }
-             // We don't seed categories here anymore unless explicitly told to reset.
 
             if(needsReFetch) {
                 await get().fetchManagementItems(); // Refetch only if we seeded something
@@ -411,13 +423,13 @@ export const useStore = create<StoreState>()((set, get) => ({
     },
 
     addManagementItem: async (collectionName, name) => {
-        const state = get();
         const trimmedName = name.trim();
-        
         if (!trimmedName) return false;
-
+    
+        // Immediately check for duplicates in the current state
+        const state = get();
         let existingItems: ManagementItem[];
-        switch(collectionName) {
+        switch (collectionName) {
             case 'categories': existingItems = state.categories; break;
             case 'locations': existingItems = state.locations; break;
             case 'units': existingItems = state.units; break;
@@ -426,7 +438,7 @@ export const useStore = create<StoreState>()((set, get) => ({
 
         const isDuplicate = existingItems.some(item => item.name.trim().toLowerCase() === trimmedName.toLowerCase());
         if (isDuplicate) {
-             console.log(`Duplicate found for "${trimmedName}" in ${collectionName}.`);
+            console.log(`Duplicate found for "${trimmedName}" in ${collectionName}.`);
             return false;
         }
 
@@ -813,8 +825,3 @@ export const useStore = create<StoreState>()((set, get) => ({
     },
 
 }));
-
-// Adiciona um gatilho para chamar o reset ao carregar a página de gerenciamento
-export const triggerCategoryResetOnLoad = () => {
-    useStore.getState().fetchManagementItems({ resetCategories: true });
-};

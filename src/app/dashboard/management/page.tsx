@@ -2,7 +2,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useStore, triggerCategoryResetOnLoad } from '@/lib/store';
+import { useStore } from '@/lib/store';
 import type { ManagementItem } from '@/lib/store';
 import { Button } from '@/components/ui/button';
 import {
@@ -88,8 +88,7 @@ export default function ManagementPage() {
       addManagementItem,
       removeManagementItem,
       fetchManagementItems,
-      systemSettings,
-      stockItems
+      systemSettings
   } = useStore();
   const { toast } = useToast();
 
