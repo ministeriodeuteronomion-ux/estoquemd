@@ -5,7 +5,7 @@ import { useState, useRef, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardContent, CardFooter, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Bot, Send, Loader, User } from 'lucide-react';
+import { Bot, Send, Loader, User, CornerDownLeft } from 'lucide-react';
 import { chatFlow } from '@/ai/flows/chat-flow';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Avatar, AvatarFallback } from '../ui/avatar';
@@ -45,8 +45,6 @@ export default function AiChatDialog() {
   }, [messages]);
 
   useEffect(() => {
-    // Refocus the input whenever the loading state changes, or when a new message arrives.
-    // This ensures the user can always keep typing.
     inputRef.current?.focus();
   }, [isLoading, messages]);
 
@@ -62,7 +60,7 @@ export default function AiChatDialog() {
     
     try {
         const response = await chatFlow({
-            history: messages.map(({role, content}) => ({role, content})), // Pass only role and content
+            history: messages.map(({role, content}) => ({role, content})),
             message: input,
         });
 
@@ -103,56 +101,58 @@ export default function AiChatDialog() {
             <div className="p-4 space-y-4">
               {messages.length === 0 && (
                 <div className="text-center text-sm text-muted-foreground py-8">
-                  Pergunte-me qualquer coisa sobre seu inventário!
+                  <p>Como posso ajudar você com o gerenciamento de estoque hoje?</p>
+                   <p className="text-xs mt-2">Pressione <kbd className="pointer-events-none inline-flex h-5 select-none items-center gap-1 rounded border bg-muted px-1.5 font-mono text-[10px] font-medium text-muted-foreground opacity-100">Enter</kbd> para enviar.</p>
                 </div>
               )}
               {messages.map((message, index) => (
                 <div
                   key={index}
                   className={cn(
-                    'flex items-start gap-3',
+                    'flex items-end gap-2',
                     message.role === 'user' ? 'justify-end' : 'justify-start'
                   )}
                 >
                   {message.role === 'model' && (
-                    <Avatar className="h-8 w-8 bg-primary/10 text-primary">
-                      <AvatarFallback><Bot className="h-4 w-4"/></AvatarFallback>
+                    <Avatar className="h-8 w-8 bg-muted border">
+                      <AvatarFallback className="bg-transparent"><Bot className="h-5 w-5 text-primary"/></AvatarFallback>
                     </Avatar>
                   )}
-                  <div className="flex flex-col gap-1">
-                    <div
-                        className={cn(
-                        'p-3 rounded-lg max-w-sm prose prose-sm dark:prose-invert',
-                        message.role === 'user'
-                            ? 'bg-primary text-primary-foreground'
-                            : 'bg-muted'
-                        )}
-                    >
-                        <ReactMarkdown components={{ p: ({node, ...props}) => <p className="m-0" {...props} /> }}>
-                        {message.content}
-                        </ReactMarkdown>
-                    </div>
-                     <span className={cn(
-                         "text-xs text-muted-foreground",
+                  <div
+                    className={cn(
+                      'p-3 rounded-lg max-w-[80%] prose prose-sm dark:prose-invert',
+                       'group relative',
+                      message.role === 'user'
+                        ? 'bg-primary text-primary-foreground rounded-br-none'
+                        : 'bg-muted text-foreground rounded-bl-none'
+                    )}
+                  >
+                    <ReactMarkdown components={{ p: ({node, ...props}) => <p className="m-0" {...props} /> }}>
+                      {message.content}
+                    </ReactMarkdown>
+                     <div className={cn(
+                         "text-xs opacity-70 mt-1.5",
                          message.role === 'user' ? 'text-right' : 'text-left'
                      )}>
                         {format(message.timestamp, 'HH:mm')}
-                     </span>
+                     </div>
                   </div>
                    {message.role === 'user' && (
-                    <Avatar className="h-8 w-8">
+                    <Avatar className="h-8 w-8 border">
                       <AvatarFallback><User className="h-4 w-4"/></AvatarFallback>
                     </Avatar>
                   )}
                 </div>
               ))}
                {isLoading && (
-                 <div className="flex items-start gap-3 justify-start">
-                     <Avatar className="h-8 w-8 bg-primary/10 text-primary">
-                        <AvatarFallback><Bot className="h-4 w-4"/></AvatarFallback>
+                 <div className="flex items-start gap-2 justify-start">
+                     <Avatar className="h-8 w-8 bg-muted border">
+                        <AvatarFallback className="bg-transparent"><Bot className="h-5 w-5 text-primary"/></AvatarFallback>
                       </Avatar>
                       <div className="p-3 rounded-lg bg-muted flex items-center">
-                          <Loader className="h-5 w-5 animate-spin"/>
+                          <div className="h-2 w-2 animate-pulse rounded-full bg-primary/50 mr-2" style={{animationDelay: '0s'}}></div>
+                          <div className="h-2 w-2 animate-pulse rounded-full bg-primary/50 mr-2" style={{animationDelay: '0.2s'}}></div>
+                          <div className="h-2 w-2 animate-pulse rounded-full bg-primary/50" style={{animationDelay: '0.4s'}}></div>
                       </div>
                   </div>
                )}
@@ -160,7 +160,7 @@ export default function AiChatDialog() {
           </ScrollArea>
         </CardContent>
 
-        <CardFooter className="p-4 border-t">
+        <CardFooter className="p-2 border-t">
           <form onSubmit={handleSubmit} className="w-full flex items-center gap-2">
             <Input
               ref={inputRef}
@@ -168,8 +168,9 @@ export default function AiChatDialog() {
               onChange={(e) => setInput(e.target.value)}
               placeholder="Pergunte algo..."
               disabled={isLoading}
+              className="h-9"
             />
-            <Button type="submit" size="icon" disabled={isLoading || !input.trim()}>
+            <Button type="submit" size="icon" className="h-9 w-9" disabled={isLoading || !input.trim()}>
               <Send className="h-4 w-4" />
             </Button>
           </form>
