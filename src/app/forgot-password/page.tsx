@@ -19,62 +19,55 @@ import { useRouter } from 'next/navigation';
 import { useStore } from '@/lib/store';
 import { sendEmailFlow } from '@/ai/flows/send-email-flow';
 import { cn } from '@/lib/utils';
+import { useState } from 'react';
 
 export default function ForgotPasswordPage() {
   const { toast } = useToast();
   const router = useRouter();
   const { systemSettings, users } = useStore();
+  const [isLoading, setIsLoading] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    setIsLoading(true);
     const formData = new FormData(e.currentTarget);
     const email = formData.get('email') as string;
     const user = users.find(u => u.email.toLowerCase() === email.toLowerCase());
 
-    // O e-mail verificado no Resend para fins de teste.
-    const verifiedTestEmail = 'ministeriodeuteronomion@gmail.com';
-
     if (user) {
-      // Em um app real, aqui você geraria um token seguro e o salvaria no DB.
-      const fakeToken = btoa(`${user.email}::${Date.now() + 3600000}`);
-      
-      let resetLink = '';
-      if (typeof window !== 'undefined') {
-        resetLink = `${window.location.origin}/reset-password?token=${fakeToken}`;
-      }
-      
-       const subject = `Recuperação de Senha - Estoque MD`;
-       const body = `
-        Olá ${user.name},<br><br>
-        Recebemos uma solicitação para redefinir sua senha. Clique no link abaixo para criar uma nova senha:<br><br>
-        <a href="${resetLink}">${resetLink}</a><br><br>
-        Se você não solicitou isso, pode ignorar este e-mail com segurança.<br><br>
+      const subject = `Solicitação de Reset de Senha: ${user.name}`;
+      const body = `
+        Olá Administrador,<br><br>
+        O usuário <b>${user.name}</b> (e-mail: ${user.email}) solicitou a redefinição de sua senha através da página "Esqueci a senha".<br><br>
+        Por favor, acesse o painel de administração para gerar uma nova senha provisória para este usuário.<br><br>
         Atenciosamente,<br>
-        Equipe Estoque MD
+        Sistema de Gerenciamento de Estoque MD
       `;
 
       try {
         await sendEmailFlow({
-          to: user.email,
+          to: systemSettings.supportEmail,
           subject: subject,
           html: body,
         });
       } catch (error) {
-        console.error("Falha ao enviar e-mail de recuperação:", error);
+        console.error("Falha ao enviar e-mail de notificação de reset de senha:", error);
         toast({
           variant: 'destructive',
           title: 'Erro no Envio',
-          description: 'Houve um problema ao tentar enviar o e-mail. Verifique o console para mais detalhes.',
+          description: 'Houve um problema ao tentar notificar o administrador.',
         });
+        setIsLoading(false);
         return;
       }
     }
 
     toast({
-      title: 'Verifique seu e-mail',
-      description: `Se a conta existir, um e-mail de recuperação foi enviado. Devido às limitações de teste, o e-mail pode chegar em ${verifiedTestEmail}.`,
+      title: 'Solicitação Enviada',
+      description: 'Se sua conta existir, um administrador foi notificado. Por favor, aguarde o contato com sua nova senha provisória.',
     });
     router.push('/login');
+    setIsLoading(false);
   };
 
   return (
@@ -95,7 +88,7 @@ export default function ForgotPasswordPage() {
               Recuperar Senha
             </CardTitle>
             <CardDescription>
-              Insira seu e-mail para receber um link de recuperação
+              Insira seu e-mail para notificar um administrador.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -111,8 +104,8 @@ export default function ForgotPasswordPage() {
                   className="bg-white text-black"
                 />
               </div>
-              <Button type="submit" className="w-full">
-                Enviar link de recuperação
+              <Button type="submit" className="w-full" disabled={isLoading}>
+                {isLoading ? 'Enviando...' : 'Solicitar Nova Senha'}
               </Button>
             </form>
             <div className="mt-4 text-center text-sm">

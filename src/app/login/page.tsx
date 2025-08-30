@@ -44,7 +44,6 @@ export default function LoginPage() {
         const userCredential = await signInWithEmailAndPassword(auth, email, password);
         const firebaseUser = userCredential.user;
 
-        // Após o login no Auth, buscar os dados do usuário no Firestore
         const userDocRef = doc(db, "users", firebaseUser.uid);
         const userDocSnap = await getDoc(userDocRef);
 
@@ -90,12 +89,19 @@ export default function LoginPage() {
             return;
         }
 
-        toast({
-            title: 'Login bem-sucedido!',
-            description: 'Redirecionando para o painel...',
-        });
-
-        router.push('/dashboard');
+        if (userData.isTemporaryPassword) {
+            toast({
+                title: 'Senha Provisória',
+                description: 'Por favor, atualize sua senha para continuar.',
+            });
+            router.push('/dashboard/settings');
+        } else {
+            toast({
+                title: 'Login bem-sucedido!',
+                description: 'Redirecionando para o painel...',
+            });
+            router.push('/dashboard');
+        }
 
     } catch (error: any) {
         let description = 'Ocorreu um erro desconhecido.';

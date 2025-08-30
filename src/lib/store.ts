@@ -1,7 +1,7 @@
 
 import { create } from 'zustand';
 import { produce } from 'immer';
-import { sendLowStockEmail } from './email';
+import { sendEmailFlow } from './email';
 import { db, storage, isFirebaseInitialized } from './firebase';
 import { collection, getDocs, addDoc, updateDoc, deleteDoc, doc, query, writeBatch, serverTimestamp, orderBy, Timestamp, getDoc, setDoc } from 'firebase/firestore';
 import { ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage';
@@ -47,10 +47,12 @@ export type User = {
   id: string;
   name: string;
   email: string;
+  phone?: string;
   role: UserRole;
   status: UserStatus;
   avatarUrl?: string;
   preferences?: UserPreferences;
+  isTemporaryPassword?: boolean;
 };
 
 export type UserActivityLog = {
@@ -138,6 +140,7 @@ type StoreState = {
   deleteUser: (id: string, performingUser: User) => Promise<void>;
   approveUser: (id: string, performingUser: User) => Promise<void>;
   rejectUser: (id: string, performingUser: User) => Promise<void>;
+  setTemporaryPasswordFlag: (userId: string, isTemporary: boolean) => Promise<void>;
   
   fetchUserActivityLog: () => Promise<void>;
   logUserActivity: (log: Omit<UserActivityLog, 'id' | 'timestamp'>) => Promise<void>;
@@ -265,7 +268,6 @@ export const useStore = create<StoreState>()((set, get) => ({
             
             let imageUrl = item.imageUrl;
             if (imageFile) {
-                // If there's an old image in Firebase Storage, delete it
                 if (item.imageUrl && item.imageUrl.includes('firebasestorage.googleapis.com')) {
                     try {
                         const oldImageRef = ref(storage, item.imageUrl);
@@ -581,6 +583,8 @@ export const useStore = create<StoreState>()((set, get) => ({
              const newUserWithDefaults: Omit<User, 'id'> = {
                 ...user,
                 status: 'Active',
+                phone: user.phone || '',
+                isTemporaryPassword: true,
                 avatarUrl: `https://picsum.photos/seed/${Math.random()}/100/100`,
                 preferences: {
                     lowStockEmailAlerts: false,
@@ -625,7 +629,8 @@ export const useStore = create<StoreState>()((set, get) => ({
             }));
             const changes: string[] = [];
             if(originalUser.name !== user.name) changes.push(`Nome alterado de "${originalUser.name}" para "${user.name}".`);
-            if(originalUser.email !== user.email) changes.push(`E-mail alterado.`);
+            if(originalUser.email !== user.email) changes.push('E-mail alterado.');
+            if(originalUser.phone !== user.phone) changes.push('Telefone alterado.');
             if(originalUser.role !== user.role) changes.push(`Função alterada de "${originalUser.role}" para "${user.role}".`);
             if(originalUser.status !== user.status) changes.push(`Status alterado de "${translateStatus(originalUser.status)}" para "${translateStatus(user.status)}".`);
             if(originalUser.preferences?.lowStockEmailAlerts !== user.preferences?.lowStockEmailAlerts){
@@ -768,6 +773,22 @@ export const useStore = create<StoreState>()((set, get) => ({
             });
         } catch (error) {
             console.error("Error rejecting user:", error);
+        }
+    },
+    
+    setTemporaryPasswordFlag: async (userId: string, isTemporary: boolean) => {
+        if (!isFirebaseInitialized) return;
+        try {
+            const userRef = doc(db, 'users', userId);
+            await updateDoc(userRef, { isTemporaryPassword: isTemporary });
+            set(produce((state: StoreState) => {
+                const user = state.users.find(u => u.id === userId);
+                if (user) {
+                    user.isTemporaryPassword = isTemporary;
+                }
+            }));
+        } catch (error) {
+            console.error("Error setting temporary password flag:", error);
         }
     },
 
