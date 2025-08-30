@@ -41,9 +41,9 @@
   .dark {
     --background: 351 68% 18%; /* #46141f */
     --foreground: 49 100% 93%; /* #ffedbc */
-    --card: 351 68% 22%;
+    --card: 351 68% 18%; /* #46141f */
     --card-foreground: 49 100% 93%;
-    --popover: 351 68% 16%;
+    --popover: 351 68% 18%; /* #46141f */
     --popover-foreground: 49 100% 93%;
     --primary: 49 100% 85%;
     --primary-foreground: 351 68% 10%;
