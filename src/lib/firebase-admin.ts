@@ -10,30 +10,28 @@ import { config } from 'dotenv';
 config(); // Carrega as variáveis de ambiente do arquivo .env
 
 function getAdminApp(): admin.app.App {
+    // Se já houver um app inicializado, retorne-o.
     if (admin.apps.length > 0) {
-        return admin.apps[0];
+        return admin.apps[0]!;
     }
 
-    const privateKey = process.env.FIREBASE_PRIVATE_KEY;
-    if (!privateKey) {
-        throw new Error("A variável de ambiente FIREBASE_PRIVATE_KEY não está definida.");
-    }
-     if (!process.env.FIREBASE_PROJECT_ID) {
-        throw new Error("A variável de ambiente FIREBASE_PROJECT_ID não está definida.");
-    }
-     if (!process.env.FIREBASE_CLIENT_EMAIL) {
-        throw new Error("A variável de ambiente FIREBASE_CLIENT_EMAIL não está definida.");
+    // Pega o JSON completo da variável de ambiente.
+    const serviceAccountJson = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
+    if (!serviceAccountJson) {
+        throw new Error("A variável de ambiente FIREBASE_SERVICE_ACCOUNT_JSON não está definida. Cole o conteúdo completo do arquivo JSON da sua conta de serviço nesta variável no arquivo .env.");
     }
 
-    const serviceAccount = {
-        projectId: process.env.FIREBASE_PROJECT_ID,
-        clientEmail: process.env.FIREBASE_CLIENT_EMAIL,
-        privateKey: privateKey.replace(/\\n/g, '\n'),
-    };
+    try {
+        const serviceAccount = JSON.parse(serviceAccountJson);
 
-    return admin.initializeApp({
-        credential: admin.credential.cert(serviceAccount),
-    });
+        // Inicializa o Firebase Admin SDK com as credenciais do objeto.
+        return admin.initializeApp({
+            credential: admin.credential.cert(serviceAccount),
+        });
+    } catch (error: any) {
+        console.error("Erro ao fazer o parse do JSON da conta de serviço do Firebase. Verifique se o conteúdo em .env está correto.", error);
+        throw new Error("Falha ao inicializar o Firebase Admin SDK.");
+    }
 }
 
 export { getAdminApp };
