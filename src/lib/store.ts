@@ -238,7 +238,7 @@ export const useStore = create<StoreState>()((set, get) => ({
                 createdAt: serverTimestamp(),
                 updatedAt: serverTimestamp(),
             };
-
+            
             const docRef = await addDoc(collection(db, 'items'), firestoreData);
             
             const finalItem: StockItem = {
