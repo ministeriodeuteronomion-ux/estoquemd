@@ -827,7 +827,7 @@ export default function DashboardPage() {
                     <TableCell className="hidden md:table-cell">
                       {item.quantity} {item.unit}(s)
                     </TableCell>
-                    <TableCell className={cn("hidden md:table-cell", {"text-destructive font-bold": isExpired, "text-amber-600 font-semibold": isExpiringSoon && !isExpired})}>
+                    <TableCell className={cn("hidden md:table-cell", {"text-destructive font-bold": isExpired})}>
                       {item.expirationDate ? format(new Date(item.expirationDate), 'dd/MM/yyyy') : '-'}
                     </TableCell>
                     <TableCell className="hidden md:table-cell">
