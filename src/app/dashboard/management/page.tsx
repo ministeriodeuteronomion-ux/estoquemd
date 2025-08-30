@@ -85,30 +85,49 @@ export default function ManagementPage() {
       categories, 
       locations, 
       units,
+      users,
       addManagementItem,
       removeManagementItem,
       fetchManagementItems,
       systemSettings
   } = useStore();
   const { toast } = useToast();
+  
+  const currentUser = users.find(u => u.email === 'lucio.cardoso@deuteronomion.com');
+  const isSuperAdmin = currentUser?.role === 'Super Admin';
 
   const [newCategory, setNewCategory] = useState('');
   const [newLocation, setNewLocation] = useState('');
   const [newUnit, setNewUnit] = useState('');
-  const [isResetting, setIsResetting] = useState(false);
+  const [isResetting, setIsResetting] = useState('');
 
   useEffect(() => {
     fetchManagementItems();
   }, [fetchManagementItems]);
   
-  const handleResetCategories = async () => {
-    setIsResetting(true);
-    await fetchManagementItems({ resetCategories: true });
+  const handleReset = async (type: 'categories' | 'locations' | 'units') => {
+    setIsResetting(type);
+    let options = {};
+    let toastTitle = '';
+
+    if(type === 'categories') {
+        options = { resetCategories: true };
+        toastTitle = 'Categorias Resetadas';
+    } else if (type === 'locations') {
+        options = { resetLocations: true };
+        toastTitle = 'Locais Resetados';
+    } else if (type === 'units') {
+        options = { resetUnits: true };
+        toastTitle = 'Unidades Resetadas';
+    }
+    
+    await fetchManagementItems(options);
+    
     toast({
-      title: 'Categorias Resetadas',
-      description: 'A lista de categorias foi restaurada para o padrão.',
+      title: toastTitle,
+      description: 'A lista foi restaurada para o padrão do sistema.',
     });
-    setIsResetting(false);
+    setIsResetting('');
   }
 
   const createSubmitHandler = (
@@ -203,26 +222,28 @@ export default function ManagementPage() {
                     <p className="text-sm text-muted-foreground max-w-prose">
                       Organize seus itens de estoque em categorias para facilitar a busca e os relatórios. Se houver dados duplicados, você pode resetar a lista para o padrão.
                     </p>
-                    <AlertDialog>
-                      <AlertDialogTrigger asChild>
-                         <Button variant="outline" size="sm" disabled={isResetting}>
-                            <RefreshCw className={`mr-2 h-4 w-4 ${isResetting ? 'animate-spin' : ''}`} />
-                            Resetar Categorias
-                        </Button>
-                      </AlertDialogTrigger>
-                      <AlertDialogContent>
-                        <AlertDialogHeader>
-                          <AlertDialogTitle>Resetar Categorias?</AlertDialogTitle>
-                          <AlertDialogDescription>
-                            Esta ação é irreversível. Todas as categorias personalizadas serão apagadas e a lista será restaurada para o padrão do sistema. Itens de estoque que usam categorias personalizadas não serão afetados, mas a categoria pode parecer vazia. Deseja continuar?
-                          </AlertDialogDescription>
-                        </AlertDialogHeader>
-                        <AlertDialogFooter>
-                          <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                          <AlertDialogAction onClick={handleResetCategories}>Sim, Resetar</AlertDialogAction>
-                        </AlertDialogFooter>
-                      </AlertDialogContent>
-                    </AlertDialog>
+                    {isSuperAdmin && (
+                        <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                            <Button variant="outline" size="sm" disabled={isResetting === 'categories'}>
+                                <RefreshCw className={`mr-2 h-4 w-4 ${isResetting === 'categories' ? 'animate-spin' : ''}`} />
+                                Resetar Categorias
+                            </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                            <AlertDialogHeader>
+                            <AlertDialogTitle>Resetar Categorias?</AlertDialogTitle>
+                            <AlertDialogDescription>
+                                Esta ação é irreversível. Todas as categorias personalizadas serão apagadas e a lista será restaurada para o padrão do sistema. Itens de estoque que usam categorias personalizadas não serão afetados, mas a categoria pode parecer vazia. Deseja continuar?
+                            </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                            <AlertDialogAction onClick={() => handleReset('categories')}>Sim, Resetar</AlertDialogAction>
+                            </AlertDialogFooter>
+                        </AlertDialogContent>
+                        </AlertDialog>
+                    )}
                  </div>
                  <form onSubmit={handleAddCategory} className="flex items-end gap-2 mt-4">
                     <div className="grid flex-1 gap-2">
@@ -237,7 +258,33 @@ export default function ManagementPage() {
               </TabsContent>
 
               <TabsContent value="locations" className="mt-6">
-                 <p className="text-sm text-muted-foreground">Cadastre os locais físicos onde os itens são guardados (ex: Prateleira A, Armário 2).</p>
+                  <div className="flex justify-between items-start">
+                    <p className="text-sm text-muted-foreground max-w-prose">
+                        Cadastre os locais físicos onde os itens são guardados (ex: Prateleira A, Armário 2). Resetar irá apagar todos os locais.
+                    </p>
+                    {isSuperAdmin && (
+                         <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                            <Button variant="outline" size="sm" disabled={isResetting === 'locations'}>
+                                <RefreshCw className={`mr-2 h-4 w-4 ${isResetting === 'locations' ? 'animate-spin' : ''}`} />
+                                Resetar Locais
+                            </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                            <AlertDialogHeader>
+                            <AlertDialogTitle>Resetar Locais?</AlertDialogTitle>
+                            <AlertDialogDescription>
+                                Esta ação é irreversível. Todos os locais cadastrados serão apagados. Deseja continuar?
+                            </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                            <AlertDialogAction onClick={() => handleReset('locations')}>Sim, Resetar</AlertDialogAction>
+                            </AlertDialogFooter>
+                        </AlertDialogContent>
+                        </AlertDialog>
+                    )}
+                 </div>
                  <form onSubmit={handleAddLocation} className="flex items-end gap-2 mt-4">
                     <div className="grid flex-1 gap-2">
                         <Label htmlFor="new-location">Novo Local</Label>
@@ -251,7 +298,33 @@ export default function ManagementPage() {
               </TabsContent>
 
               <TabsContent value="units" className="mt-6">
-                  <p className="text-sm text-muted-foreground">Defina as unidades de medida dos seus itens (ex: Unidade, Caixa, Pacote, Kg).</p>
+                <div className="flex justify-between items-start">
+                    <p className="text-sm text-muted-foreground max-w-prose">
+                        Defina as unidades de medida dos seus itens (ex: Unidade, Caixa, Pacote, Kg). Resetar irá restaurar a lista para o padrão.
+                    </p>
+                     {isSuperAdmin && (
+                         <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                            <Button variant="outline" size="sm" disabled={isResetting === 'units'}>
+                                <RefreshCw className={`mr-2 h-4 w-4 ${isResetting === 'units' ? 'animate-spin' : ''}`} />
+                                Resetar Unidades
+                            </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                            <AlertDialogHeader>
+                            <AlertDialogTitle>Resetar Unidades de Medida?</AlertDialogTitle>
+                            <AlertDialogDescription>
+                                Esta ação é irreversível. Todas as unidades personalizadas serão apagadas e a lista será restaurada para o padrão do sistema. Deseja continuar?
+                            </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                            <AlertDialogAction onClick={() => handleReset('units')}>Sim, Resetar</AlertDialogAction>
+                            </AlertDialogFooter>
+                        </AlertDialogContent>
+                        </AlertDialog>
+                    )}
+                 </div>
                  <form onSubmit={handleAddUnit} className="flex items-end gap-2 mt-4">
                     <div className="grid flex-1 gap-2">
                         <Label htmlFor="new-unit">Nova Unidade de Medida</Label>

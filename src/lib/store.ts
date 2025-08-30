@@ -128,7 +128,7 @@ type StoreState = {
   addMovement: (movement: Omit<Movement, 'id' | 'date'>) => Promise<void>;
   checkAndNotifyLowStock: (itemId: string, exitQuantity: number) => void;
   
-  fetchManagementItems: (options?: { resetCategories?: boolean }) => Promise<void>;
+  fetchManagementItems: (options?: { resetCategories?: boolean, resetLocations?: boolean, resetUnits?: boolean }) => Promise<void>;
   addManagementItem: (collectionName: 'categories' | 'locations' | 'units', name: string) => Promise<boolean>;
   removeManagementItem: (collectionName: 'categories' | 'locations' | 'units', id: string) => Promise<boolean>;
   
@@ -191,6 +191,7 @@ const defaultCategories = [
     'Ação Social',
     'Primeiros Socorros'
 ];
+const defaultLocations: string[] = [];
 
 
 export const useStore = create<StoreState>()((set, get) => ({
@@ -359,28 +360,41 @@ export const useStore = create<StoreState>()((set, get) => ({
 
     // --- Management Items (Categories, etc.) ---
     fetchManagementItems: async (options) => {
-        try {
-            if (options?.resetCategories) {
-                console.log("Resetting categories...");
-                const categoriesCollectionRef = collection(db, 'categories');
-                const existingCategoriesSnap = await getDocs(categoriesCollectionRef);
-                const deleteBatch = writeBatch(db);
-                existingCategoriesSnap.forEach(doc => deleteBatch.delete(doc.ref));
-                await deleteBatch.commit();
-                console.log("All existing categories deleted.");
-
+        const resetAndSeed = async (collectionName: 'categories' | 'locations' | 'units', defaultData: string[]) => {
+            const collectionRef = collection(db, collectionName);
+            const existingDocsSnap = await getDocs(collectionRef);
+            const deleteBatch = writeBatch(db);
+            existingDocsSnap.forEach(doc => deleteBatch.delete(doc.ref));
+            await deleteBatch.commit();
+    
+            if (defaultData.length > 0) {
                 const addBatch = writeBatch(db);
-                defaultCategories.forEach(name => {
-                    const docRef = doc(collection(db, 'categories'));
+                defaultData.forEach(name => {
+                    const docRef = doc(collection(db, collectionName));
                     addBatch.set(docRef, { name });
                 });
                 await addBatch.commit();
-                console.log("Default categories have been re-seeded.");
-                // After seeding, we need to refetch all management items to update the state
-                await get().fetchManagementItems();
-                return; // Exit to avoid running the rest of the function
+            }
+        };
+
+        try {
+            if (options?.resetCategories) {
+                await resetAndSeed('categories', defaultCategories);
+            }
+            if (options?.resetLocations) {
+                await resetAndSeed('locations', defaultLocations);
+            }
+            if (options?.resetUnits) {
+                await resetAndSeed('units', defaultUnits);
+            }
+            
+            // If any reset happened, refetch all management items to update the UI correctly.
+            if(options?.resetCategories || options?.resetLocations || options?.resetUnits) {
+                await get().fetchManagementItems(); // Recursive call without options
+                return;
             }
 
+            // Normal fetch operation
             const [categories, locations, units] = await Promise.all(
                 ['categories', 'locations', 'units'].map(async (col) => {
                     const collectionRef = collection(db, col);
@@ -390,7 +404,7 @@ export const useStore = create<StoreState>()((set, get) => ({
             );
 
             let needsReFetch = false;
-
+            // Seed only if the collections are empty
             if (categories.length === 0) {
                 const batch = writeBatch(db);
                 defaultCategories.forEach(name => {
@@ -400,7 +414,6 @@ export const useStore = create<StoreState>()((set, get) => ({
                 await batch.commit();
                 needsReFetch = true;
             }
-
             if (units.length === 0) {
                 const batch = writeBatch(db);
                 defaultUnits.forEach(name => {
@@ -413,14 +426,15 @@ export const useStore = create<StoreState>()((set, get) => ({
 
             if(needsReFetch) {
                 await get().fetchManagementItems(); // Refetch only if we seeded something
-                return;
+            } else {
+                set({ categories, locations, units });
             }
 
-            set({ categories, locations, units });
         } catch (error) {
-            console.error("Error fetching management items:", error);
+            console.error("Error fetching/resetting management items:", error);
         }
     },
+
 
     addManagementItem: async (collectionName, name) => {
         const trimmedName = name.trim();
