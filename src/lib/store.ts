@@ -207,8 +207,22 @@ export const useStore = create<StoreState>()((set, get) => ({
     fetchItens: async () => {
         try {
             const stockCollection = collection(db, 'itens');
-            const snapshot = await getDocs(query(stockCollection, orderBy('name')));
-            const items = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as StockItem));
+            const snapshot = await getDocs(query(stockCollection, orderBy('nome')));
+            const items = snapshot.docs.map(doc => {
+                const data = doc.data();
+                return { 
+                    id: doc.id,
+                    name: data.nome,
+                    quantity: data.qtd,
+                    category: data.categoria,
+                    unit: data.unidade,
+                    imageUrl: data.imageUrl || '',
+                    dataAiHint: data.dataAiHint || '',
+                    location: data.local,
+                    minimumQuantity: data.minimumQuantity || 0,
+                    expirationDate: data.expirationDate,
+                } as StockItem
+            });
             set({ stockItems: items });
         } catch (error) {
             console.error("Error fetching stock items:", error);
@@ -227,8 +241,20 @@ export const useStore = create<StoreState>()((set, get) => ({
                     itemData.imageUrl = await getDownloadURL(snapshot.ref);
                 }
             }
+            
+            const firestoreData = {
+                nome: itemData.name,
+                categoria: itemData.category,
+                qtd: itemData.quantity,
+                unidade: itemData.unit,
+                local: itemData.location,
+                minimumQuantity: itemData.minimumQuantity,
+                expirationDate: itemData.expirationDate,
+                imageUrl: itemData.imageUrl,
+                dataAiHint: itemData.dataAiHint,
+            };
 
-            const docRef = await addDoc(collection(db, 'itens'), itemData);
+            const docRef = await addDoc(collection(db, 'itens'), firestoreData);
             set(produce((state: StoreState) => {
                 state.stockItems.push({ ...itemData, id: docRef.id });
                 state.stockItems.sort((a, b) => a.name.localeCompare(b.name));
@@ -249,9 +275,20 @@ export const useStore = create<StoreState>()((set, get) => ({
                     itemData.imageUrl = await getDownloadURL(snapshot.ref);
                 }
             }
+            
+            const firestoreData = {
+                nome: itemData.name,
+                categoria: itemData.category,
+                qtd: itemData.quantity,
+                unidade: itemData.unit,
+                local: itemData.location,
+                minimumQuantity: itemData.minimumQuantity,
+                expirationDate: itemData.expirationDate,
+                imageUrl: itemData.imageUrl,
+            };
 
             const itemRef = doc(db, 'itens', id);
-            await updateDoc(itemRef, itemData as any);
+            await updateDoc(itemRef, firestoreData as any);
 
             set(produce((state: StoreState) => {
                 const index = state.stockItems.findIndex(i => i.id === id);
@@ -319,7 +356,7 @@ export const useStore = create<StoreState>()((set, get) => ({
             ? itemInState.quantity + movement.quantity
             : itemInState.quantity - movement.quantity;
         
-        batch.update(itemRef, { quantity: newQuantity });
+        batch.update(itemRef, { qtd: newQuantity });
         
         // 2. Add movement record to movements collection
         const newMovement = { ...movement, date: new Date().toISOString() };
