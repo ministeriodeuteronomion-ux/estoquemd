@@ -85,7 +85,7 @@ export default function DashboardPage() {
     deleteStockItem, 
     systemSettings,
     setMovementDialogState,
-    fetchItens,
+    fetchItems,
     fetchManagementItems,
   } = useStore();
   
@@ -119,9 +119,9 @@ export default function DashboardPage() {
   const isEditing = !!editingItem;
 
   useEffect(() => {
-    fetchItens();
+    fetchItems();
     fetchManagementItems();
-  }, [fetchItens, fetchManagementItems]);
+  }, [fetchItems, fetchManagementItems]);
 
   useEffect(() => {
     if (showCamera) {
@@ -254,7 +254,7 @@ export default function DashboardPage() {
       name: itemName,
       category: itemCategory,
       unit: itemUnit,
-      location: itemLocation.trim() === ' ' ? '' : itemLocation,
+      location: itemLocation,
       minimumQuantity: itemMinimumQuantity,
       imageUrl: imagePreview || `https://picsum.photos/seed/${Math.random()}/400/400`,
       dataAiHint: 'new item',

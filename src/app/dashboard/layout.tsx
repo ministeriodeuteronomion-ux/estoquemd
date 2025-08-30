@@ -198,7 +198,7 @@ export default function DashboardLayout({
     users, 
     systemSettings, 
     fetchMovements, 
-    fetchItens, 
+    fetchItems, 
     fetchManagementItems,
     fetchUsers, 
     fetchUserActivityLog,
