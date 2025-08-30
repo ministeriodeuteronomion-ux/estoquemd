@@ -188,19 +188,11 @@ export default function AiChatDialog() {
   };
 
   const stopRecording = () => {
-      if (mediaRecorderRef.current && recordingStatus === 'recording') {
+      if (mediaRecorderRef.current && mediaRecorderRef.current.state === 'recording') {
         mediaRecorderRef.current.stop();
       }
   };
-
-  const handleMicClick = () => {
-      if (recordingStatus === 'idle') {
-          startRecording();
-      } else {
-          stopRecording();
-      }
-  }
-
+  
 
   const renderMessageContent = (content: string) => {
     const whatsappLink = `https://wa.me/${systemSettings.supportWhatsapp}`;
@@ -341,7 +333,7 @@ export default function AiChatDialog() {
               ref={inputRef}
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder={recordingStatus === 'recording' ? "Gravando... Fale agora!" : (recordingStatus === 'transcribing' ? 'Transcrevendo...' : "Pergunte algo...")}
+              placeholder={recordingStatus === 'recording' ? 'Gravando...' : (recordingStatus === 'transcribing' ? 'Transcrevendo...' : "Pressione e segure para falar")}
               disabled={isLoading || recordingStatus !== 'idle'}
               className="h-9 bg-white text-black placeholder:text-gray-500"
             />
@@ -350,7 +342,10 @@ export default function AiChatDialog() {
                 size="icon" 
                 className={cn("h-9 w-9", recordingStatus === 'recording' && "animate-pulse")}
                 disabled={isLoading || recordingStatus === 'transcribing'}
-                onClick={handleMicClick}
+                onMouseDown={startRecording}
+                onMouseUp={stopRecording}
+                onTouchStart={startRecording}
+                onTouchEnd={stopRecording}
                 style={{ backgroundColor: '#ffd7bc' }}
             >
                 <Mic className="h-4 w-4" style={{ color: '#471a1e' }} />
