@@ -263,16 +263,18 @@ export default function DashboardLayout({
                 </div>
                 <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" className="flex items-center gap-3 focus-visible:ring-0">
-                            <Avatar className="h-9 w-9">
-                                {currentUser?.avatarUrl && <AvatarImage src={currentUser.avatarUrl} alt={currentUser.name} />}
-                                <AvatarFallback>{currentUser?.name.charAt(0)}</AvatarFallback>
-                            </Avatar>
-                            <div className="hidden text-left md:grid gap-0.5">
-                                <span className="font-medium text-sm">{currentUser?.name}</span>
-                                <span className="text-xs text-muted-foreground">{currentUser?.role}</span>
-                            </div>
-                            <ChevronDown className="hidden h-4 w-4 text-muted-foreground md:block" />
+                        <Button variant="ghost" className="focus-visible:ring-0 h-auto p-0">
+                           <div className="bg-[#471a1e] rounded-lg px-3 py-2 flex items-center gap-3">
+                                <Avatar className="h-9 w-9">
+                                    {currentUser?.avatarUrl && <AvatarImage src={currentUser.avatarUrl} alt={currentUser.name} />}
+                                    <AvatarFallback>{currentUser?.name.charAt(0)}</AvatarFallback>
+                                </Avatar>
+                                <div className="hidden text-left md:grid gap-0.5">
+                                    <span className="font-medium text-sm text-primary-foreground">{currentUser?.name}</span>
+                                    <span className="text-xs text-muted-foreground">{currentUser?.role}</span>
+                                </div>
+                                <ChevronDown className="hidden h-4 w-4 text-muted-foreground md:block" />
+                           </div>
                         </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
