@@ -1,10 +1,11 @@
+
 'use server';
 /**
  * @fileOverview Ações do servidor para manipulação de estoque.
  */
 
 import { db } from '@/lib/firebase';
-import { collection, doc, writeBatch } from 'firebase/firestore';
+import { collection, doc, writeBatch, getDoc } from 'firebase/firestore';
 
 type MovementType = 'entry' | 'exit';
 
@@ -31,24 +32,29 @@ export async function performStockMovement(input: StockMovementInput): Promise<{
     }
 
     try {
-        const batch = writeBatch(db);
         const itemRef = doc(db, 'items', itemId);
-        const itemDoc = await db.runTransaction(async (transaction) => {
-            const doc = await transaction.get(itemRef);
-            if (!doc.exists()) {
-                throw new Error(`Item com ID ${itemId} não encontrado.`);
-            }
-            const currentQuantity = doc.data().quantity || 0;
-            const newQuantity = type === 'entry' ? currentQuantity + quantity : currentQuantity - quantity;
+        
+        // Read the current item data first
+        const itemDoc = await getDoc(itemRef);
+        if (!itemDoc.exists()) {
+            throw new Error(`Item com ID ${itemId} não encontrado.`);
+        }
+        const currentQuantity = itemDoc.data().quantity || 0;
 
-            if (newQuantity < 0) {
-                throw new Error(`Estoque insuficiente para ${itemName}.`);
-            }
-            
-            transaction.update(itemRef, { quantity: newQuantity });
-            return { ...doc.data(), quantity: newQuantity };
-        });
+        // Calculate the new quantity
+        const newQuantity = type === 'entry' ? currentQuantity + quantity : currentQuantity - quantity;
 
+        if (newQuantity < 0) {
+            return { success: false, message: `Estoque insuficiente para ${itemName}.` };
+        }
+
+        // Create a batch to perform atomic writes
+        const batch = writeBatch(db);
+
+        // 1. Update item quantity
+        batch.update(itemRef, { quantity: newQuantity });
+
+        // 2. Create new movement record
         const newMovement = { 
             itemId, 
             itemName, 
@@ -59,6 +65,7 @@ export async function performStockMovement(input: StockMovementInput): Promise<{
         const movementRef = doc(collection(db, 'movements'));
         batch.set(movementRef, newMovement);
 
+        // Commit the batch
         await batch.commit();
 
         return { success: true, message: `Movimentação de ${type} para ${itemName} registrada com sucesso.` };
