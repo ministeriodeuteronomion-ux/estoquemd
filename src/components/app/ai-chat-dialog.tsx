@@ -5,7 +5,7 @@ import { useState, useRef, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardContent, CardFooter, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Bot, Send, User } from 'lucide-react';
+import { Bot, Send, User, ArrowRightLeft } from 'lucide-react';
 import { chatFlow } from '@/ai/flows/chat-flow';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Avatar, AvatarFallback } from '../ui/avatar';
@@ -16,6 +16,7 @@ import Image from 'next/image';
 import { Logo } from './logo';
 import { format } from 'date-fns';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { useRouter } from 'next/navigation';
 
 
 type Message = {
@@ -23,8 +24,6 @@ type Message = {
     content: string;
     timestamp: Date;
     items?: StockItem[];
-    requiresAction?: boolean;
-    actionFunction?: () => Promise<void>;
 };
 
 const ItemCard = ({ item }: { item: StockItem }) => (
@@ -64,6 +63,7 @@ export default function AiChatDialog() {
   const scrollAreaViewportRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const { systemSettings, stockItems, fetchItems, fetchMovements } = useStore();
+  const router = useRouter();
 
   const scrollToBottom = () => {
     setTimeout(() => {
@@ -105,11 +105,11 @@ export default function AiChatDialog() {
             stockItems: sanitizedStockItems,
         });
 
-        if (response.text.includes('sucesso')) {
-            await fetchItems();
-            await fetchMovements();
-        }
-
+        // The AI might perform an action that changes the stock, so we refetch.
+        // This is a simple approach. A more advanced one might check the response content.
+        await fetchItems();
+        await fetchMovements();
+        
         const referencedItems = response.referencedItemIds
             ? stockItems.filter(item => response.referencedItemIds!.includes(item.id))
             : [];
@@ -130,6 +130,31 @@ export default function AiChatDialog() {
         setIsLoading(false);
     }
   };
+
+  const renderMessageContent = (content: string) => {
+      if (content.includes('[IR_PARA_MOVIMENTACOES]')) {
+          const textPart = content.replace('[IR_PARA_MOVIMENTACOES]', '').trim();
+          return (
+              <>
+                  <ReactMarkdown components={{ p: ({node, ...props}) => <p className="m-0" {...props} /> }}>
+                      {textPart}
+                  </ReactMarkdown>
+                  <Button 
+                      className="w-full mt-3" 
+                      onClick={() => router.push('/dashboard/movements')}
+                  >
+                      <ArrowRightLeft className="mr-2 h-4 w-4" />
+                      Ir para Movimentações
+                  </Button>
+              </>
+          );
+      }
+      return (
+          <ReactMarkdown components={{ p: ({node, ...props}) => <p className="m-0" {...props} /> }}>
+              {content}
+          </ReactMarkdown>
+      );
+  }
 
   return (
     <Card className="flex flex-col h-[60vh] max-h-[500px] w-full shadow-xl border-none overflow-hidden">
@@ -182,9 +207,7 @@ export default function AiChatDialog() {
                     )}
                   >
                     <div className="text-xs">
-                        <ReactMarkdown components={{ p: ({node, ...props}) => <p className="m-0" {...props} /> }}>
-                          {message.content}
-                        </ReactMarkdown>
+                        {renderMessageContent(message.content)}
                     </div>
                      {message.items && message.items.length > 0 && (
                         <div className="mt-2 space-y-2">
