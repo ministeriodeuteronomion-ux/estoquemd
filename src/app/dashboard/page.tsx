@@ -760,15 +760,15 @@ export default function DashboardPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="hidden w-[100px] sm:table-cell">
+                  <TableHead className="w-[60px]">
                     <span className="sr-only">Imagem</span>
                   </TableHead>
                   <TableHead>Nome</TableHead>
-                  <TableHead>Categoria</TableHead>
-                  <TableHead className="hidden md:table-cell">
+                  <TableHead className="hidden md:table-cell">Categoria</TableHead>
+                  <TableHead className="hidden md:table-cell text-right">
                     Quantidade
                   </TableHead>
-                  <TableHead className="hidden md:table-cell">Validade</TableHead>
+                  <TableHead className="hidden md:table-cell text-center">Validade</TableHead>
                   <TableHead className="hidden md:table-cell">Local</TableHead>
                   <TableHead>
                     <span className="sr-only">Ações</span>
@@ -779,11 +779,10 @@ export default function DashboardPage() {
                 {filteredStockItems.map((item) => {
                   const thumbnailSrc = getThumbnailSrc(item);
                   const isExpired = item.expirationDate && new Date(item.expirationDate) < new Date();
-                  const isExpiringSoon = item.expirationDate && new Date(item.expirationDate) < new Date(new Date().setDate(new Date().getDate() + 30));
 
                   return (
-                  <TableRow key={item.id}>
-                    <TableCell className="hidden sm:table-cell">
+                  <TableRow key={item.id} className="[&>td]:py-2">
+                    <TableCell>
                       {thumbnailSrc ? (
                       <Dialog>
                         <DialogTrigger asChild>
@@ -820,14 +819,32 @@ export default function DashboardPage() {
                         </div>
                       )}
                     </TableCell>
-                    <TableCell className="font-medium">{item.name}</TableCell>
-                    <TableCell>
-                      <Badge variant="outline">{item.category}</Badge>
+                    <TableCell className="font-medium">
+                        <div>{item.name}</div>
+                        <div className="text-xs text-muted-foreground md:hidden mt-1 space-y-1">
+                            <div><Badge variant="outline">{item.category}</Badge></div>
+                            <div>
+                                <span className="font-semibold">Qtd:</span> {item.quantity} {item.unit}(s)
+                            </div>
+                            {item.expirationDate && 
+                                <div className={cn({"text-destructive font-bold": isExpired})}>
+                                    <span className="font-semibold">Val:</span> {format(new Date(item.expirationDate), 'dd/MM/yyyy')}
+                                </div>
+                            }
+                             {item.location && 
+                                <div>
+                                    <span className="font-semibold">Local:</span> {item.location}
+                                </div>
+                            }
+                        </div>
                     </TableCell>
                     <TableCell className="hidden md:table-cell">
+                      <Badge variant="outline">{item.category}</Badge>
+                    </TableCell>
+                    <TableCell className="hidden md:table-cell text-right">
                       {item.quantity} {item.unit}(s)
                     </TableCell>
-                    <TableCell className={cn("hidden md:table-cell", {"text-destructive font-bold": isExpired})}>
+                    <TableCell className={cn("hidden md:table-cell text-center", {"text-destructive font-bold": isExpired})}>
                       {item.expirationDate ? format(new Date(item.expirationDate), 'dd/MM/yyyy') : '-'}
                     </TableCell>
                     <TableCell className="hidden md:table-cell">
