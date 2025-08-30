@@ -15,7 +15,7 @@ import { useStore, StockItem } from '@/lib/store';
 import Image from 'next/image';
 import { Logo } from './logo';
 import { format } from 'date-fns';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from '@/components/ui/dialog';
 import { useRouter } from 'next/navigation';
 
 
@@ -42,7 +42,10 @@ const ItemCard = ({ item }: { item: StockItem }) => (
                 </button>
             </DialogTrigger>
             <DialogContent className="sm:max-w-md">
-                <DialogHeader><DialogTitle>{item.name}</DialogTitle></DialogHeader>
+                <DialogHeader>
+                  <DialogTitle>{item.name}</DialogTitle>
+                  <DialogDescription>Visualização da imagem do item.</DialogDescription>
+                </DialogHeader>
                 <div className="mt-4">
                     <Image alt={`Imagem de ${item.name}`} className="aspect-video rounded-md object-contain w-full" height={400} src={item.imageUrl} width={400} data-ai-hint={item.dataAiHint} />
                 </div>
@@ -82,12 +85,11 @@ export default function AiChatDialog() {
   }, [isLoading]);
 
 
-  const handleSubmit = async (e: React.FormEvent, messageContent?: string) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const currentInput = messageContent || input;
-    if (!currentInput.trim() || isLoading) return;
+    if (!input.trim() || isLoading) return;
 
-    const userMessage: Message = { role: 'user', content: currentInput, timestamp: new Date() };
+    const userMessage: Message = { role: 'user', content: input, timestamp: new Date() };
     setMessages(prev => [...prev, userMessage]);
     setInput('');
     setIsLoading(true);
@@ -101,14 +103,9 @@ export default function AiChatDialog() {
     try {
         const response = await chatFlow({
             history: messages.map(({role, content}) => ({role, content})),
-            message: currentInput,
+            message: input,
             stockItems: sanitizedStockItems,
         });
-
-        if (response.text.includes('[ACTION_PERFORMED]')) {
-             await fetchItems();
-             await fetchMovements();
-        }
         
         const referencedItems = response.referencedItemIds
             ? stockItems.filter(item => response.referencedItemIds!.includes(item.id))
@@ -116,7 +113,7 @@ export default function AiChatDialog() {
 
         const modelMessage: Message = { 
             role: 'model', 
-            content: response.text.replace('[ACTION_PERFORMED]', '').trim(),
+            content: response.text,
             timestamp: new Date(),
             items: referencedItems.length > 0 ? referencedItems : undefined
         };
