@@ -197,7 +197,6 @@ export default function DashboardLayout({
   const { 
     users, 
     systemSettings, 
-    fetchItens, 
     fetchMovements, 
     fetchManagementItems, 
     fetchUsers, 
@@ -207,13 +206,12 @@ export default function DashboardLayout({
   const currentUser = users.find(u => u.email === 'lucio.cardoso@deuteronomion.com');
 
   useEffect(() => {
-    fetchItens();
     fetchMovements();
     fetchManagementItems();
     fetchUsers();
     fetchUserActivityLog();
     fetchSystemSettings();
-  }, [fetchItens, fetchMovements, fetchManagementItems, fetchUsers, fetchUserActivityLog, fetchSystemSettings]);
+  }, [fetchMovements, fetchManagementItems, fetchUsers, fetchUserActivityLog, fetchSystemSettings]);
 
   const LogoTrigger = ({className} : {className?: string}) => (
      <div className={className}>
