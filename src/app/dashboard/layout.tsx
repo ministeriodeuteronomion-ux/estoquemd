@@ -110,7 +110,14 @@ function NavMenu({ inSheet = false }: { inSheet?: boolean }) {
             </Link>
           </SidebarMenuButton>
         </SidebarMenuItem>
-         
+         <SidebarMenuItem>
+          <SidebarMenuButton asChild className={menuItemClass} tooltip={menuNames.management}>
+            <Link href="/dashboard/management">
+              <Archive className={iconClass} />
+              <span>{menuNames.management}</span>
+            </Link>
+          </SidebarMenuButton>
+        </SidebarMenuItem>
       </SidebarMenu>
 
       {isAdmin && (
@@ -120,35 +127,6 @@ function NavMenu({ inSheet = false }: { inSheet?: boolean }) {
             {menuNames.adminArea}
           </span>
           <SidebarMenu>
-             <SidebarMenuItem>
-              <SidebarMenuSub>
-                <SidebarMenuSubButton tooltip="Gerenciamento" isActive={pathname.startsWith('/dashboard/management')}>
-                  <span className="flex items-center gap-2">
-                    <Archive className={iconClass} />
-                    <span className="group-data-[collapsible=icon]:hidden">
-                      {menuNames.management}
-                    </span>
-                  </span>
-                </SidebarMenuSubButton>
-                 <SidebarMenuSubContent>
-                    <SidebarMenuItem>
-                        <SidebarMenuButton asChild isActive={pathname === '/dashboard/management/categories'}>
-                            <Link href="/dashboard/management/categories">Categorias</Link>
-                        </SidebarMenuButton>
-                    </SidebarMenuItem>
-                    <SidebarMenuItem>
-                        <SidebarMenuButton asChild isActive={pathname === '/dashboard/management/locations'}>
-                            <Link href="/dashboard/management/locations">Locais</Link>
-                        </SidebarMenuButton>
-                    </SidebarMenuItem>
-                    <SidebarMenuItem>
-                        <SidebarMenuButton asChild isActive={pathname === '/dashboard/management/units'}>
-                            <Link href="/dashboard/management/units">Unidades de Medida</Link>
-                        </SidebarMenuButton>
-                    </SidebarMenuItem>
-                 </SidebarMenuSubContent>
-              </SidebarMenuSub>
-            </SidebarMenuItem>
             <SidebarMenuItem>
                <SidebarMenuButton asChild className={menuItemClass} tooltip={menuNames.users}>
                  <Link href="/dashboard/admin/users">
