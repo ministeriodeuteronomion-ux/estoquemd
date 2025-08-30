@@ -95,11 +95,18 @@ export default function DashboardPage() {
   const [editingItem, setEditingItem] = useState<StockItem | null>(null);
   const [deletingItem, setDeletingItem] = useState<StockItem | null>(null);
   const [isDeleteDialogOpen, setDeleteDialogOpen] = useState(false);
-
+  
+  // States for the form fields
   const [itemName, setItemName] = useState('');
-  const [isIdentifying, setIsIdentifying] = useState(false);
+  const [itemCategory, setItemCategory] = useState('');
+  const [itemUnit, setItemUnit] = useState('');
+  const [itemLocation, setItemLocation] = useState('');
+  const [itemQuantity, setItemQuantity] = useState(0);
+  const [itemMinimumQuantity, setItemMinimumQuantity] = useState(0);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [expirationDate, setExpirationDate] = useState<Date | undefined>(undefined);
+
+  const [isIdentifying, setIsIdentifying] = useState(false);
   const [showCamera, setShowCamera] = useState(false);
   const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
 
@@ -143,23 +150,37 @@ export default function DashboardPage() {
     }
   }, [showCamera, toast]);
   
+   const resetItemForm = () => {
+    setEditingItem(null);
+    setItemName('');
+    setItemCategory('');
+    setItemUnit('');
+    setItemLocation('');
+    setItemQuantity(0);
+    setItemMinimumQuantity(0);
+    setImagePreview(null);
+    setExpirationDate(undefined);
+    setIsIdentifying(false);
+    setShowCamera(false);
+    if(fileInputRef.current) fileInputRef.current.value = "";
+  }
+
   useEffect(() => {
-    if(editingItem && !isItemDialogOpen) {
-        setEditingItem(null);
+    if (!isItemDialogOpen) {
+      resetItemForm();
     }
-    if(!isItemDialogOpen) {
-        resetItemForm();
-    } else {
-      if(editingItem) {
-        setItemName(editingItem.name);
-      }
-    }
-  }, [isItemDialogOpen, editingItem]);
+  }, [isItemDialogOpen]);
   
   const openEditDialog = (item: StockItem) => {
+      setEditingItem(item);
+      setItemName(item.name);
+      setItemCategory(item.category);
+      setItemUnit(item.unit);
+      setItemLocation(item.location || '');
+      setItemQuantity(item.quantity);
+      setItemMinimumQuantity(item.minimumQuantity);
       setImagePreview(item.imageUrl);
       setExpirationDate(item.expirationDate ? new Date(item.expirationDate) : undefined);
-      setEditingItem(item);
       setItemDialogOpen(true);
   }
 
@@ -214,30 +235,11 @@ export default function DashboardPage() {
       }
     }
   };
-  
-  const resetItemForm = () => {
-    setImagePreview(null);
-    setShowCamera(false);
-    setEditingItem(null);
-    setExpirationDate(undefined);
-    setItemName('');
-    setIsIdentifying(false);
-    if(fileInputRef.current) fileInputRef.current.value = "";
-  }
-  
+    
   const handleItemSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const formData = new FormData(e.currentTarget);
-    const category = formData.get('category') as string;
-    const unit = formData.get('unit') as string;
-    let location = formData.get('location') as string;
-    if (location === '__NULL__') {
-        location = '';
-    }
-    const minimumQuantity = parseInt(formData.get('minimumQuantity') as string, 10) || 0;
-    const initialQuantity = parseInt(formData.get('quantity') as string, 10) || 0;
 
-    if (!itemName || !category || !unit) {
+    if (!itemName || !itemCategory || !itemUnit) {
       toast({
         variant: 'destructive',
         title: 'Campos obrigatórios',
@@ -250,10 +252,10 @@ export default function DashboardPage() {
         const updatedItem: StockItem = {
             ...editingItem,
             name: itemName,
-            category,
-            unit,
-            location: location || undefined,
-            minimumQuantity,
+            category: itemCategory,
+            unit: itemUnit,
+            location: itemLocation || undefined,
+            minimumQuantity: itemMinimumQuantity,
             imageUrl: imagePreview || editingItem.imageUrl,
             expirationDate: expirationDate?.toISOString(),
         };
@@ -265,16 +267,16 @@ export default function DashboardPage() {
     } else {
          const newItem: Omit<StockItem, 'id'> = {
           name: itemName,
-          category,
-          quantity: initialQuantity,
-          unit,
-          location: location || undefined,
-          minimumQuantity,
+          category: itemCategory,
+          quantity: itemQuantity,
+          unit: itemUnit,
+          location: itemLocation || undefined,
+          minimumQuantity: itemMinimumQuantity,
           imageUrl: imagePreview || `https://picsum.photos/seed/${Math.random()}/400/400`,
           dataAiHint: 'new item',
           expirationDate: expirationDate?.toISOString(),
         };
-        addStockItem(newItem, initialQuantity);
+        addStockItem(newItem, itemQuantity);
         toast({
             title: 'Sucesso!',
             description: `Item "${newItem.name}" adicionado ao estoque.`,
@@ -556,7 +558,7 @@ export default function DashboardPage() {
                   <Label htmlFor="category">
                     Categoria
                   </Label>
-                   <Select name="category" required defaultValue={editingItem?.category}>
+                   <Select name="category" required value={itemCategory} onValueChange={setItemCategory}>
                     <SelectTrigger>
                       <SelectValue placeholder="Selecione uma categoria" />
                     </SelectTrigger>
@@ -574,13 +576,13 @@ export default function DashboardPage() {
                     <Label htmlFor="quantity">
                       {isEditing ? 'Quantidade' : 'Quantidade Inicial'}
                     </Label>
-                    <Input id="quantity" name="quantity" type="number" required defaultValue={editingItem?.quantity ?? 0} placeholder="0" readOnly={isEditing} />
+                    <Input id="quantity" name="quantity" type="number" required value={itemQuantity} onChange={e => setItemQuantity(Number(e.target.value))} placeholder="0" readOnly={isEditing} />
                   </div>
                   <div className="grid gap-2">
                       <Label htmlFor="minimumQuantity">
                           Qtd. Mínima
                       </Label>
-                      <Input id="minimumQuantity" name="minimumQuantity" type="number" required defaultValue={editingItem?.minimumQuantity ?? 0} placeholder="0"/>
+                      <Input id="minimumQuantity" name="minimumQuantity" type="number" required value={itemMinimumQuantity} onChange={e => setItemMinimumQuantity(Number(e.target.value))} placeholder="0"/>
                   </div>
                 </div>
                  <div className="grid grid-cols-2 gap-4">
@@ -588,7 +590,7 @@ export default function DashboardPage() {
                         <Label htmlFor="unit">
                             Unidade
                         </Label>
-                        <Select name="unit" required defaultValue={editingItem?.unit}>
+                        <Select name="unit" required value={itemUnit} onValueChange={setItemUnit}>
                             <SelectTrigger>
                             <SelectValue placeholder="Unid." />
                             </SelectTrigger>
@@ -633,12 +635,12 @@ export default function DashboardPage() {
                   <Label htmlFor="location">
                     Local de Armazenamento
                   </Label>
-                   <Select name="location" defaultValue={editingItem?.location || '__NULL__'}>
+                   <Select name="location" value={itemLocation} onValueChange={setItemLocation}>
                     <SelectTrigger>
                       <SelectValue placeholder="Selecione um local (opcional)" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="__NULL__">Nenhum</SelectItem>
+                       <SelectItem value="">Nenhum</SelectItem>
                       {locations.map((location) => (
                         <SelectItem key={location.id} value={location.name}>
                           {location.name}

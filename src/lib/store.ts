@@ -219,22 +219,29 @@ export const useStore = create<StoreState>()((set, get) => ({
     },
     addStockItem: async (item, initialQuantity) => {
         try {
-            const itemData = { ...item, quantity: initialQuantity };
-            let imageUrl = itemData.imageUrl;
+            let imageUrl = item.imageUrl;
 
             if (imageUrl && imageUrl.startsWith('data:image')) {
                 const blob = dataURLtoBlob(imageUrl);
                 if (blob) {
-                    const tempId = `temp_${Date.now()}`;
+                    const tempId = `item_${Date.now()}`;
                     const storageRef = ref(storage, `items/${tempId}_${item.name.replace(/\s+/g, '_')}`);
                     const snapshot = await uploadBytes(storageRef, blob);
                     imageUrl = await getDownloadURL(snapshot.ref);
                 }
             }
             
+            // Create a complete object with all fields defined to avoid Firestore errors
             const firestoreData = {
-                ...itemData,
-                imageUrl: imageUrl,
+                name: item.name || '',
+                category: item.category || '',
+                quantity: initialQuantity || 0,
+                unit: item.unit || '',
+                minimumQuantity: item.minimumQuantity || 0,
+                location: item.location || '',
+                expirationDate: item.expirationDate || null,
+                imageUrl: imageUrl || '',
+                dataAiHint: item.dataAiHint || '',
                 createdAt: serverTimestamp(),
                 updatedAt: serverTimestamp(),
             };
@@ -242,9 +249,16 @@ export const useStore = create<StoreState>()((set, get) => ({
             const docRef = await addDoc(collection(db, 'items'), firestoreData);
             
             const finalItem: StockItem = {
-                ...itemData,
                 id: docRef.id,
-                imageUrl: imageUrl,
+                name: firestoreData.name,
+                category: firestoreData.category,
+                quantity: firestoreData.quantity,
+                unit: firestoreData.unit,
+                minimumQuantity: firestoreData.minimumQuantity,
+                location: firestoreData.location,
+                expirationDate: firestoreData.expirationDate || undefined,
+                imageUrl: firestoreData.imageUrl,
+                dataAiHint: firestoreData.dataAiHint,
             };
             
             set(produce((state: StoreState) => {
@@ -255,7 +269,7 @@ export const useStore = create<StoreState>()((set, get) => ({
             if(initialQuantity > 0){
                 await get().addMovement({
                     itemId: docRef.id,
-                    itemName: itemData.name,
+                    itemName: finalItem.name,
                     type: 'entry',
                     quantity: initialQuantity,
                 });
@@ -265,7 +279,7 @@ export const useStore = create<StoreState>()((set, get) => ({
             console.error("Error adding stock item:", error);
         }
     },
-    updateStockItem: async (item) => {
+   updateStockItem: async (item) => {
         try {
             const { id, ...itemData } = item;
             let imageUrl = itemData.imageUrl;
@@ -296,7 +310,7 @@ export const useStore = create<StoreState>()((set, get) => ({
                 if(index !== -1) {
                     // Keep the state quantity, update the rest
                     const originalQuantity = state.stockItems[index].quantity;
-                    state.stockItems[index] = { ...itemData, id, imageUrl, quantity: originalQuantity };
+                    state.stockItems[index] = { ...item, imageUrl, quantity: originalQuantity };
                     state.stockItems.sort((a, b) => a.name.localeCompare(b.name));
                 }
             }));
