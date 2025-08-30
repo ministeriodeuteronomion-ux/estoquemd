@@ -367,7 +367,7 @@ export default function DashboardLayout({
                 </SheetContent>
             </Sheet>
 
-            <main className="flex-1 flex flex-col gap-4 p-4 lg:gap-6 lg:p-6 lg:pl-12 overflow-x-hidden bg-[#471a1e]">
+            <main className="flex-1 flex flex-col gap-4 p-4 lg:gap-6 lg:p-6 lg:pl-12 overflow-x-hidden bg-transparent">
                 {children}
             </main>
 
