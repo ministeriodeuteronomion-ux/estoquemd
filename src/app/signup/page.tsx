@@ -112,7 +112,7 @@ export default function SignupPage() {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-transparent p-4">
       <main className="flex w-full flex-1 items-center justify-center">
-        <Card className="relative mx-auto w-full max-w-sm pt-8 bg-card/80 backdrop-blur-sm">
+        <Card className="relative mx-auto w-full max-w-sm pt-8">
           <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2">
               <div className="bg-background p-2 rounded-full border shadow-lg">
                   {systemSettings.logoUrl ? (
