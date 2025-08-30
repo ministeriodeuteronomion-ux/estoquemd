@@ -201,6 +201,7 @@ export default function DashboardPage() {
         location = '';
     }
     const minimumQuantity = parseInt(formData.get('minimumQuantity') as string, 10) || 0;
+    const initialQuantity = parseInt(formData.get('quantity') as string, 10) || 0;
 
     if (isEditing && editingItem) {
         const updatedItem: StockItem = {
@@ -222,7 +223,7 @@ export default function DashboardPage() {
          const newItem: Omit<StockItem, 'id'> = {
           name,
           category,
-          quantity: 0,
+          quantity: initialQuantity,
           unit,
           location: location || undefined,
           minimumQuantity,
@@ -512,6 +513,20 @@ export default function DashboardPage() {
                     </SelectContent>
                   </Select>
                 </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="grid gap-2">
+                    <Label htmlFor="quantity">
+                      {isEditing ? 'Quantidade' : 'Quantidade Inicial'}
+                    </Label>
+                    <Input id="quantity" name="quantity" type="number" required defaultValue={editingItem?.quantity ?? 0} placeholder="0" readOnly={isEditing} />
+                  </div>
+                  <div className="grid gap-2">
+                      <Label htmlFor="minimumQuantity">
+                          Qtd. Mínima
+                      </Label>
+                      <Input id="minimumQuantity" name="minimumQuantity" type="number" required defaultValue={editingItem?.minimumQuantity ?? 0} placeholder="0"/>
+                  </div>
+                </div>
                  <div className="grid grid-cols-2 gap-4">
                     <div className="grid gap-2">
                         <Label htmlFor="unit">
@@ -531,38 +546,32 @@ export default function DashboardPage() {
                         </Select>
                     </div>
                      <div className="grid gap-2">
-                        <Label htmlFor="minimumQuantity">
-                            Qtd. Mínima
+                        <Label htmlFor="expirationDate">
+                            Data de Validade
                         </Label>
-                        <Input id="minimumQuantity" name="minimumQuantity" type="number" required defaultValue={editingItem?.minimumQuantity} placeholder="0"/>
+                        <Popover>
+                                <PopoverTrigger asChild>
+                                    <Button
+                                    variant={"outline"}
+                                    className={cn(
+                                        "w-full justify-start text-left font-normal",
+                                        !expirationDate && "text-muted-foreground"
+                                    )}
+                                    >
+                                    <CalendarIcon className="mr-2 h-4 w-4" />
+                                    {expirationDate ? format(expirationDate, "dd/MM/yyyy") : <span>Selecione uma data</span>}
+                                    </Button>
+                                </PopoverTrigger>
+                                <PopoverContent className="w-auto p-0">
+                                    <Calendar
+                                    mode="single"
+                                    selected={expirationDate}
+                                    onSelect={setExpirationDate}
+                                    initialFocus
+                                    />
+                                </PopoverContent>
+                            </Popover>
                     </div>
-                </div>
-                <div className="grid gap-2">
-                  <Label htmlFor="expirationDate">
-                    Data de Validade
-                  </Label>
-                   <Popover>
-                        <PopoverTrigger asChild>
-                            <Button
-                            variant={"outline"}
-                            className={cn(
-                                "w-full justify-start text-left font-normal",
-                                !expirationDate && "text-muted-foreground"
-                            )}
-                            >
-                            <CalendarIcon className="mr-2 h-4 w-4" />
-                            {expirationDate ? format(expirationDate, "dd/MM/yyyy") : <span>Selecione uma data</span>}
-                            </Button>
-                        </PopoverTrigger>
-                        <PopoverContent className="w-auto p-0">
-                            <Calendar
-                            mode="single"
-                            selected={expirationDate}
-                            onSelect={setExpirationDate}
-                            initialFocus
-                            />
-                        </PopoverContent>
-                    </Popover>
                 </div>
                  <div className="grid gap-2">
                   <Label htmlFor="location">

@@ -75,7 +75,6 @@ export type SystemSettings = {
         movements: string;
         dashboard: string;
         management: string;
-        adminArea: string;
         users: string;
         auditLog: string;
         systemSettings: string;
@@ -98,7 +97,6 @@ const initialSystemSettings: SystemSettings = {
         movements: 'Movimentações',
         dashboard: 'Dashboard',
         management: 'Gerenciamento',
-        adminArea: 'ÁREA DO ADMINISTRADOR',
         users: 'Usuários',
         auditLog: 'Trilha de Auditoria',
         systemSettings: 'Configurações do Sistema',
@@ -120,7 +118,7 @@ type StoreState = {
   movementDialogState: MovementDialogState;
 
   fetchStockItems: () => Promise<void>;
-  addStockItem: (item: Omit<StockItem, 'id' | 'quantity'>) => Promise<void>;
+  addStockItem: (item: Omit<StockItem, 'id'>) => Promise<void>;
   updateStockItem: (item: StockItem) => Promise<void>;
   deleteStockItem: (id: string) => Promise<void>;
   
@@ -218,7 +216,7 @@ export const useStore = create<StoreState>()((set, get) => ({
     },
     addStockItem: async (item) => {
         try {
-            const itemData: Omit<StockItem, 'id'> = { ...item, quantity: 0 };
+            const itemData: Omit<StockItem, 'id'> = { ...item };
 
             if (itemData.imageUrl && itemData.imageUrl.startsWith('data:image')) {
                 const blob = dataURLtoBlob(itemData.imageUrl);
@@ -423,6 +421,16 @@ export const useStore = create<StoreState>()((set, get) => ({
                 await batch.commit();
                 needsReFetch = true;
             }
+             if (locations.length === 0 && defaultLocations.length > 0) {
+                const batch = writeBatch(db);
+                defaultLocations.forEach(name => {
+                    const docRef = doc(collection(db, 'locations'));
+                    batch.set(docRef, { name });
+                });
+                await batch.commit();
+                needsReFetch = true;
+            }
+
 
             if(needsReFetch) {
                 await get().fetchManagementItems(); // Refetch only if we seeded something
