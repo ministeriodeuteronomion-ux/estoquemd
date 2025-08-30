@@ -110,15 +110,8 @@ function NavMenu({ inSheet = false }: { inSheet?: boolean }) {
             </Link>
           </SidebarMenuButton>
         </SidebarMenuItem>
-      </SidebarMenu>
-
-      {isAdmin && (
+        {isAdmin && (
         <>
-          <div className="mx-4 my-2 border-t group-data-[collapsible=icon]:hidden"></div>
-          <span className="px-5 text-xs font-semibold text-muted-foreground group-data-[collapsible=icon]:hidden">
-            {menuNames.adminArea}
-          </span>
-          <SidebarMenu>
             <SidebarMenuItem>
                 <SidebarMenuButton asChild className={menuItemClass} tooltip={menuNames.management}>
                     <Link href="/dashboard/management">
@@ -153,9 +146,9 @@ function NavMenu({ inSheet = false }: { inSheet?: boolean }) {
                     </SidebarMenuButton>
                  </SidebarMenuItem>
              )}
-          </SidebarMenu>
         </>
       )}
+      </SidebarMenu>
     </>
   );
 }
