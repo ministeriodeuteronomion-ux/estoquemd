@@ -54,6 +54,7 @@ const ItemCard = ({ item }: { item: StockItem }) => (
         <div className="text-xs">
             <p className="font-semibold">{item.name}</p>
             <p className="text-muted-foreground">Qtd: {item.quantity} {item.unit}(s)</p>
+            {item.location && <p className="text-muted-foreground">Local: {item.location}</p>}
         </div>
     </div>
 );
