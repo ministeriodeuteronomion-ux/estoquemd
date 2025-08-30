@@ -502,7 +502,7 @@ export default function DashboardPage() {
                 </span>
               </Button>
             </DialogTrigger>
-            <DialogContent className="sm:max-w-lg overflow-visible max-h-screen overflow-y-auto">
+            <DialogContent className="sm:max-w-lg max-h-screen overflow-y-auto">
                 <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2">
                     <div className="bg-background p-2 rounded-full border shadow-lg">
                         {systemSettings.logoUrl ? (
@@ -760,7 +760,7 @@ export default function DashboardPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="w-[60px]">
+                  <TableHead className="w-[60px] sm:table-cell">
                     <span className="sr-only">Imagem</span>
                   </TableHead>
                   <TableHead>Nome</TableHead>
@@ -782,7 +782,7 @@ export default function DashboardPage() {
 
                   return (
                   <TableRow key={item.id} className="[&>td]:py-2">
-                    <TableCell>
+                    <TableCell className="sm:table-cell">
                       {thumbnailSrc ? (
                       <Dialog>
                         <DialogTrigger asChild>
