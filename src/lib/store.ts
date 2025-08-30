@@ -1,7 +1,6 @@
 
 import { create } from 'zustand';
 import { produce } from 'immer';
-import { sendEmailFlow } from './email';
 import { db, storage, isFirebaseInitialized } from './firebase';
 import { collection, getDocs, addDoc, updateDoc, deleteDoc, doc, query, writeBatch, serverTimestamp, orderBy, Timestamp, getDoc, setDoc } from 'firebase/firestore';
 import { ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage';
@@ -110,6 +109,7 @@ const initialSystemSettings: SystemSettings = {
 
 
 type StoreState = {
+  currentUser: User | null;
   stockItems: StockItem[];
   movements: Movement[];
   categories: ManagementItem[];
@@ -119,6 +119,9 @@ type StoreState = {
   userActivityLog: UserActivityLog[];
   systemSettings: SystemSettings;
   movementDialogState: MovementDialogState;
+  
+  setCurrentUser: (uid: string | null) => Promise<void>;
+  fetchInitialData: () => Promise<void>;
 
   fetchItems: () => Promise<void>;
   addStockItem: (itemData: Omit<StockItem, 'id' | 'imageUrl' | 'quantity'>, imageFile: File | null) => Promise<void>;
@@ -182,6 +185,7 @@ const defaultLocations: string[] = [];
 
 
 export const useStore = create<StoreState>()((set, get) => ({
+    currentUser: null,
     stockItems: [],
     movements: [],
     categories: [],
@@ -192,6 +196,41 @@ export const useStore = create<StoreState>()((set, get) => ({
     systemSettings: initialSystemSettings,
     movementDialogState: { isOpen: false, item: null, type: null },
     
+    setCurrentUser: async (uid) => {
+        if (!uid) {
+            set({ currentUser: null });
+            return;
+        }
+        if (!isFirebaseInitialized) return;
+
+        try {
+            const userDocRef = doc(db, 'users', uid);
+            const userDocSnap = await getDoc(userDocRef);
+            if(userDocSnap.exists()){
+                const userData = { id: userDocSnap.id, ...userDocSnap.data() } as User;
+                set({ currentUser: userData });
+            } else {
+                 set({ currentUser: null });
+                 console.warn(`User document not found in Firestore for UID: ${uid}`);
+            }
+
+        } catch (error) {
+            console.error("Error fetching user data from Firestore:", error);
+            set({ currentUser: null });
+        }
+    },
+    
+    fetchInitialData: async () => {
+        await Promise.all([
+            get().fetchItems(),
+            get().fetchMovements(),
+            get().fetchManagementItems(),
+            get().fetchUsers(),
+            get().fetchUserActivityLog(),
+            get().fetchSystemSettings(),
+        ])
+    },
+
     // --- Stock Items ---
     fetchItems: async () => {
         if (!isFirebaseInitialized) return;

@@ -71,15 +71,14 @@ import MovementDialog from '@/components/app/movement-dialog';
 import AiChatDialog from '@/components/app/ai-chat-dialog';
 import { useRouter, usePathname } from 'next/navigation';
 import React, { useEffect, useState } from 'react';
-import { isFirebaseInitialized } from '@/lib/firebase';
+import { isFirebaseInitialized, auth } from '@/lib/firebase';
+import { onAuthStateChanged } from 'firebase/auth';
 
 
 function NavMenu({ inSheet = false }: { inSheet?: boolean }) {
-  const currentUser = useStore(state => state.users.find(u => u.email === 'lucio.cardoso@deuteronomion.com'));
-  const { menuNames } = useStore(state => state.systemSettings);
+  const { currentUser, systemSettings } = useStore();
   const isSuperAdmin = currentUser?.role === 'Super Admin';
   const isAdmin = isSuperAdmin || currentUser?.role === 'Admin';
-  const pathname = usePathname();
   
   const menuItemClass = inSheet ? "mx-[-0.65rem] flex items-center gap-4 rounded-xl px-3 py-2 text-muted-foreground hover:text-foreground" : "";
   const iconClass = inSheet ? "h-5 w-5" : "h-4 w-4";
@@ -88,61 +87,61 @@ function NavMenu({ inSheet = false }: { inSheet?: boolean }) {
     <>
       <SidebarMenu>
         <SidebarMenuItem>
-          <SidebarMenuButton asChild className={menuItemClass} tooltip={menuNames.stockDashboard}>
+          <SidebarMenuButton asChild className={menuItemClass} tooltip={systemSettings.menuNames.stockDashboard}>
             <Link href="/dashboard">
               <LayoutGrid className={iconClass} />
-              <span>{menuNames.stockDashboard}</span>
+              <span>{systemSettings.menuNames.stockDashboard}</span>
             </Link>
           </SidebarMenuButton>
         </SidebarMenuItem>
          <SidebarMenuItem>
-          <SidebarMenuButton asChild className={menuItemClass} tooltip={menuNames.movements}>
+          <SidebarMenuButton asChild className={menuItemClass} tooltip={systemSettings.menuNames.movements}>
             <Link href="/dashboard/movements">
               <ArrowRightLeft className={iconClass} />
-              <span>{menuNames.movements}</span>
+              <span>{systemSettings.menuNames.movements}</span>
             </Link>
           </SidebarMenuButton>
         </SidebarMenuItem>
          <SidebarMenuItem>
-          <SidebarMenuButton asChild className={menuItemClass} tooltip={menuNames.dashboard}>
+          <SidebarMenuButton asChild className={menuItemClass} tooltip={systemSettings.menuNames.dashboard}>
             <Link href="/dashboard/dashboard">
               <FileText className={iconClass} />
-              <span>{menuNames.dashboard}</span>
+              <span>{systemSettings.menuNames.dashboard}</span>
             </Link>
           </SidebarMenuButton>
         </SidebarMenuItem>
         {isAdmin && (
         <>
             <SidebarMenuItem>
-                <SidebarMenuButton asChild className={menuItemClass} tooltip={menuNames.management}>
+                <SidebarMenuButton asChild className={menuItemClass} tooltip={systemSettings.menuNames.management}>
                     <Link href="/dashboard/management">
                     <Archive className={iconClass} />
-                    <span>{menuNames.management}</span>
+                    <span>{systemSettings.menuNames.management}</span>
                     </Link>
                 </SidebarMenuButton>
             </SidebarMenuItem>
             <SidebarMenuItem>
-               <SidebarMenuButton asChild className={menuItemClass} tooltip={menuNames.users}>
+               <SidebarMenuButton asChild className={menuItemClass} tooltip={systemSettings.menuNames.users}>
                  <Link href="/dashboard/admin/users">
                   <Users className={iconClass} />
-                   <span>{menuNames.users}</span>
+                   <span>{systemSettings.menuNames.users}</span>
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
              <SidebarMenuItem>
-               <SidebarMenuButton asChild className={menuItemClass} tooltip={menuNames.auditLog}>
+               <SidebarMenuButton asChild className={menuItemClass} tooltip={systemSettings.menuNames.auditLog}>
                  <Link href="/dashboard/admin/audit">
                   <History className={iconClass} />
-                   <span>{menuNames.auditLog}</span>
+                   <span>{systemSettings.menuNames.auditLog}</span>
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
              {isSuperAdmin && (
                  <SidebarMenuItem>
-                    <SidebarMenuButton asChild className={menuItemClass} tooltip={menuNames.systemSettings}>
+                    <SidebarMenuButton asChild className={menuItemClass} tooltip={systemSettings.menuNames.systemSettings}>
                         <Link href="/dashboard/admin/system-settings">
                         <Cog className={iconClass} />
-                        <span>{menuNames.systemSettings}</span>
+                        <span>{systemSettings.menuNames.systemSettings}</span>
                         </Link>
                     </SidebarMenuButton>
                  </SidebarMenuItem>
@@ -196,24 +195,27 @@ export default function DashboardLayout({
   const router = useRouter();
   const [isAiChatOpen, setAiChatOpen] = useState(false);
   const { 
-    users, 
     systemSettings, 
-    fetchMovements, 
-    fetchUsers, 
-    fetchUserActivityLog,
-    fetchSystemSettings 
+    fetchInitialData,
+    currentUser,
+    setCurrentUser,
   } = useStore();
-  const currentUser = users.find(u => u.email === 'lucio.cardoso@deuteronomion.com');
 
   useEffect(() => {
-    // Only fetch data if firebase is properly configured
-    if (isFirebaseInitialized) {
-      fetchMovements();
-      fetchUsers();
-      fetchUserActivityLog();
-      fetchSystemSettings();
-    }
-  }, [fetchMovements, fetchUsers, fetchUserActivityLog, fetchSystemSettings]);
+    if (!isFirebaseInitialized) return;
+
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+      if (user) {
+        setCurrentUser(user.uid);
+        fetchInitialData();
+      } else {
+        setCurrentUser(null);
+        router.push('/login');
+      }
+    });
+
+    return () => unsubscribe();
+  }, [router, setCurrentUser, fetchInitialData]);
 
   const LogoTrigger = ({className} : {className?: string}) => (
      <div className={className}>
@@ -259,7 +261,6 @@ export default function DashboardLayout({
          <div className="relative flex flex-col min-h-screen">
             <header className="flex h-14 items-center gap-4 bg-transparent px-4 lg:h-[60px] lg:px-6">
                 <div className="w-full flex-1">
-                    {/* Can add a global search here if needed */}
                 </div>
                 <DropdownMenu>
                     <DropdownMenuTrigger asChild>
@@ -267,10 +268,10 @@ export default function DashboardLayout({
                            <div className="bg-[#471a1e] rounded-lg px-3 py-2 flex items-center gap-3">
                                 <Avatar className="h-9 w-9">
                                     {currentUser?.avatarUrl && <AvatarImage src={currentUser.avatarUrl} alt={currentUser.name} />}
-                                    <AvatarFallback>{currentUser?.name.charAt(0)}</AvatarFallback>
+                                    <AvatarFallback>{currentUser?.name.charAt(0) || 'U'}</AvatarFallback>
                                 </Avatar>
                                 <div className="hidden text-left md:grid gap-0.5">
-                                    <span className="font-medium text-sm text-white">{currentUser?.name}</span>
+                                    <span className="font-medium text-sm text-white">{currentUser?.name || 'Carregando...'}</span>
                                     <span className="text-xs text-muted-foreground">{currentUser?.role}</span>
                                 </div>
                                 <ChevronDown className="hidden h-4 w-4 text-muted-foreground md:block" />
@@ -369,7 +370,7 @@ export default function DashboardLayout({
                 </SheetContent>
             </Sheet>
 
-            <main className="flex-1 flex flex-col gap-4 p-4 lg:gap-6 lg:p-6 lg:pl-12 overflow-x-hidden bg-transparent">
+            <main className="flex-1 flex flex-col gap-4 p-4 lg:gap-6 lg:p-6 lg:pl-12 overflow-x-hidden">
                 {children}
             </main>
 

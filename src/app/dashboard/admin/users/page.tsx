@@ -87,7 +87,7 @@ import { Switch } from '@/components/ui/switch';
 
 
 export default function AdminUsersPage() {
-  const { users, addUser, updateUser, deleteUser, approveUser, rejectUser, resetUserPassword, systemSettings } = useStore();
+  const { users, addUser, updateUser, deleteUser, approveUser, rejectUser, resetUserPassword, systemSettings, currentUser } = useStore();
   const [isUserDialogOpen, setUserDialogOpen] = useState(false);
   const [editingUser, setEditingUser] = useState<UserType | null>(null);
   const [deletingUser, setDeletingUser] = useState<UserType | null>(null);
@@ -99,7 +99,7 @@ export default function AdminUsersPage() {
   const [phone, setPhone] = useState('');
   const { toast } = useToast();
 
-  const loggedInUser = useStore.getState().users.find(u => u.email === 'lucio.cardoso@deuteronomion.com');
+  const loggedInUser = currentUser;
   const isSuperAdmin = loggedInUser?.role === 'Super Admin';
   const isAdmin = loggedInUser?.role === 'Admin' || isSuperAdmin;
   
@@ -676,4 +676,3 @@ export default function AdminUsersPage() {
     </>
   );
 }
-    
