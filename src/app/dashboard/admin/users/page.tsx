@@ -137,16 +137,15 @@ export default function AdminUsersPage() {
       return;
     }
     
-    // Se a role for Super Admin, a notificação é obrigatória.
     const isEditingSuperAdmin = editingUser?.role === 'Super Admin' || (editingUser === null && role === 'Super Admin');
     const finalLowStockAlerts = isEditingSuperAdmin ? true : lowStockAlerts;
 
     if (editingUser) {
-      const updatedPreferences = { ...editingUser.preferences, lowStockEmailAlerts: finalLowStockAlerts };
+      const updatedPreferences = { ...(editingUser.preferences || {}), lowStockEmailAlerts: finalLowStockAlerts };
       updateUser({ ...editingUser, name, email, role, phone: justDigitsPhone, preferences: updatedPreferences }, loggedInUser);
       toast({ title: 'Usuário atualizado com sucesso!' });
     } else {
-      addUser({ name, email, role, phone: justDigitsPhone, status: 'Active', preferences: { lowStockEmailAlerts: finalLowStockAlerts, newsAndUpdatesEmails: false } }, loggedInUser);
+      addUser({ name, email, role, phone: justDigitsPhone, status: 'Active', preferences: { lowStockEmailAlerts: finalLowStockAlerts, newsAndUpdatesEmails: false }, isTemporaryPassword: true }, loggedInUser);
       toast({ title: 'Usuário criado com sucesso!' });
     }
     setUserDialogOpen(false);
@@ -164,7 +163,7 @@ export default function AdminUsersPage() {
         }
     } else {
         setPhone('');
-        setLowStockAlerts(false); // Default for new users
+        setLowStockAlerts(false); 
     }
     setUserDialogOpen(true);
   };
