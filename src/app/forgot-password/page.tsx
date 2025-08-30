@@ -17,13 +17,14 @@ import { Logo } from '@/components/app/logo';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import { useStore } from '@/lib/store';
-import { sendEmailFlow } from '@/ai/flows/send-email-flow';
 import { useState } from 'react';
+import { auth } from '@/lib/firebase';
+import { sendPasswordResetEmail } from 'firebase/auth';
 
 export default function ForgotPasswordPage() {
   const { toast } = useToast();
   const router = useRouter();
-  const { systemSettings, users } = useStore();
+  const { systemSettings } = useStore();
   const [isLoading, setIsLoading] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -31,42 +32,31 @@ export default function ForgotPasswordPage() {
     setIsLoading(true);
     const formData = new FormData(e.currentTarget);
     const email = formData.get('email') as string;
-    const user = users.find(u => u.email.toLowerCase() === email.toLowerCase());
 
-    if (user) {
-      const subject = `Solicitação de Reset de Senha: ${user.name}`;
-      const body = `
-        Olá Administrador,<br><br>
-        O usuário <b>${user.name}</b> (e-mail: ${user.email}) solicitou a redefinição de sua senha através da página "Esqueci a senha".<br><br>
-        Por favor, acesse o painel de administração para gerar uma nova senha provisória para este usuário.<br><br>
-        Atenciosamente,<br>
-        Sistema de Gerenciamento de Estoque MD
-      `;
-
-      try {
-        await sendEmailFlow({
-          to: systemSettings.supportEmail,
-          subject: subject,
-          html: body,
-        });
-      } catch (error) {
-        console.error("Falha ao enviar e-mail de notificação de reset de senha:", error);
+    try {
+        await sendPasswordResetEmail(auth, email);
         toast({
-          variant: 'destructive',
-          title: 'Erro no Envio',
-          description: 'Houve um problema ao tentar notificar o administrador.',
+            title: 'E-mail de Recuperação Enviado',
+            description: 'Verifique sua caixa de entrada (e a pasta de spam) para o link de redefinição de senha.',
         });
+        router.push('/login');
+    } catch (error: any) {
+        let description = 'Ocorreu um erro desconhecido.';
+        if (error.code === 'auth/user-not-found') {
+            // For security reasons, we don't tell the user that the email doesn't exist.
+            // We show the same success message.
+             toast({
+                title: 'E-mail de Recuperação Enviado',
+                description: 'Se sua conta existir, você receberá um e-mail em breve.',
+            });
+             router.push('/login');
+        } else {
+             console.error("Password Reset Error:", error);
+             toast({ variant: 'destructive', title: 'Erro ao Enviar E-mail', description });
+        }
+    } finally {
         setIsLoading(false);
-        return;
-      }
     }
-
-    toast({
-      title: 'Solicitação Enviada',
-      description: 'Se sua conta existir, um administrador foi notificado. Por favor, aguarde o contato com sua nova senha provisória.',
-    });
-    router.push('/login');
-    setIsLoading(false);
   };
 
   return (
@@ -87,7 +77,7 @@ export default function ForgotPasswordPage() {
               Recuperar Senha
             </CardTitle>
             <CardDescription>
-              Insira seu e-mail para notificar um administrador.
+              Insira seu e-mail para receber um link de recuperação.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -98,13 +88,12 @@ export default function ForgotPasswordPage() {
                   id="email"
                   type="email"
                   name="email"
-                  placeholder=""
+                  placeholder="m@example.com"
                   required
-                  className="bg-white text-black"
                 />
               </div>
               <Button type="submit" className="w-full" disabled={isLoading}>
-                {isLoading ? 'Enviando...' : 'Solicitar Nova Senha'}
+                {isLoading ? 'Enviando...' : 'Enviar Link de Recuperação'}
               </Button>
             </form>
             <div className="mt-4 text-center text-sm">
@@ -116,7 +105,7 @@ export default function ForgotPasswordPage() {
           </CardContent>
         </Card>
       </main>
-      <footer className="py-4 text-center text-xs text-[#471a1e]">
+      <footer className="py-4 text-center text-xs text-muted-foreground">
         © 2025 Ministério Deuteronómion - Todos os direitos reservados
       </footer>
     </div>

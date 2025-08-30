@@ -1,6 +1,7 @@
 
 import { create } from 'zustand';
 import { produce } from 'immer';
+import { sendEmailFlow } from '@/ai/flows/send-email-flow';
 import { db, storage, isFirebaseInitialized } from './firebase';
 import { collection, getDocs, addDoc, updateDoc, deleteDoc, doc, query, writeBatch, serverTimestamp, orderBy, Timestamp, getDoc, setDoc } from 'firebase/firestore';
 import { ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage';
@@ -220,6 +221,7 @@ export const useStore = create<StoreState>()((set, get) => ({
     },
     
     fetchInitialData: async () => {
+        if (!isFirebaseInitialized) return;
         await Promise.all([
             get().fetchItems(),
             get().fetchMovements(),
@@ -227,7 +229,7 @@ export const useStore = create<StoreState>()((set, get) => ({
             get().fetchUsers(),
             get().fetchUserActivityLog(),
             get().fetchSystemSettings(),
-        ])
+        ]);
     },
 
     // --- Stock Items ---
