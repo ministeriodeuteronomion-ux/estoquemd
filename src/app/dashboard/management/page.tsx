@@ -2,7 +2,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useStore } from '@/lib/store';
+import { useStore, triggerCategoryResetOnLoad } from '@/lib/store';
 import type { ManagementItem } from '@/lib/store';
 import { Button } from '@/components/ui/button';
 import {
@@ -14,7 +14,7 @@ import {
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { PlusCircle, Trash2, Archive } from 'lucide-react';
+import { PlusCircle, Trash2, Archive, RefreshCw } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import {
   Tabs,
@@ -22,6 +22,17 @@ import {
   TabsList,
   TabsTrigger,
 } from "@/components/ui/tabs";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
 
 
 function ManagementList({
@@ -85,10 +96,21 @@ export default function ManagementPage() {
   const [newCategory, setNewCategory] = useState('');
   const [newLocation, setNewLocation] = useState('');
   const [newUnit, setNewUnit] = useState('');
+  const [isResetting, setIsResetting] = useState(false);
 
   useEffect(() => {
     fetchManagementItems();
   }, [fetchManagementItems]);
+  
+  const handleResetCategories = async () => {
+    setIsResetting(true);
+    await fetchManagementItems({ resetCategories: true });
+    toast({
+      title: 'Categorias Resetadas',
+      description: 'A lista de categorias foi restaurada para o padrão.',
+    });
+    setIsResetting(false);
+  }
 
   const createSubmitHandler = (
     type: 'category' | 'location' | 'unit',
@@ -119,7 +141,7 @@ export default function ManagementPage() {
       toast({
         variant: 'destructive',
         title: 'Erro ao Adicionar',
-        description: `${itemName} já existente.`,
+        description: `${itemName} "${name.trim()}" já existe.`,
       });
     }
   };
@@ -130,19 +152,6 @@ export default function ManagementPage() {
     const collectionName = `${type}s` as 'categories' | 'locations' | 'units';
     const itemName = type === 'unit' ? 'Unidade' : (type.charAt(0).toUpperCase() + type.slice(1));
     
-    // Client-side check before attempting to remove
-    const fieldName = type;
-    const isItemInUse = stockItems.some(item => (item as any)[fieldName] === name);
-
-    if (isItemInUse) {
-       toast({
-            variant: 'destructive',
-            title: 'Erro ao Excluir',
-            description: `Não foi possível remover "${name}". Está em uso por um item do estoque.`,
-        });
-        return;
-    }
-
     const success = await removeManagementItem(collectionName, id);
 
     if (success) {
@@ -155,7 +164,7 @@ export default function ManagementPage() {
          toast({
             variant: 'destructive',
             title: 'Erro ao Excluir',
-            description: `Não foi possível remover "${name}".`,
+            description: `Não foi possível remover "${name}". Provavelmente está em uso por um item do estoque.`,
         });
     }
   };
@@ -191,7 +200,31 @@ export default function ManagementPage() {
               </TabsList>
               
               <TabsContent value="categories" className="mt-6">
-                 <p className="text-sm text-muted-foreground">Organize seus itens de estoque em categorias para facilitar a busca e os relatórios.</p>
+                 <div className="flex justify-between items-start">
+                    <p className="text-sm text-muted-foreground max-w-prose">
+                      Organize seus itens de estoque em categorias para facilitar a busca e os relatórios. Se houver dados duplicados, você pode resetar a lista para o padrão.
+                    </p>
+                    <AlertDialog>
+                      <AlertDialogTrigger asChild>
+                         <Button variant="outline" size="sm" disabled={isResetting}>
+                            <RefreshCw className={`mr-2 h-4 w-4 ${isResetting ? 'animate-spin' : ''}`} />
+                            Resetar Categorias
+                        </Button>
+                      </AlertDialogTrigger>
+                      <AlertDialogContent>
+                        <AlertDialogHeader>
+                          <AlertDialogTitle>Resetar Categorias?</AlertDialogTitle>
+                          <AlertDialogDescription>
+                            Esta ação é irreversível. Todas as categorias personalizadas serão apagadas e a lista será restaurada para o padrão do sistema. Itens de estoque que usam categorias personalizadas não serão afetados, mas a categoria pode parecer vazia. Deseja continuar?
+                          </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                          <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                          <AlertDialogAction onClick={handleResetCategories}>Sim, Resetar</AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
+                 </div>
                  <form onSubmit={handleAddCategory} className="flex items-end gap-2 mt-4">
                     <div className="grid flex-1 gap-2">
                         <Label htmlFor="new-category">Nova Categoria</Label>

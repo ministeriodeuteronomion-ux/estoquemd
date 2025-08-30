@@ -128,7 +128,7 @@ type StoreState = {
   addMovement: (movement: Omit<Movement, 'id' | 'date'>) => Promise<void>;
   checkAndNotifyLowStock: (itemId: string, exitQuantity: number) => void;
   
-  fetchManagementItems: () => Promise<void>;
+  fetchManagementItems: (options?: { resetCategories?: boolean }) => Promise<void>;
   addManagementItem: (collectionName: 'categories' | 'locations' | 'units', name: string) => Promise<boolean>;
   removeManagementItem: (collectionName: 'categories' | 'locations' | 'units', id: string) => Promise<boolean>;
   
@@ -358,8 +358,26 @@ export const useStore = create<StoreState>()((set, get) => ({
     },
 
     // --- Management Items (Categories, etc.) ---
-    fetchManagementItems: async () => {
+    fetchManagementItems: async (options) => {
         try {
+            if (options?.resetCategories) {
+                console.log("Resetting categories...");
+                const categoriesCollectionRef = collection(db, 'categories');
+                const existingCategoriesSnap = await getDocs(categoriesCollectionRef);
+                const deleteBatch = writeBatch(db);
+                existingCategoriesSnap.forEach(doc => deleteBatch.delete(doc.ref));
+                await deleteBatch.commit();
+                console.log("All existing categories deleted.");
+
+                const addBatch = writeBatch(db);
+                defaultCategories.forEach(name => {
+                    const docRef = doc(collection(db, 'categories'));
+                    addBatch.set(docRef, { name });
+                });
+                await addBatch.commit();
+                console.log("Default categories have been re-seeded.");
+            }
+
             const [categories, locations, units] = await Promise.all(
                 ['categories', 'locations', 'units'].map(async (col) => {
                     const collectionRef = collection(db, col);
@@ -379,19 +397,10 @@ export const useStore = create<StoreState>()((set, get) => ({
                 await batch.commit();
                 needsReFetch = true;
             }
-
-            if (categories.length === 0) {
-                 const batch = writeBatch(db);
-                defaultCategories.forEach(name => {
-                    const docRef = doc(collection(db, 'categories'));
-                    batch.set(docRef, { name });
-                });
-                await batch.commit();
-                needsReFetch = true;
-            }
+             // We don't seed categories here anymore unless explicitly told to reset.
 
             if(needsReFetch) {
-                await get().fetchManagementItems();
+                await get().fetchManagementItems(); // Refetch only if we seeded something
                 return;
             }
 
@@ -404,8 +413,10 @@ export const useStore = create<StoreState>()((set, get) => ({
     addManagementItem: async (collectionName, name) => {
         const state = get();
         const trimmedName = name.trim();
-        let existingItems: ManagementItem[];
         
+        if (!trimmedName) return false;
+
+        let existingItems: ManagementItem[];
         switch(collectionName) {
             case 'categories': existingItems = state.categories; break;
             case 'locations': existingItems = state.locations; break;
@@ -415,7 +426,8 @@ export const useStore = create<StoreState>()((set, get) => ({
 
         const isDuplicate = existingItems.some(item => item.name.trim().toLowerCase() === trimmedName.toLowerCase());
         if (isDuplicate) {
-            return false; // Indicate that item is a duplicate
+             console.log(`Duplicate found for "${trimmedName}" in ${collectionName}.`);
+            return false;
         }
 
         try {
@@ -801,3 +813,8 @@ export const useStore = create<StoreState>()((set, get) => ({
     },
 
 }));
+
+// Adiciona um gatilho para chamar o reset ao carregar a página de gerenciamento
+export const triggerCategoryResetOnLoad = () => {
+    useStore.getState().fetchManagementItems({ resetCategories: true });
+};
