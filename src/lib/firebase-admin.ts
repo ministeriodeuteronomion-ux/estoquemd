@@ -1,4 +1,3 @@
-'use server';
 /**
  * @fileOverview Configuração do Firebase Admin SDK (lado do servidor).
  * Este arquivo NÃO deve ser importado em componentes do lado do cliente.
