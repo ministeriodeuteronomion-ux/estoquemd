@@ -1,7 +1,7 @@
 
 // Import the functions you need from the SDKs you need
 import { initializeApp, getApps, getApp, FirebaseOptions } from "firebase/app";
-import { getFirestore, connectFirestoreEmulator } from "firebase/firestore";
+import { getFirestore, connectFirestoreEmulator, collection, doc } from "firebase/firestore";
 import { getStorage, connectStorageEmulator } from "firebase/storage";
 import { getAuth, connectAuthEmulator } from "firebase/auth";
 
@@ -11,7 +11,7 @@ import { getAuth, connectAuthEmulator } from "firebase/auth";
 // Get these values from your Firebase project console:
 // Project settings > General > Your apps > Firebase SDK snippet > Config
 const firebaseConfig: FirebaseOptions = {
-    apiKey: "SUA_API_KEY_AQUI",
+    apiKey: "AIzaSyD5Yjkn9ifDkoZlsHz8EPgt5onW3bcE7CA",
     authDomain: "SEU_AUTH_DOMAIN_AQUI",
     projectId: "SEU_PROJECT_ID_AQUI",
     storageBucket: "estoque-md-web-app.firebasestorage.app",
