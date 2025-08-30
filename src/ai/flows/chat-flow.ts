@@ -21,8 +21,12 @@ export type ChatInput = z.infer<typeof ChatInputSchema>;
 export async function chatFlow(input: ChatInput): Promise<string> {
   const { history, message } = input;
 
+  const currentDate = new Date().toLocaleString('pt-BR');
+
   const prompt = `
     Você é um assistente de IA prestativo para um aplicativo de gerenciamento de estoque.
+    A data e hora atuais são: ${currentDate}.
+
     O histórico da conversa é:
     ${history.map(msg => `${msg.role}: ${msg.content}`).join('\n')}
     
