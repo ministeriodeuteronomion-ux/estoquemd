@@ -16,7 +16,6 @@ import Image from 'next/image';
 import { Logo } from './logo';
 import { format } from 'date-fns';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import { Badge } from '../ui/badge';
 
 
 type Message = {
@@ -67,12 +66,11 @@ export default function AiChatDialog() {
   const { systemSettings, stockItems, fetchItems, fetchMovements } = useStore();
 
   const scrollToBottom = () => {
-     if (scrollAreaRef.current) {
-        const viewport = scrollAreaRef.current.querySelector('div');
-        if(viewport) {
-           viewport.scrollTop = viewport.scrollHeight;
+    setTimeout(() => {
+        if (scrollAreaRef.current) {
+            scrollAreaRef.current.scrollTop = scrollAreaRef.current.scrollHeight;
         }
-    }
+    }, 50); // Delay to allow DOM to update
   }
 
   useEffect(() => {
@@ -81,7 +79,7 @@ export default function AiChatDialog() {
 
   useEffect(() => {
     inputRef.current?.focus();
-  }, [isLoading, messages]);
+  }, [isLoading, messages.length]);
 
 
   const handleSubmit = async (e: React.FormEvent, messageContent?: string) => {
@@ -101,8 +99,7 @@ export default function AiChatDialog() {
             stockItems: stockItems,
         });
 
-        // After a tool is used, the data is stale. We need to refetch.
-        if (response.text.includes('sucesso')) { // Simple check for tool use confirmation
+        if (response.text.includes('sucesso')) {
             await fetchItems();
             await fetchMovements();
         }
@@ -149,8 +146,8 @@ export default function AiChatDialog() {
         </CardHeader>
         
         <CardContent className="flex-1 p-0">
-          <ScrollArea className="h-full" viewportRef={scrollAreaRef}>
-            <div className="p-4 space-y-4">
+          <ScrollArea className="h-full">
+             <div ref={scrollAreaRef} className="p-4 space-y-4 h-full overflow-y-auto">
               {messages.length === 0 && (
                 <div className="text-center text-sm text-muted-foreground py-8">
                   <p>Como posso ajudar com o estoque hoje?</p>
