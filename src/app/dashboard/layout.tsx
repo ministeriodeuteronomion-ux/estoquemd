@@ -270,7 +270,7 @@ export default function DashboardLayout({
                                     <AvatarFallback>{currentUser?.name.charAt(0)}</AvatarFallback>
                                 </Avatar>
                                 <div className="hidden text-left md:grid gap-0.5">
-                                    <span className="font-medium text-sm text-primary-foreground">{currentUser?.name}</span>
+                                    <span className="font-medium text-sm text-white">{currentUser?.name}</span>
                                     <span className="text-xs text-muted-foreground">{currentUser?.role}</span>
                                 </div>
                                 <ChevronDown className="hidden h-4 w-4 text-muted-foreground md:block" />
