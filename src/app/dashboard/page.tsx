@@ -231,7 +231,7 @@ export default function DashboardPage() {
           dataAiHint: 'new item',
           expirationDate: expirationDate?.toISOString(),
         };
-        addStockItem(newItem);
+        addStockItem(newItem, initialQuantity);
         toast({
             title: 'Sucesso!',
             description: `Item "${newItem.name}" adicionado ao estoque.`,
