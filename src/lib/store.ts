@@ -118,7 +118,7 @@ type StoreState = {
   movementDialogState: MovementDialogState;
 
   fetchItems: () => Promise<void>;
-  addStockItem: (item: Omit<StockItem, 'id' | 'quantity'>, initialQuantity: number) => Promise<void>;
+  addStockItem: (itemData: Omit<StockItem, 'id' | 'quantity' | 'dataAiHint'>, initialQuantity: number) => Promise<void>;
   updateStockItem: (item: StockItem) => Promise<void>;
   deleteStockItem: (id: string) => Promise<void>;
   
@@ -220,19 +220,8 @@ export const useStore = create<StoreState>()((set, get) => ({
     addStockItem: async (itemData, initialQuantity) => {
         console.log("Attempting to add stock item with data:", { itemData, initialQuantity });
         try {
-            let imageUrl = itemData.imageUrl;
-
-            if (imageUrl && imageUrl.startsWith('data:image')) {
-                console.log("Image is a data URL, attempting to upload to Storage...");
-                const blob = dataURLtoBlob(imageUrl);
-                if (blob) {
-                    const tempId = `item_${Date.now()}`;
-                    const storageRef = ref(storage, `items/${tempId}_${itemData.name.replace(/\s+/g, '_')}`);
-                    const snapshot = await uploadBytes(storageRef, blob);
-                    imageUrl = await getDownloadURL(snapshot.ref);
-                    console.log("Image uploaded successfully. URL:", imageUrl);
-                }
-            }
+            // Temporarily disable image upload to bypass CORS issue
+            const imageUrl = `https://picsum.photos/seed/${Math.random()}/400/400`;
 
             const firestoreData = {
                 name: itemData.name,
@@ -242,8 +231,8 @@ export const useStore = create<StoreState>()((set, get) => ({
                 minimumQuantity: itemData.minimumQuantity,
                 location: itemData.location || null,
                 expirationDate: itemData.expirationDate || null,
-                imageUrl: imageUrl || `https://picsum.photos/seed/${Math.random()}/400/400`,
-                dataAiHint: itemData.dataAiHint || '',
+                imageUrl: imageUrl, // Use placeholder
+                dataAiHint: '', // No AI hint without image
                 createdAt: serverTimestamp(),
                 updatedAt: serverTimestamp(),
             };
@@ -256,7 +245,9 @@ export const useStore = create<StoreState>()((set, get) => ({
             const finalItem: StockItem = {
                 id: docRef.id,
                 ...itemData,
+                dataAiHint: '',
                 quantity: initialQuantity,
+                imageUrl,
             };
             
             set(produce((state: StoreState) => {
@@ -282,13 +273,11 @@ export const useStore = create<StoreState>()((set, get) => ({
             const { id, ...itemData } = item;
             let imageUrl = itemData.imageUrl;
             
+            // Bypass image upload on update as well
             if (imageUrl && imageUrl.startsWith('data:image')) {
-                const blob = dataURLtoBlob(imageUrl);
-                if(blob){
-                    const storageRef = ref(storage, `items/${id}_${item.name.replace(/\s+/g, '_')}`);
-                    const snapshot = await uploadBytes(storageRef, blob);
-                    imageUrl = await getDownloadURL(snapshot.ref);
-                }
+                // Do nothing, keep existing URL or use a placeholder logic if needed
+                const existingItem = get().stockItems.find(i => i.id === id);
+                imageUrl = existingItem?.imageUrl || `https://picsum.photos/seed/${Math.random()}/400/400`;
             }
             
             const firestoreData = {
@@ -297,6 +286,7 @@ export const useStore = create<StoreState>()((set, get) => ({
                 updatedAt: serverTimestamp(),
             };
             
+            // Do not update the quantity directly, it's handled by movements
             delete (firestoreData as any).quantity;
 
             const itemRef = doc(db, 'items', id);
