@@ -24,6 +24,7 @@ import { doc, setDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { Eye, EyeOff } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { sendEmailFlow } from '@/ai/flows/send-email-flow';
 
 
 export default function SignupPage() {
@@ -41,6 +42,7 @@ export default function SignupPage() {
     const name = formData.get('full-name') as string;
     const email = formData.get('email') as string;
     const password = formData.get('password') as string;
+    const phone = formData.get('phone') as string;
 
     if (!name || !email || !password) {
       toast({
@@ -61,6 +63,7 @@ export default function SignupPage() {
       const newUser: Omit<User, 'id'> = {
         name,
         email,
+        phone,
         role: 'User',
         status: 'Pending Approval',
         avatarUrl: `https://picsum.photos/seed/${firebaseUser.uid}/100/100`,
@@ -68,14 +71,29 @@ export default function SignupPage() {
           lowStockEmailAlerts: false,
           newsAndUpdatesEmails: false,
         },
+        isTemporaryPassword: false,
       };
 
-      // Usar o UID do Auth como ID do documento no Firestore
       await setDoc(doc(db, 'users', firebaseUser.uid), newUser);
+      
+      // 3. Notificar administrador sobre novo cadastro
+      const adminEmail = systemSettings.supportEmail;
+      if(adminEmail) {
+           await sendEmailFlow({
+                to: adminEmail,
+                subject: `Novo Usuário Aguardando Aprovação: ${name}`,
+                html: `
+                    <p>Um novo usuário se cadastrou no sistema e está aguardando sua aprovação.</p>
+                    <ul>
+                        <li><strong>Nome:</strong> ${name}</li>
+                        <li><strong>Email:</strong> ${email}</li>
+                        <li><strong>Telefone:</strong> ${phone || 'Não informado'}</li>
+                    </ul>
+                    <p>Por favor, acesse o painel de administração para revisar e aprovar o cadastro.</p>
+                `
+            });
+      }
 
-      // 3. Logar a atividade (opcional, mas bom ter)
-      // A função logUserActivity precisa ser adaptada para poder ser chamada sem um "performingUser" logado
-      // Por enquanto, vamos pular esta etapa no signup.
 
       toast({
         title: 'Cadastro enviado!',
@@ -134,6 +152,10 @@ export default function SignupPage() {
                 <Label htmlFor="full-name">Nome Completo</Label>
                 <Input id="full-name" name="full-name" placeholder="Seu Nome" required disabled={isLoading} className="bg-white text-black" />
               </div>
+               <div className="grid gap-2">
+                <Label htmlFor="phone">Telefone (com DDD)</Label>
+                <Input id="phone" name="phone" placeholder="21999998888" required disabled={isLoading} className="bg-white text-black" />
+              </div>
               <div className="grid gap-2">
                 <Label htmlFor="email">E-mail</Label>
                 <Input
@@ -181,3 +203,4 @@ export default function SignupPage() {
     </div>
   );
 }
+
