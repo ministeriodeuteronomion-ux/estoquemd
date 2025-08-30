@@ -1,0 +1,19 @@
+
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // As configurações do sistema podem ser lidas por qualquer pessoa autenticada
+    match /systemSettings/{docId} {
+      allow read: if request.auth != null;
+      // A escrita é restrita e validada no código do aplicativo (apenas Super Admin)
+      allow write: if request.auth != null;
+    }
+
+    // Regra geral para todas as outras coleções
+    match /{document=**} {
+      allow read, write, create, update, delete: if request.auth != null;
+    }
+  }
+}
