@@ -204,16 +204,17 @@ export const useStore = create<StoreState>()((set, get) => ({
     },
     addStockItem: async (itemData, imageFile) => {
         if (!isFirebaseInitialized) return;
-        console.log("Attempting to add stock item:", itemData);
+        if (itemData.quantity < 0 || itemData.minimumQuantity < 0) {
+            console.error("Quantity and minimum quantity cannot be negative.");
+            return;
+        }
         try {
             let imageUrl = `https://picsum.photos/seed/${Date.now()}/400/400`;
 
             if (imageFile) {
-                console.log("Image file provided, starting upload...");
                 const storageRef = ref(storage, `items/item_${Date.now()}_${imageFile.name}`);
                 const snapshot = await uploadBytes(storageRef, imageFile);
                 imageUrl = await getDownloadURL(snapshot.ref);
-                console.log("Image uploaded successfully:", imageUrl);
             }
 
             const firestoreData = {
@@ -226,9 +227,7 @@ export const useStore = create<StoreState>()((set, get) => ({
                 updatedAt: serverTimestamp(),
             };
             
-            console.log("Saving to Firestore:", firestoreData);
             const docRef = await addDoc(collection(db, 'items'), firestoreData);
-            console.log("Successfully saved to Firestore with ID:", docRef.id);
             
             const finalItem: StockItem = {
                 id: docRef.id,
@@ -257,11 +256,26 @@ export const useStore = create<StoreState>()((set, get) => ({
     },
    updateStockItem: async (item, imageFile) => {
         if (!isFirebaseInitialized) return;
+         if (item.quantity < 0 || item.minimumQuantity < 0) {
+            console.error("Quantity and minimum quantity cannot be negative.");
+            return;
+        }
         try {
             const { id, ...itemData } = item;
             
             let imageUrl = item.imageUrl;
             if (imageFile) {
+                // If there's an old image in Firebase Storage, delete it
+                if (item.imageUrl && item.imageUrl.includes('firebasestorage.googleapis.com')) {
+                    try {
+                        const oldImageRef = ref(storage, item.imageUrl);
+                        await deleteObject(oldImageRef);
+                    } catch (e: any) {
+                         if (e.code !== 'storage/object-not-found') {
+                            console.error("Could not delete old image:", e);
+                         }
+                    }
+                }
                 const storageRef = ref(storage, `items/item_${id}_${imageFile.name}`);
                 const snapshot = await uploadBytes(storageRef, imageFile);
                 imageUrl = await getDownloadURL(snapshot.ref);
@@ -273,7 +287,6 @@ export const useStore = create<StoreState>()((set, get) => ({
                 updatedAt: serverTimestamp(),
             };
             
-            // Do not update quantity this way
             delete (firestoreData as any).quantity;
             
             const itemRef = doc(db, 'items', id);
@@ -873,5 +886,3 @@ export const useStore = create<StoreState>()((set, get) => ({
     },
 
 }));
-
-    
