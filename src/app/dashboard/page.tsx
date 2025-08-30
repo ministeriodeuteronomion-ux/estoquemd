@@ -2,7 +2,7 @@
 'use client';
 
 import Image from 'next/image';
-import { PlusCircle, MoreHorizontal, File, Upload, Camera, X, Share2, FileText, FileDown, ArrowUpCircle, ArrowDownCircle, LayoutGrid, Download, CalendarIcon } from 'lucide-react';
+import { PlusCircle, MoreHorizontal, File, Upload, Camera, X, Share2, FileText, FileDown, ArrowUpCircle, ArrowDownCircle, LayoutGrid, Download, CalendarIcon, Loader2 } from 'lucide-react';
 import { useState, useRef, useEffect } from 'react';
 import { useStore } from '@/lib/store';
 import type { StockItem, ManagementItem } from '@/lib/store';
@@ -71,6 +71,7 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { cn } from '@/lib/utils';
 import { Logo } from '@/components/app/logo';
+import { identifyItemFlow } from '@/ai/flows/identify-item-flow';
 
 
 export default function DashboardPage() {
@@ -95,6 +96,8 @@ export default function DashboardPage() {
   const [deletingItem, setDeletingItem] = useState<StockItem | null>(null);
   const [isDeleteDialogOpen, setDeleteDialogOpen] = useState(false);
 
+  const [itemName, setItemName] = useState('');
+  const [isIdentifying, setIsIdentifying] = useState(false);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [expirationDate, setExpirationDate] = useState<Date | undefined>(undefined);
   const [showCamera, setShowCamera] = useState(false);
@@ -146,6 +149,10 @@ export default function DashboardPage() {
     }
     if(!isItemDialogOpen) {
         resetItemForm();
+    } else {
+      if(editingItem) {
+        setItemName(editingItem.name);
+      }
     }
   }, [isItemDialogOpen, editingItem]);
   
@@ -156,13 +163,39 @@ export default function DashboardPage() {
       setItemDialogOpen(true);
   }
 
+  const handleImageSelection = async (dataUrl: string) => {
+    setImagePreview(dataUrl);
+    setIsIdentifying(true);
+    setItemName(''); // Clear previous name
+    try {
+      const result = await identifyItemFlow({ photoDataUri: dataUrl });
+      if (result.itemName) {
+        setItemName(result.itemName);
+      } else {
+         toast({
+          variant: 'destructive',
+          title: 'Identificação Falhou',
+          description: 'Não foi possível identificar o item. Por favor, insira o nome manualmente.',
+        });
+      }
+    } catch (error) {
+      console.error('Error identifying item:', error);
+       toast({
+          variant: 'destructive',
+          title: 'Erro na Identificação',
+          description: 'Ocorreu um erro ao comunicar com a IA. Tente novamente.',
+        });
+    } finally {
+      setIsIdentifying(false);
+    }
+  }
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
       const reader = new FileReader();
       reader.onloadend = () => {
-        setImagePreview(reader.result as string);
+        handleImageSelection(reader.result as string);
       };
       reader.readAsDataURL(file);
     }
@@ -176,8 +209,8 @@ export default function DashboardPage() {
         canvasRef.current.height = videoRef.current.videoHeight;
         context.drawImage(videoRef.current, 0, 0, videoRef.current.videoWidth, videoRef.current.videoHeight);
         const dataUrl = canvasRef.current.toDataURL('image/png');
-        setImagePreview(dataUrl);
         setShowCamera(false);
+        handleImageSelection(dataUrl);
       }
     }
   };
@@ -187,13 +220,14 @@ export default function DashboardPage() {
     setShowCamera(false);
     setEditingItem(null);
     setExpirationDate(undefined);
+    setItemName('');
+    setIsIdentifying(false);
     if(fileInputRef.current) fileInputRef.current.value = "";
   }
   
   const handleItemSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
-    const name = formData.get('name') as string;
     const category = formData.get('category') as string;
     const unit = formData.get('unit') as string;
     let location = formData.get('location') as string;
@@ -203,10 +237,19 @@ export default function DashboardPage() {
     const minimumQuantity = parseInt(formData.get('minimumQuantity') as string, 10) || 0;
     const initialQuantity = parseInt(formData.get('quantity') as string, 10) || 0;
 
+    if (!itemName || !category || !unit) {
+      toast({
+        variant: 'destructive',
+        title: 'Campos obrigatórios',
+        description: 'Nome, Categoria e Unidade são obrigatórios.',
+      });
+      return;
+    }
+
     if (isEditing && editingItem) {
         const updatedItem: StockItem = {
             ...editingItem,
-            name,
+            name: itemName,
             category,
             unit,
             location: location || undefined,
@@ -221,7 +264,7 @@ export default function DashboardPage() {
         });
     } else {
          const newItem: Omit<StockItem, 'id'> = {
-          name,
+          name: itemName,
           category,
           quantity: initialQuantity,
           unit,
@@ -490,11 +533,24 @@ export default function DashboardPage() {
                     )}
                  </div>
 
-                <div className="grid gap-2">
+                <div className="grid gap-2 relative">
                   <Label htmlFor="name">
                     Nome do Item
                   </Label>
-                  <Input id="name" name="name" required defaultValue={editingItem?.name} placeholder="Ex: Seringa Descartável 10ml"/>
+                  <Input 
+                    id="name" 
+                    name="name" 
+                    required 
+                    value={itemName} 
+                    onChange={(e) => setItemName(e.target.value)}
+                    placeholder="Ex: Seringa Descartável 10ml"
+                    disabled={isIdentifying}
+                  />
+                   {isIdentifying && (
+                      <div className="absolute right-2 top-1/2 -translate-y-[-2px] flex items-center">
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                      </div>
+                  )}
                 </div>
                  <div className="grid gap-2">
                   <Label htmlFor="category">
