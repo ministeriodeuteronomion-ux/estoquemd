@@ -92,11 +92,17 @@ export default function AiChatDialog() {
     setInput('');
     setIsLoading(true);
     
+    // Sanitize stockItems to remove non-serializable fields before sending to server action
+    const sanitizedStockItems = stockItems.map(item => {
+        const { createdAt, updatedAt, ...rest } = item as any;
+        return rest;
+    });
+
     try {
         const response = await chatFlow({
             history: messages.map(({role, content}) => ({role, content})),
             message: currentInput,
-            stockItems: stockItems,
+            stockItems: sanitizedStockItems,
         });
 
         if (response.text.includes('sucesso')) {

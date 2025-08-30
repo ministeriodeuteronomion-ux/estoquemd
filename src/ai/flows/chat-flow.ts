@@ -1,3 +1,4 @@
+
 'use server';
 /**
  * @fileOverview Um fluxo para conversação geral com o modelo de IA, com conhecimento do estoque e capacidade de realizar ações.
@@ -8,7 +9,8 @@ import { ai } from '@/ai/genkit';
 import { z } from 'zod';
 import { registerEntry, registerExit } from '@/ai/tools/stock-tools';
 
-const StockItemSchema = z.object({
+// This schema represents the "clean" data coming from the client
+const ClientStockItemSchema = z.object({
   id: z.string(),
   imageUrl: z.string(),
   name: z.string(),
@@ -21,13 +23,14 @@ const StockItemSchema = z.object({
   dataAiHint: z.string().optional(),
 });
 
+
 const ChatInputSchema = z.object({
   history: z.array(z.object({
     role: z.enum(['user', 'model']),
     content: z.string(),
   })).describe("O histórico da conversa."),
   message: z.string().describe("A nova mensagem do usuário."),
-  stockItems: z.array(StockItemSchema).optional().describe("A lista atual de itens em estoque."),
+  stockItems: z.array(ClientStockItemSchema).optional().describe("A lista atual de itens em estoque."),
 });
 
 const ChatOutputSchema = z.object({
