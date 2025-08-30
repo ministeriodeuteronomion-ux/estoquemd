@@ -81,6 +81,11 @@
   body {
     @apply bg-background text-foreground;
   }
+  .dark {
+    body {
+       background: radial-gradient(circle at top right, hsl(355, 41%, 25%) 0%, hsl(var(--background)) 40%);
+    }
+  }
   /* Fix for browser autofill styles in dark mode */
   input:-webkit-autofill,
   input:-webkit-autofill:hover,
@@ -89,5 +94,11 @@
     -webkit-box-shadow: 0 0 0 30px hsl(var(--card)) inset !important;
     -webkit-text-fill-color: hsl(var(--foreground)) !important;
     caret-color: hsl(var(--foreground)) !important;
+  }
+}
+
+@layer components {
+  .btn-primary-gradient {
+    @apply bg-gradient-to-br from-[#fd4354] to-[#ffedbc] text-primary-foreground font-bold hover:opacity-90 transition-opacity;
   }
 }

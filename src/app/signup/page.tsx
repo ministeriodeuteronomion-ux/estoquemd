@@ -23,6 +23,7 @@ import { createUserWithEmailAndPassword } from 'firebase/auth';
 import { doc, setDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { Eye, EyeOff } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 
 export default function SignupPage() {
@@ -109,7 +110,7 @@ export default function SignupPage() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-background p-4">
+    <div className="flex min-h-screen flex-col items-center justify-center bg-transparent p-4">
       <main className="flex w-full flex-1 items-center justify-center">
         <Card className="relative mx-auto w-full max-w-sm pt-8">
           <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2">
@@ -160,7 +161,7 @@ export default function SignupPage() {
                   </Button>
                 </div>
               </div>
-              <Button type="submit" className="w-full" disabled={isLoading}>
+              <Button type="submit" className={cn("w-full", "btn-primary-gradient")} disabled={isLoading}>
                 {isLoading ? 'Criando conta...' : 'Criar conta'}
               </Button>
             </form>

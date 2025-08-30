@@ -95,9 +95,11 @@ export default function AiChatDialog() {
     setInput('');
     setIsLoading(true);
     
-    // Sanitize stockItems to remove non-serializable fields before sending to server action
-    const sanitizedStockItems = stockItems.map(({ createdAt, updatedAt, ...item }) => item);
-
+    const sanitizedStockItems = stockItems.map(({ ...item }) => {
+      delete (item as any).createdAt;
+      delete (item as any).updatedAt;
+      return item;
+    });
 
     try {
         const response = await chatFlow({
@@ -218,7 +220,7 @@ export default function AiChatDialog() {
                     className={cn(
                       'p-3 max-w-[80%] group relative',
                       message.role === 'user'
-                        ? 'bg-primary text-primary-foreground rounded-t-lg rounded-bl-lg'
+                        ? 'btn-primary-gradient rounded-t-lg rounded-bl-lg'
                         : 'bg-muted text-foreground rounded-t-lg rounded-br-lg'
                     )}
                   >
@@ -232,7 +234,7 @@ export default function AiChatDialog() {
                      )}
                      <div className={cn(
                          "text-[10px] opacity-70 mt-1.5",
-                         message.role === 'user' ? 'text-right' : 'text-left'
+                         message.role === 'user' ? 'text-right text-primary-foreground/80' : 'text-left'
                      )}>
                         {format(message.timestamp, 'HH:mm')}
                      </div>
