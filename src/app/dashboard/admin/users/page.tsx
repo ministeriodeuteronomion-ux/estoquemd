@@ -102,20 +102,21 @@ export default function AdminUsersPage() {
   const loggedInUser = currentUser;
   const isSuperAdmin = loggedInUser?.role === 'Super Admin';
   const isAdmin = loggedInUser?.role === 'Admin' || isSuperAdmin;
-  
-    const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        let value = e.target.value.replace(/\D/g, ''); // Remove all non-digits
-        if (value.length > 11) {
-        value = value.substring(0, 11);
-        }
-        if (value.length > 2) {
-        value = `(${value.substring(0, 2)}) ${value.substring(2)}`;
-        }
-        if (value.length > 9) {
-        value = `${value.substring(0, 10)}-${value.substring(10)}`;
-        }
-        setPhone(value);
-    };
+
+  const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    let value = e.target.value.replace(/\D/g, ''); // Remove all non-digits
+    if (value.length > 11) {
+      value = value.substring(0, 11);
+    }
+    if (value.length > 2) {
+      value = `(${value.substring(0, 2)}) ${value.substring(2)}`;
+    }
+    if (value.length > 10) { // Handles the 9th digit for mobiles
+      value = `${value.substring(0, 10)}-${value.substring(10)}`;
+    }
+    setPhone(value);
+  };
+
 
   const handleUserSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -155,12 +156,19 @@ export default function AdminUsersPage() {
   const openUserDialog = (user: UserType | null) => {
     setEditingUser(user);
     if(user) {
-        setPhone(user.phone || '');
-        if(user.role === 'Super Admin'){
-            setLowStockAlerts(true);
-        } else {
-            setLowStockAlerts(user.preferences?.lowStockEmailAlerts || false);
-        }
+      let formattedPhone = user.phone || '';
+      if (formattedPhone.length === 11) {
+        formattedPhone = `(${formattedPhone.substring(0, 2)}) ${formattedPhone.substring(2, 7)}-${formattedPhone.substring(7)}`;
+      } else if (formattedPhone.length === 10) {
+         formattedPhone = `(${formattedPhone.substring(0, 2)}) ${formattedPhone.substring(2, 6)}-${formattedPhone.substring(6)}`;
+      }
+      setPhone(formattedPhone);
+
+      if(user.role === 'Super Admin'){
+          setLowStockAlerts(true);
+      } else {
+          setLowStockAlerts(user.preferences?.lowStockEmailAlerts || false);
+      }
     } else {
         setPhone('');
         setLowStockAlerts(false); 
@@ -194,7 +202,7 @@ export default function AdminUsersPage() {
   const sendPasswordViaWhatsApp = () => {
     if (!resettingUser || !resettingUser.phone) return;
     const message = encodeURIComponent(`Olá ${resettingUser.name}, sua senha provisória para o sistema de estoque é: *${newPassword}*`);
-    window.open(`https://wa.me/${resettingUser.phone}?text=${message}`, '_blank');
+    window.open(`https://wa.me/55${resettingUser.phone}?text=${message}`, '_blank');
   };
 
   const handleDeleteUser = () => {
@@ -675,3 +683,4 @@ export default function AdminUsersPage() {
     </>
   );
 }
+
