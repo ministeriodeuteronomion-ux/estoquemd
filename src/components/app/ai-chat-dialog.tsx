@@ -220,7 +220,7 @@ export default function AiChatDialog() {
                     className={cn(
                       'p-3 max-w-[80%] group relative',
                       message.role === 'user'
-                        ? 'btn-primary-gradient rounded-t-lg rounded-bl-lg'
+                        ? 'bg-primary text-primary-foreground rounded-t-lg rounded-bl-lg'
                         : 'bg-muted text-foreground rounded-t-lg rounded-br-lg'
                     )}
                   >
@@ -271,10 +271,16 @@ export default function AiChatDialog() {
               onChange={(e) => setInput(e.target.value)}
               placeholder="Pergunte algo..."
               disabled={isLoading}
-              className="h-9 bg-background/20 placeholder:text-foreground/70"
+              className="h-9 bg-white text-black placeholder:text-gray-500"
             />
-            <Button type="submit" size="icon" className="h-9 w-9 bg-background/20 hover:bg-background/30" disabled={isLoading || !input.trim()}>
-              <Send className="h-4 w-4" />
+            <Button 
+                type="submit" 
+                size="icon" 
+                className="h-9 w-9" 
+                disabled={isLoading || !input.trim()}
+                style={{ backgroundColor: '#ffd7bc' }}
+            >
+              <Send className="h-4 w-4" style={{ color: '#471a1e' }} />
             </Button>
           </form>
         </CardFooter>
