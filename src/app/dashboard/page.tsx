@@ -287,9 +287,9 @@ export default function DashboardPage() {
       name: itemName,
       category: itemCategory,
       unit: itemUnit,
-      quantity: Number(itemQuantity),
+      quantity: itemQuantity,
       location: itemLocation || undefined,
-      minimumQuantity: Number(itemMinimumQuantity),
+      minimumQuantity: itemMinimumQuantity,
       expirationDate: expirationDate?.toISOString() || undefined,
     };
     
@@ -502,7 +502,7 @@ export default function DashboardPage() {
                 </span>
               </Button>
             </DialogTrigger>
-            <DialogContent className="sm:max-w-lg max-h-screen overflow-y-auto">
+            <DialogContent className="sm:max-w-lg overflow-visible">
                 <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2">
                     <div className="bg-background p-2 rounded-full border shadow-lg">
                         {systemSettings.logoUrl ? (
@@ -515,7 +515,7 @@ export default function DashboardPage() {
               <DialogHeader className="pt-8 text-center">
                 <DialogTitle className="font-heading text-2xl">{isEditing ? 'Editar Item' : 'Adicionar Novo Item'}</DialogTitle>
                  <DialogDescription>
-                  Preencha os detalhes do item abaixo para adicioná-lo ao estoque.
+                  {isEditing ? 'Atualize as informações do item abaixo.' : 'Preencha os detalhes do item para adicioná-lo ao estoque.'}
                 </DialogDescription>
               </DialogHeader>
               <form onSubmit={handleItemSubmit} className="grid auto-rows-max items-start gap-4">
@@ -611,13 +611,13 @@ export default function DashboardPage() {
                     <Label htmlFor="quantity">
                       {isEditing ? 'Quantidade' : 'Quantidade Inicial'}
                     </Label>
-                    <Input id="quantity" name="quantity" type="text" inputMode='numeric' pattern='[0-9]*' required value={itemQuantity} onChange={e => setItemQuantity(Number(e.target.value))} placeholder="0" readOnly={isEditing} />
+                    <Input id="quantity" name="quantity" type="number" required value={itemQuantity} onChange={e => setItemQuantity(Number(e.target.value))} placeholder="0" readOnly={isEditing} />
                   </div>
                   <div className="grid gap-2">
                       <Label htmlFor="minimumQuantity">
                           Qtd. Mínima
                       </Label>
-                      <Input id="minimumQuantity" name="minimumQuantity" type="text" inputMode='numeric' pattern='[0-9]*' required value={itemMinimumQuantity} onChange={e => setItemMinimumQuantity(Number(e.target.value))} placeholder="0"/>
+                      <Input id="minimumQuantity" name="minimumQuantity" type="number" required value={itemMinimumQuantity} onChange={e => setItemMinimumQuantity(Number(e.target.value))} placeholder="0"/>
                   </div>
                 </div>
                  <div className="grid grid-cols-2 gap-4">
@@ -756,140 +756,121 @@ export default function DashboardPage() {
           </div>
         </CardHeader>
         <CardContent>
-          <div className="overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-[60px] sm:table-cell">
-                    <span className="sr-only">Imagem</span>
-                  </TableHead>
-                  <TableHead>Nome</TableHead>
-                  <TableHead className="hidden md:table-cell">Categoria</TableHead>
-                  <TableHead className="hidden md:table-cell text-right">
-                    Quantidade
-                  </TableHead>
-                  <TableHead className="hidden md:table-cell text-center">Validade</TableHead>
-                  <TableHead className="hidden md:table-cell">Local</TableHead>
-                  <TableHead>
-                    <span className="sr-only">Ações</span>
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredStockItems.map((item) => {
-                  const thumbnailSrc = getThumbnailSrc(item);
-                  const isExpired = item.expirationDate && new Date(item.expirationDate) < new Date();
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="hidden w-[100px] sm:table-cell">
+                  <span className="sr-only">Imagem</span>
+                </TableHead>
+                <TableHead>Nome</TableHead>
+                <TableHead>Categoria</TableHead>
+                <TableHead className="hidden md:table-cell">
+                  Quantidade
+                </TableHead>
+                <TableHead className="hidden md:table-cell">Validade</TableHead>
+                <TableHead className="hidden md:table-cell">Local</TableHead>
+                <TableHead>
+                  <span className="sr-only">Ações</span>
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {filteredStockItems.map((item) => {
+                const thumbnailSrc = getThumbnailSrc(item);
+                const isExpired = item.expirationDate && new Date(item.expirationDate) < new Date();
 
-                  return (
-                  <TableRow key={item.id} className="[&>td]:py-2">
-                    <TableCell className="sm:table-cell">
-                      {thumbnailSrc ? (
-                      <Dialog>
-                        <DialogTrigger asChild>
-                          <button className="focus:outline-none">
-                            <Image
-                              alt={`Imagem de ${item.name}`}
-                              className="aspect-square rounded-md object-cover cursor-pointer hover:opacity-80 transition-opacity"
-                              height="40"
-                              src={thumbnailSrc}
-                              width="40"
-                              data-ai-hint={item.dataAiHint}
-                            />
-                          </button>
-                        </DialogTrigger>
-                        <DialogContent className="sm:max-w-md">
-                          <DialogHeader>
-                            <DialogTitle>{item.name}</DialogTitle>
-                          </DialogHeader>
-                          <div className="mt-4">
-                             <Image
-                              alt={`Imagem de ${item.name}`}
-                              className="aspect-video rounded-md object-contain w-full"
-                              height={400}
-                              src={item.imageUrl}
-                              width={400}
-                              data-ai-hint={item.dataAiHint}
-                            />
-                          </div>
-                        </DialogContent>
-                      </Dialog>
-                      ) : (
-                        <div className="aspect-square h-10 w-10 bg-muted rounded-md flex items-center justify-center">
-                          <FileIcon className="h-5 w-5 text-muted-foreground" />
+                return (
+                <TableRow key={item.id}>
+                  <TableCell className="hidden sm:table-cell">
+                    {thumbnailSrc ? (
+                    <Dialog>
+                      <DialogTrigger asChild>
+                        <button className="focus:outline-none">
+                          <Image
+                            alt={`Imagem de ${item.name}`}
+                            className="aspect-square rounded-md object-cover cursor-pointer hover:opacity-80 transition-opacity"
+                            height="40"
+                            src={thumbnailSrc}
+                            width="40"
+                            data-ai-hint={item.dataAiHint}
+                          />
+                        </button>
+                      </DialogTrigger>
+                      <DialogContent className="sm:max-w-md">
+                        <DialogHeader>
+                          <DialogTitle>{item.name}</DialogTitle>
+                           <DialogDescription>Visualização da imagem do item.</DialogDescription>
+                        </DialogHeader>
+                        <div className="mt-4">
+                           <Image
+                            alt={`Imagem de ${item.name}`}
+                            className="aspect-video rounded-md object-contain w-full"
+                            height={400}
+                            src={item.imageUrl}
+                            width={400}
+                            data-ai-hint={item.dataAiHint}
+                          />
                         </div>
-                      )}
-                    </TableCell>
-                    <TableCell className="font-medium">
-                        <div>{item.name}</div>
-                        <div className="text-xs text-muted-foreground md:hidden mt-1 space-y-1">
-                            <div><Badge variant="outline">{item.category}</Badge></div>
-                            <div>
-                                <span className="font-semibold">Qtd:</span> {item.quantity} {item.unit}(s)
-                            </div>
-                            {item.expirationDate && 
-                                <div className={cn({"text-destructive font-bold": isExpired})}>
-                                    <span className="font-semibold">Val:</span> {format(new Date(item.expirationDate), 'dd/MM/yyyy')}
-                                </div>
-                            }
-                             {item.location && 
-                                <div>
-                                    <span className="font-semibold">Local:</span> {item.location}
-                                </div>
-                            }
-                        </div>
-                    </TableCell>
-                    <TableCell className="hidden md:table-cell">
-                      <Badge variant="outline">{item.category}</Badge>
-                    </TableCell>
-                    <TableCell className="hidden md:table-cell text-right">
-                      {item.quantity} {item.unit}(s)
-                    </TableCell>
-                    <TableCell className={cn("hidden md:table-cell text-center", {"text-destructive font-bold": isExpired})}>
-                      {item.expirationDate ? format(new Date(item.expirationDate), 'dd/MM/yyyy') : '-'}
-                    </TableCell>
-                    <TableCell className="hidden md:table-cell">
-                      {item.location || '-'}
-                    </TableCell>
-                    <TableCell>
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button
-                            aria-haspopup="true"
-                            size="icon"
-                            variant="ghost"
-                          >
-                            <MoreHorizontal className="h-4 w-4" />
-                            <span className="sr-only">Toggle menu</span>
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuLabel>Ações</DropdownMenuLabel>
-                          <DropdownMenuItem onSelect={() => openMovementDialog(item, 'entry')}>
-                              <ArrowUpCircle className="mr-2 h-4 w-4" />
-                              Registrar Entrada
-                          </DropdownMenuItem>
-                          <DropdownMenuItem onSelect={() => openMovementDialog(item, 'exit')}>
-                              <ArrowDownCircle className="mr-2 h-4 w-4" />
-                              Registrar Saída
-                          </DropdownMenuItem>
-                          <DropdownMenuSeparator />
-                          <DropdownMenuItem onSelect={() => openEditDialog(item)}>Editar</DropdownMenuItem>
-                          <DropdownMenuItem onSelect={() => openDeleteDialog(item)} className="text-destructive">Excluir</DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </TableCell>
-                  </TableRow>
-                )})}
-                  {filteredStockItems.length === 0 && (
-                      <TableRow>
-                          <TableCell colSpan={7} className="h-24 text-center">
-                              Nenhum item encontrado.
-                          </TableCell>
-                      </TableRow>
-                  )}
-              </TableBody>
-            </Table>
-          </div>
+                      </DialogContent>
+                    </Dialog>
+                    ) : (
+                      <div className="aspect-square h-10 w-10 bg-muted rounded-md flex items-center justify-center">
+                        <FileIcon className="h-5 w-5 text-muted-foreground" />
+                      </div>
+                    )}
+                  </TableCell>
+                  <TableCell className="font-medium">{item.name}</TableCell>
+                  <TableCell>
+                    <Badge variant="outline">{item.category}</Badge>
+                  </TableCell>
+                  <TableCell className="hidden md:table-cell">
+                    {item.quantity} {item.unit}(s)
+                  </TableCell>
+                  <TableCell className={cn("hidden md:table-cell", {"text-destructive font-bold": isExpired})}>
+                    {item.expirationDate ? format(new Date(item.expirationDate), 'dd/MM/yyyy') : '-'}
+                  </TableCell>
+                  <TableCell className="hidden md:table-cell">
+                    {item.location || '-'}
+                  </TableCell>
+                  <TableCell>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button
+                          aria-haspopup="true"
+                          size="icon"
+                          variant="ghost"
+                        >
+                          <MoreHorizontal className="h-4 w-4" />
+                          <span className="sr-only">Toggle menu</span>
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuLabel>Ações</DropdownMenuLabel>
+                        <DropdownMenuItem onSelect={() => openMovementDialog(item, 'entry')}>
+                            <ArrowUpCircle className="mr-2 h-4 w-4" />
+                            Registrar Entrada
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onSelect={() => openMovementDialog(item, 'exit')}>
+                            <ArrowDownCircle className="mr-2 h-4 w-4" />
+                            Registrar Saída
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem onSelect={() => openEditDialog(item)}>Editar</DropdownMenuItem>
+                        <DropdownMenuItem onSelect={() => openDeleteDialog(item)} className="text-destructive">Excluir</DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </TableCell>
+                </TableRow>
+              )})}
+                {filteredStockItems.length === 0 && (
+                    <TableRow>
+                        <TableCell colSpan={7} className="h-24 text-center">
+                            Nenhum item encontrado.
+                        </TableCell>
+                    </TableRow>
+                )}
+            </TableBody>
+          </Table>
         </CardContent>
         <CardFooter>
           <div className="text-xs text-muted-foreground">
