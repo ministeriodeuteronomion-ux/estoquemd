@@ -39,7 +39,7 @@
     --sidebar-ring: 49 100% 85%;
   }
   .dark {
-    --background: 351 56% 18%; /* #46141f */
+    --background: 351 56% 18%;
     --foreground: 49 100% 93%;
     --card: 351 56% 18%;
     --card-foreground: 49 100% 93%;
@@ -63,7 +63,7 @@
     --chart-3: 30 80% 55%;
     --chart-4: 280 65% 60%;
     --chart-5: 340 75% 55%;
-    --sidebar-background: 351 56% 12%;
+    --sidebar-background: 351 56% 18%;
     --sidebar-foreground: 49 100% 93%;
     --sidebar-primary: 49 100% 85%;
     --sidebar-primary-foreground: 351 56% 18%;
