@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import { PlusCircle, MoreHorizontal, ArrowUpCircle, ArrowDownCircle, Check, ChevronsUpDown, Share2, FileDown, FileText, ArrowRightLeft } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { format } from 'date-fns';
 import {
   Card,
   CardContent,
@@ -198,7 +199,7 @@ export default function MovementsPage() {
           `"${m.itemName.replace(/"/g, '""')}"`,
           `"${m.type === 'entry' ? 'Entrada' : 'Saída'}"`,
           m.quantity,
-          `"${new Date(m.date).toLocaleString()}"`
+          `"${format(new Date(m.date), 'dd/MM/yyyy HH:mm:ss')}"`
         ].join(',')
       )
     ];
@@ -233,7 +234,7 @@ export default function MovementsPage() {
     const doc = new jsPDF();
     const pageWidth = doc.internal.pageSize.getWidth();
     const pageHeight = doc.internal.pageSize.getHeight();
-    const generationDate = `Gerado em: ${new Date().toLocaleString()}`;
+    const generationDate = `Gerado em: ${format(new Date(), 'dd/MM/yyyy HH:mm:ss')}`;
 
     if (systemSettings.logoUrl) {
       try {
@@ -253,7 +254,7 @@ export default function MovementsPage() {
         m.itemName,
         m.type === 'entry' ? 'Entrada' : 'Saída',
         m.quantity,
-        new Date(m.date).toLocaleString(),
+        format(new Date(m.date), 'dd/MM/yyyy HH:mm:ss'),
       ]),
       headStyles: {
         fillColor: [52, 25, 34]
@@ -391,7 +392,7 @@ export default function MovementsPage() {
                 <TableHead>Item</TableHead>
                 <TableHead className="w-[150px]">Tipo</TableHead>
                 <TableHead className="w-[100px] text-right">Quantidade</TableHead>
-                <TableHead className="w-[150px] text-right">Data</TableHead>
+                <TableHead className="w-[200px] text-right">Data</TableHead>
                 <TableHead className="w-[50px]">
                   <span className="sr-only">Ações</span>
                 </TableHead>
@@ -414,7 +415,7 @@ export default function MovementsPage() {
                     </Badge>
                   </TableCell>
                   <TableCell className="text-right">{movement.quantity}</TableCell>
-                   <TableCell className="text-right">{new Date(movement.date).toLocaleString()}</TableCell>
+                   <TableCell className="text-right">{format(new Date(movement.date), 'dd/MM/yyyy HH:mm:ss')}</TableCell>
                   <TableCell>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>

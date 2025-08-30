@@ -3,6 +3,7 @@
 
 import * as React from 'react';
 import { useStore } from '@/lib/store';
+import { format } from 'date-fns';
 import {
   Card,
   CardContent,
@@ -90,7 +91,7 @@ export default function AuditLogPage() {
         const performingUser = getUserById(log.performingUserId);
         const targetUser = log.targetUserId ? getUserById(log.targetUserId) : null;
         return [
-          `"${new Date(log.timestamp).toLocaleString()}"`,
+          `"${format(new Date(log.timestamp.toDate()), 'dd/MM/yyyy HH:mm:ss')}"`,
           `"${log.action}"`,
           `"${log.performingUserName}"`,
           `"${performingUser?.email || ''}"`,
@@ -120,7 +121,7 @@ export default function AuditLogPage() {
     const doc = new jsPDF();
     const pageWidth = doc.internal.pageSize.getWidth();
     const pageHeight = doc.internal.pageSize.getHeight();
-    const generationDate = `Gerado em: ${new Date().toLocaleString()}`;
+    const generationDate = `Gerado em: ${format(new Date(), 'dd/MM/yyyy HH:mm:ss')}`;
 
      if (systemSettings.logoUrl) {
       try { doc.addImage(systemSettings.logoUrl, 'PNG', 15, 10, 20, 20); } catch (e) { console.error(e); }
@@ -134,7 +135,7 @@ export default function AuditLogPage() {
       startY: 40,
       head: [['Data', 'Ação', 'Administrador', 'Usuário Alvo', 'Detalhes']],
       body: userActivityLog.map(log => [
-        new Date(log.timestamp).toLocaleString(),
+        format(new Date(log.timestamp.toDate()), 'dd/MM/yyyy HH:mm:ss'),
         log.action,
         log.performingUserName,
         log.targetUserName || 'Sistema',
@@ -292,11 +293,11 @@ export default function AuditLogPage() {
                         <Tooltip>
                             <TooltipTrigger asChild>
                             <span className="text-sm text-muted-foreground">
-                                {new Date(log.timestamp).toLocaleDateString()}
+                                {format(new Date(log.timestamp.toDate()), 'dd/MM/yyyy')}
                             </span>
                             </TooltipTrigger>
                             <TooltipContent>
-                            <p>{new Date(log.timestamp).toLocaleString()}</p>
+                            <p>{format(new Date(log.timestamp.toDate()), 'dd/MM/yyyy HH:mm:ss')}</p>
                             </TooltipContent>
                         </Tooltip>
                         </TooltipProvider>

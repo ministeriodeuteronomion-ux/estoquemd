@@ -36,7 +36,11 @@ export default function ForgotPasswordPage() {
     if (user) {
       // Em um app real, aqui você geraria um token seguro e o salvaria no DB.
       const fakeToken = btoa(`${user.email}::${Date.now() + 3600000}`);
-      const resetLink = `${window.location.origin}/reset-password?token=${fakeToken}`;
+      
+      let resetLink = '';
+      if (typeof window !== 'undefined') {
+        resetLink = `${window.location.origin}/reset-password?token=${fakeToken}`;
+      }
       
        const subject = `Recuperação de Senha - Estoque MD`;
        const body = `

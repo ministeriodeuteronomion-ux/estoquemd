@@ -3,7 +3,7 @@ import { create } from 'zustand';
 import { produce } from 'immer';
 import { sendLowStockEmail } from './email';
 import { db, storage } from './firebase';
-import { collection, getDocs, addDoc, updateDoc, deleteDoc, doc, query, where, writeBatch, serverTimestamp, orderBy, Timestamp, getDoc, setDoc } from 'firebase/firestore';
+import { collection, getDocs, addDoc, updateDoc, deleteDoc, doc, query, writeBatch, serverTimestamp, orderBy, Timestamp, getDoc, setDoc } from 'firebase/firestore';
 import { ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage';
 
 
@@ -118,7 +118,7 @@ type StoreState = {
   movementDialogState: MovementDialogState;
 
   fetchItems: () => Promise<void>;
-  addStockItem: (itemData: Omit<StockItem, 'id' | 'quantity' | 'dataAiHint'>, initialQuantity: number) => Promise<void>;
+  addStockItem: (itemData: Omit<StockItem, 'id' | 'quantity' | 'imageUrl' | 'dataAiHint'>, initialQuantity: number) => Promise<void>;
   updateStockItem: (item: StockItem) => Promise<void>;
   deleteStockItem: (id: string) => Promise<void>;
   
@@ -220,9 +220,6 @@ export const useStore = create<StoreState>()((set, get) => ({
     addStockItem: async (itemData, initialQuantity) => {
         console.log("Attempting to add stock item with data:", { itemData, initialQuantity });
         try {
-            // Temporarily disable image upload to bypass CORS issue
-            const imageUrl = `https://picsum.photos/seed/${Math.random()}/400/400`;
-
             const firestoreData = {
                 name: itemData.name,
                 category: itemData.category,
@@ -231,8 +228,8 @@ export const useStore = create<StoreState>()((set, get) => ({
                 minimumQuantity: itemData.minimumQuantity,
                 location: itemData.location || null,
                 expirationDate: itemData.expirationDate || null,
-                imageUrl: imageUrl, // Use placeholder
-                dataAiHint: '', // No AI hint without image
+                imageUrl: '',
+                dataAiHint: '',
                 createdAt: serverTimestamp(),
                 updatedAt: serverTimestamp(),
             };
@@ -245,9 +242,9 @@ export const useStore = create<StoreState>()((set, get) => ({
             const finalItem: StockItem = {
                 id: docRef.id,
                 ...itemData,
-                dataAiHint: '',
                 quantity: initialQuantity,
-                imageUrl,
+                imageUrl: firestoreData.imageUrl,
+                dataAiHint: '',
             };
             
             set(produce((state: StoreState) => {
@@ -271,23 +268,15 @@ export const useStore = create<StoreState>()((set, get) => ({
    updateStockItem: async (item) => {
         try {
             const { id, ...itemData } = item;
-            let imageUrl = itemData.imageUrl;
-            
-            // Bypass image upload on update as well
-            if (imageUrl && imageUrl.startsWith('data:image')) {
-                // Do nothing, keep existing URL or use a placeholder logic if needed
-                const existingItem = get().stockItems.find(i => i.id === id);
-                imageUrl = existingItem?.imageUrl || `https://picsum.photos/seed/${Math.random()}/400/400`;
-            }
             
             const firestoreData = {
                 ...itemData,
-                imageUrl,
                 updatedAt: serverTimestamp(),
             };
             
-            // Do not update the quantity directly, it's handled by movements
+            // Do not update the quantity or image URL directly on edit
             delete (firestoreData as any).quantity;
+            delete (firestoreData as any).imageUrl;
 
             const itemRef = doc(db, 'items', id);
             await updateDoc(itemRef, firestoreData as any);
@@ -296,7 +285,8 @@ export const useStore = create<StoreState>()((set, get) => ({
                 const index = state.stockItems.findIndex(i => i.id === id);
                 if(index !== -1) {
                     const originalQuantity = state.stockItems[index].quantity;
-                    state.stockItems[index] = { ...item, imageUrl, quantity: originalQuantity };
+                    const originalImageUrl = state.stockItems[index].imageUrl;
+                    state.stockItems[index] = { ...item, quantity: originalQuantity, imageUrl: originalImageUrl };
                     state.stockItems.sort((a, b) => a.name.localeCompare(b.name));
                 }
             }));
