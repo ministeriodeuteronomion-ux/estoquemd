@@ -5,9 +5,8 @@ import { useState, useRef, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardContent, CardFooter, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Bot, Send, User, ArrowRightLeft, MessageSquare, Mic } from 'lucide-react';
+import { Bot, Send, User, ArrowRightLeft, MessageSquare } from 'lucide-react';
 import { chatFlow } from '@/ai/flows/chat-flow';
-import { transcribeAudioFlow } from '@/ai/flows/transcribe-audio-flow';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { cn } from '@/lib/utils';
@@ -18,7 +17,6 @@ import { Logo } from './logo';
 import { format } from 'date-fns';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from '@/components/ui/dialog';
 import { useRouter } from 'next/navigation';
-import { useToast } from '@/hooks/use-toast';
 
 
 type Message = {
@@ -27,8 +25,6 @@ type Message = {
     timestamp: Date;
     items?: StockItem[];
 };
-
-type RecordingStatus = 'idle' | 'recording' | 'transcribing';
 
 const ItemCard = ({ item }: { item: StockItem }) => (
     <div className="flex items-center gap-3 p-2 border rounded-md mt-2 bg-background/50">
@@ -67,19 +63,11 @@ export default function AiChatDialog() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const [recordingStatus, setRecordingStatus] = useState<RecordingStatus>('idle');
-  
-  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
-  const audioChunksRef = useRef<Blob[]>([]);
-  const audioStreamRef = useRef<MediaStream | null>(null);
-
   const scrollAreaViewportRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  
   const { systemSettings, stockItems } = useStore();
   const currentUser = useStore(state => state.users.find(u => u.email === 'lucio.cardoso@deuteronomion.com'));
   const router = useRouter();
-  const { toast } = useToast();
 
   const scrollToBottom = () => {
     setTimeout(() => {
@@ -98,11 +86,13 @@ export default function AiChatDialog() {
   }, [isLoading]);
 
 
- const handleSendMessage = async (messageContent: string) => {
-    if (!messageContent.trim() || isLoading) return;
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!input.trim() || isLoading) return;
 
-    const userMessage: Message = { role: 'user', content: messageContent, timestamp: new Date() };
+    const userMessage: Message = { role: 'user', content: input, timestamp: new Date() };
     setMessages(prev => [...prev, userMessage]);
+    const currentInput = input;
     setInput('');
     setIsLoading(true);
     
@@ -115,7 +105,7 @@ export default function AiChatDialog() {
     try {
         const response = await chatFlow({
             history: messages.map(({role, content}) => ({role, content})),
-            message: messageContent,
+            message: currentInput,
             stockItems: sanitizedStockItems,
         });
         
@@ -139,64 +129,6 @@ export default function AiChatDialog() {
         setIsLoading(false);
     }
   };
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    handleSendMessage(input);
-  };
-  
-  const startRecording = async () => {
-    try {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        audioStreamRef.current = stream;
-        mediaRecorderRef.current = new MediaRecorder(stream, { mimeType: 'audio/webm' });
-        audioChunksRef.current = [];
-
-        mediaRecorderRef.current.ondataavailable = (event) => {
-            audioChunksRef.current.push(event.data);
-        };
-
-        mediaRecorderRef.current.onstop = async () => {
-            const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
-            const reader = new FileReader();
-            reader.readAsDataURL(audioBlob);
-            reader.onloadend = async () => {
-                const base64Audio = reader.result as string;
-                setRecordingStatus('transcribing');
-                try {
-                    const { text } = await transcribeAudioFlow({ audioDataUri: base64Audio });
-                    if(text && text.trim()) {
-                       await handleSendMessage(text);
-                    } else {
-                       toast({ variant: 'destructive', title: 'Áudio não detectado', description: 'Não consegui ouvir nada. Tente novamente.'});
-                    }
-                } catch (error) {
-                    toast({ variant: 'destructive', title: 'Erro na Transcrição', description: 'Não foi possível transcrever o áudio.'});
-                    console.error(error);
-                } finally {
-                    setRecordingStatus('idle');
-                }
-            };
-        };
-        
-        mediaRecorderRef.current.start();
-        setRecordingStatus('recording');
-    } catch (err) {
-        toast({ variant: 'destructive', title: 'Permissão Negada', description: 'A permissão para usar o microfone é necessária.'});
-        console.error("Error accessing microphone:", err);
-    }
-  };
-
-  const stopRecording = () => {
-      if (mediaRecorderRef.current && mediaRecorderRef.current.state === 'recording') {
-        mediaRecorderRef.current.stop();
-      }
-      if(audioStreamRef.current) {
-        audioStreamRef.current.getTracks().forEach(track => track.stop());
-        audioStreamRef.current = null;
-      }
-  };
-  
 
   const renderMessageContent = (content: string) => {
     const whatsappLink = `https://wa.me/${systemSettings.supportWhatsapp}`;
@@ -315,7 +247,7 @@ export default function AiChatDialog() {
                   )}
                 </div>
               ))}
-               {(isLoading || recordingStatus === 'transcribing') && (
+               {isLoading && (
                  <div className="flex items-start gap-2 justify-start">
                      <Avatar className="h-8 w-8 bg-muted border">
                         <AvatarFallback className="bg-transparent"><Bot className="h-5 w-5 text-primary"/></AvatarFallback>
@@ -337,28 +269,15 @@ export default function AiChatDialog() {
               ref={inputRef}
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder={recordingStatus === 'recording' ? 'Gravando...' : (recordingStatus === 'transcribing' ? 'Transcrevendo...' : "Pressione e segure para falar")}
-              disabled={isLoading || recordingStatus !== 'idle'}
+              placeholder="Pergunte algo..."
+              disabled={isLoading}
               className="h-9 bg-white text-black placeholder:text-gray-500"
             />
-            <Button 
-                type="button" 
-                size="icon" 
-                className={cn("h-9 w-9", recordingStatus === 'recording' && "animate-pulse")}
-                disabled={isLoading || recordingStatus === 'transcribing'}
-                onMouseDown={startRecording}
-                onMouseUp={stopRecording}
-                onTouchStart={startRecording}
-                onTouchEnd={stopRecording}
-                style={{ backgroundColor: '#ffd7bc' }}
-            >
-                <Mic className="h-4 w-4" style={{ color: '#471a1e' }} />
-            </Button>
             <Button 
                 type="submit" 
                 size="icon" 
                 className="h-9 w-9" 
-                disabled={isLoading || !input.trim() || recordingStatus !== 'idle'}
+                disabled={isLoading || !input.trim()}
                 style={{ backgroundColor: '#ffd7bc' }}
             >
               <Send className="h-4 w-4" style={{ color: '#471a1e' }} />
@@ -368,3 +287,4 @@ export default function AiChatDialog() {
     </Card>
   );
 }
+
