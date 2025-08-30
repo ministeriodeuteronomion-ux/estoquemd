@@ -61,16 +61,16 @@ export default function AiChatDialog() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const scrollAreaRef = useRef<HTMLDivElement>(null);
+  const scrollAreaViewportRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const { systemSettings, stockItems, fetchItems, fetchMovements } = useStore();
 
   const scrollToBottom = () => {
     setTimeout(() => {
-        if (scrollAreaRef.current) {
-            scrollAreaRef.current.scrollTop = scrollAreaRef.current.scrollHeight;
+        if (scrollAreaViewportRef.current) {
+            scrollAreaViewportRef.current.scrollTop = scrollAreaViewportRef.current.scrollHeight;
         }
-    }, 50); // Delay to allow DOM to update
+    }, 50);
   }
 
   useEffect(() => {
@@ -79,7 +79,7 @@ export default function AiChatDialog() {
 
   useEffect(() => {
     inputRef.current?.focus();
-  }, [isLoading, messages.length]);
+  }, [isLoading]);
 
 
   const handleSubmit = async (e: React.FormEvent, messageContent?: string) => {
@@ -146,8 +146,8 @@ export default function AiChatDialog() {
         </CardHeader>
         
         <CardContent className="flex-1 p-0">
-          <ScrollArea className="h-full">
-             <div ref={scrollAreaRef} className="p-4 space-y-4 h-full overflow-y-auto">
+          <ScrollArea className="h-full" viewportRef={scrollAreaViewportRef}>
+            <div className="p-4 space-y-4">
               {messages.length === 0 && (
                 <div className="text-center text-sm text-muted-foreground py-8">
                   <p>Como posso ajudar com o estoque hoje?</p>
