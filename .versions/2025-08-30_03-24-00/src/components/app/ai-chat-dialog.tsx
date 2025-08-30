@@ -1,0 +1,169 @@
+
+'use client';
+
+import { useState, useRef, useEffect } from 'react';
+import { Button } from '@/components/ui/button';
+import { Card, CardHeader, CardTitle, CardContent, CardFooter, CardDescription } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Bot, Send, Loader, User } from 'lucide-react';
+import { chatFlow } from '@/ai/flows/chat-flow';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { Avatar, AvatarFallback } from '../ui/avatar';
+import { cn } from '@/lib/utils';
+import ReactMarkdown from 'react-markdown';
+import { useStore } from '@/lib/store';
+import Image from 'next/image';
+import { Logo } from './logo';
+
+
+type Message = {
+    role: 'user' | 'model';
+    content: string;
+};
+
+export default function AiChatDialog() {
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [input, setInput] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const scrollAreaRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const { systemSettings } = useStore();
+
+  const scrollToBottom = () => {
+     if (scrollAreaRef.current) {
+        // We need to use the viewport element inside the scrollarea
+        const viewport = scrollAreaRef.current.querySelector('div');
+        if(viewport) {
+           viewport.scrollTop = viewport.scrollHeight;
+        }
+    }
+  }
+
+  useEffect(() => {
+    scrollToBottom();
+  }, [messages]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!input.trim() || isLoading) return;
+
+    const userMessage: Message = { role: 'user', content: input };
+    setMessages(prev => [...prev, userMessage]);
+    setInput('');
+    setIsLoading(true);
+
+    // Focus input right after sending
+    inputRef.current?.focus();
+
+    try {
+        const response = await chatFlow({
+            history: messages,
+            message: input,
+        });
+
+        const modelMessage: Message = { role: 'model', content: response };
+        setMessages(prev => [...prev, modelMessage]);
+
+    } catch (error) {
+      const errorMessage: Message = { role: 'model', content: "Ocorreu um erro. Por favor, tente novamente." };
+      setMessages(prev => [...prev, errorMessage]);
+      console.error(error);
+    } finally {
+        setIsLoading(false);
+        // Ensure focus is back on the input after getting a response
+        inputRef.current?.focus();
+    }
+  };
+
+  return (
+    <Card className="flex flex-col h-[60vh] max-h-[500px] w-full shadow-xl border-none overflow-visible">
+        <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2">
+            <div className="bg-background p-1.5 rounded-full border shadow-lg">
+                {systemSettings.logoUrl ? (
+                    <Image src={systemSettings.logoUrl} alt="Logo" width={64} height={64} className="h-16 w-16" />
+                ) : (
+                    <Logo className="h-16 w-16 text-primary" />
+                )}
+            </div>
+        </div>
+        <CardHeader className="flex flex-row items-center justify-between p-4 border-b text-center pt-12">
+            <div className="w-full">
+                <CardTitle className="flex items-center justify-center gap-2 text-lg font-heading">
+                    <Bot className="h-5 w-5" /> Mathétes
+                </CardTitle>
+                <CardDescription className="text-xs">Seu Agente de Gestão de Estoque</CardDescription>
+            </div>
+        </CardHeader>
+        
+        <CardContent className="flex-1 p-0">
+          <ScrollArea className="h-full" viewportRef={scrollAreaRef}>
+            <div className="p-4 space-y-4">
+              {messages.length === 0 && (
+                <div className="text-center text-sm text-muted-foreground py-8">
+                  Pergunte-me qualquer coisa sobre seu inventário!
+                </div>
+              )}
+              {messages.map((message, index) => (
+                <div
+                  key={index}
+                  className={cn(
+                    'flex items-start gap-3',
+                    message.role === 'user' ? 'justify-end' : 'justify-start'
+                  )}
+                >
+                  {message.role === 'model' && (
+                    <Avatar className="h-8 w-8 bg-primary/10 text-primary">
+                      <AvatarFallback><Bot className="h-4 w-4"/></AvatarFallback>
+                    </Avatar>
+                  )}
+                  <div
+                    className={cn(
+                      'p-3 rounded-lg max-w-sm prose prose-sm dark:prose-invert',
+                      message.role === 'user'
+                        ? 'bg-primary text-primary-foreground'
+                        : 'bg-muted'
+                    )}
+                  >
+                    <ReactMarkdown components={{ p: ({node, ...props}) => <p className="m-0" {...props} /> }}>
+                      {message.content}
+                    </ReactMarkdown>
+                  </div>
+                   {message.role === 'user' && (
+                    <Avatar className="h-8 w-8">
+                      <AvatarFallback><User className="h-4 w-4"/></AvatarFallback>
+                    </Avatar>
+                  )}
+                </div>
+              ))}
+               {isLoading && (
+                 <div className="flex items-start gap-3 justify-start">
+                     <Avatar className="h-8 w-8 bg-primary/10 text-primary">
+                        <AvatarFallback><Bot className="h-4 w-4"/></AvatarFallback>
+                      </Avatar>
+                      <div className="p-3 rounded-lg bg-muted flex items-center">
+                          <Loader className="h-5 w-5 animate-spin"/>
+                      </div>
+                  </div>
+               )}
+             </div>
+          </ScrollArea>
+        </CardContent>
+
+        <CardFooter className="p-4 border-t">
+          <form onSubmit={handleSubmit} className="w-full flex items-center gap-2">
+            <Input
+              ref={inputRef}
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              placeholder="Pergunte algo..."
+              disabled={isLoading}
+              autoFocus
+            />
+            <Button type="submit" size="icon" disabled={isLoading || !input.trim()}>
+              <Send className="h-4 w-4" />
+            </Button>
+          </form>
+        </CardFooter>
+    </Card>
+  );
+}
