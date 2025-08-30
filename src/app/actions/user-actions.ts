@@ -6,7 +6,7 @@
  */
 
 import { getAuth } from 'firebase-admin/auth';
-import { adminApp } from '@/lib/firebase-admin';
+import { getAdminApp } from '@/lib/firebase-admin';
 import { db } from '@/lib/firebase';
 import { doc, updateDoc } from "firebase/firestore";
 
@@ -24,6 +24,7 @@ interface SetRoleInput {
 export async function setUserRole(input: SetRoleInput): Promise<{ success: boolean; message?: string }> {
   try {
     const { uid, role } = input;
+    const adminApp = getAdminApp();
     const auth = getAuth(adminApp);
 
     // 1. Define o Custom Claim no Firebase Auth
@@ -50,6 +51,7 @@ interface ResetPasswordInput {
 
 export async function resetPassword({ userId, newPassword }: ResetPasswordInput) {
     try {
+        const adminApp = getAdminApp();
         const auth = getAuth(adminApp);
         await auth.updateUser(userId, {
             password: newPassword,

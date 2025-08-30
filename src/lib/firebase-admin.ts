@@ -6,27 +6,37 @@
 import admin from 'firebase-admin';
 import { config } from 'dotenv';
 
-// Carrega as variáveis de ambiente do arquivo .env
-config();
+config(); // Carrega as variáveis de ambiente do arquivo .env
 
-// Evita a re-inicialização em ambientes de hot-reload
-if (!admin.apps.length) {
-  try {
+let adminApp: admin.app.App;
+
+function initializeAdminApp() {
     const privateKey = process.env.FIREBASE_PRIVATE_KEY;
     if (!privateKey) {
         throw new Error("A variável de ambiente FIREBASE_PRIVATE_KEY não está definida.");
     }
-    admin.initializeApp({
-      credential: admin.credential.cert({
+     if (!process.env.FIREBASE_PROJECT_ID) {
+        throw new Error("A variável de ambiente FIREBASE_PROJECT_ID não está definida.");
+    }
+     if (!process.env.FIREBASE_CLIENT_EMAIL) {
+        throw new Error("A variável de ambiente FIREBASE_CLIENT_EMAIL não está definida.");
+    }
+
+    const serviceAccount = {
         projectId: process.env.FIREBASE_PROJECT_ID,
         clientEmail: process.env.FIREBASE_CLIENT_EMAIL,
-        privateKey: privateKey.replace(/\\n/g, '\n'), // Formata a chave privada
-      }),
+        privateKey: privateKey.replace(/\\n/g, '\n'),
+    };
+
+    adminApp = admin.initializeApp({
+        credential: admin.credential.cert(serviceAccount),
     });
     console.log('Firebase Admin SDK inicializado com sucesso.');
-  } catch (error: any) {
-    console.error('Erro ao inicializar Firebase Admin SDK:', error.message);
-  }
 }
 
-export const adminApp = admin.app();
+export function getAdminApp(): admin.app.App {
+    if (!admin.apps.length) {
+        initializeAdminApp();
+    }
+    return admin.apps[0];
+}
