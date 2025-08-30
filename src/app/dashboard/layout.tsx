@@ -257,7 +257,7 @@ export default function DashboardLayout({
       </Sidebar>
       <SidebarInset>
          <div className="relative flex flex-col min-h-screen">
-            <header className="flex h-14 items-center gap-4 border-b bg-[#471a1e] px-4 lg:h-[60px] lg:px-6">
+            <header className="flex h-14 items-center gap-4 bg-transparent px-4 lg:h-[60px] lg:px-6">
                 <div className="w-full flex-1">
                     {/* Can add a global search here if needed */}
                 </div>
@@ -371,7 +371,7 @@ export default function DashboardLayout({
                 {children}
             </main>
 
-            <footer className="py-4 text-center text-xs bg-transparent text-[#471a1e]">
+            <footer className="py-4 text-center text-xs text-[#471a1e]">
                 © 2025 Ministério Deuteronómion - Todos os direitos reservados
             </footer>
 
