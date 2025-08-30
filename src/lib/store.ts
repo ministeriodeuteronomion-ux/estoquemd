@@ -230,15 +230,16 @@ export const useStore = create<StoreState>()((set, get) => ({
     },
     addStockItem: async (item, initialQuantity) => {
         try {
-            const itemData: Omit<StockItem, 'id'> = { ...item, quantity: initialQuantity };
+            const itemData = { ...item, quantity: initialQuantity };
+            let imageUrl = itemData.imageUrl;
 
-            if (itemData.imageUrl && itemData.imageUrl.startsWith('data:image')) {
-                const blob = dataURLtoBlob(itemData.imageUrl);
+            if (imageUrl && imageUrl.startsWith('data:image')) {
+                const blob = dataURLtoBlob(imageUrl);
                 if (blob) {
-                    const tempId = `temp_${Date.now()}`; // Use a temporary ID for file naming
+                    const tempId = `temp_${Date.now()}`;
                     const storageRef = ref(storage, `itens/${tempId}_${item.name.replace(/\s+/g, '_')}`);
                     const snapshot = await uploadBytes(storageRef, blob);
-                    itemData.imageUrl = await getDownloadURL(snapshot.ref);
+                    imageUrl = await getDownloadURL(snapshot.ref);
                 }
             }
             
@@ -247,18 +248,38 @@ export const useStore = create<StoreState>()((set, get) => ({
                 categoria: itemData.category,
                 qtd: itemData.quantity,
                 unidade: itemData.unit,
-                local: itemData.location,
+                local: itemData.location || '',
                 minimumQuantity: itemData.minimumQuantity,
-                expirationDate: itemData.expirationDate,
-                imageUrl: itemData.imageUrl,
+                expirationDate: itemData.expirationDate || null,
+                imageUrl: imageUrl,
                 dataAiHint: itemData.dataAiHint,
+                createdAt: serverTimestamp(),
+                updatedAt: serverTimestamp(),
             };
 
             const docRef = await addDoc(collection(db, 'itens'), firestoreData);
+            
+            const finalItem: StockItem = {
+                ...itemData,
+                id: docRef.id,
+                imageUrl: imageUrl,
+                quantity: initialQuantity,
+            };
+            
             set(produce((state: StoreState) => {
-                state.stockItems.push({ ...itemData, id: docRef.id });
+                state.stockItems.push(finalItem);
                 state.stockItems.sort((a, b) => a.name.localeCompare(b.name));
             }));
+
+            if(initialQuantity > 0){
+                await get().addMovement({
+                    itemId: docRef.id,
+                    itemName: itemData.name,
+                    type: 'entry',
+                    quantity: initialQuantity,
+                });
+            }
+
         } catch (error) {
             console.error("Error adding stock item:", error);
         }
@@ -266,25 +287,27 @@ export const useStore = create<StoreState>()((set, get) => ({
     updateStockItem: async (item) => {
         try {
             const { id, ...itemData } = item;
+            let imageUrl = itemData.imageUrl;
             
-            if (itemData.imageUrl && itemData.imageUrl.startsWith('data:image')) {
-                const blob = dataURLtoBlob(itemData.imageUrl);
+            if (imageUrl && imageUrl.startsWith('data:image')) {
+                const blob = dataURLtoBlob(imageUrl);
                 if(blob){
                     const storageRef = ref(storage, `itens/${id}_${item.name.replace(/\s+/g, '_')}`);
                     const snapshot = await uploadBytes(storageRef, blob);
-                    itemData.imageUrl = await getDownloadURL(snapshot.ref);
+                    imageUrl = await getDownloadURL(snapshot.ref);
                 }
             }
             
             const firestoreData = {
                 nome: itemData.name,
                 categoria: itemData.category,
-                qtd: itemData.quantity,
+                // A quantidade não é atualizada aqui, apenas através de movimentações
                 unidade: itemData.unit,
-                local: itemData.location,
+                local: itemData.location || '',
                 minimumQuantity: itemData.minimumQuantity,
-                expirationDate: itemData.expirationDate,
-                imageUrl: itemData.imageUrl,
+                expirationDate: itemData.expirationDate || null,
+                imageUrl: imageUrl,
+                updatedAt: serverTimestamp(),
             };
 
             const itemRef = doc(db, 'itens', id);
@@ -293,7 +316,8 @@ export const useStore = create<StoreState>()((set, get) => ({
             set(produce((state: StoreState) => {
                 const index = state.stockItems.findIndex(i => i.id === id);
                 if(index !== -1) {
-                    state.stockItems[index] = { ...itemData, id };
+                    // Mantém a quantidade do estado, atualiza o resto
+                    state.stockItems[index] = { ...state.stockItems[index], ...itemData, imageUrl };
                     state.stockItems.sort((a, b) => a.name.localeCompare(b.name));
                 }
             }));
