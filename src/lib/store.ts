@@ -10,7 +10,6 @@ import { ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage
 export type StockItem = {
     id: string;
     imageUrl: string;
-    dataAiHint: string;
     name: string;
     category: string;
     quantity: number;
@@ -118,8 +117,8 @@ type StoreState = {
   movementDialogState: MovementDialogState;
 
   fetchItems: () => Promise<void>;
-  addStockItem: (itemData: Omit<StockItem, 'id' | 'quantity' | 'imageUrl' | 'dataAiHint'>, initialQuantity: number) => Promise<void>;
-  updateStockItem: (item: StockItem) => Promise<void>;
+  addStockItem: (itemData: Omit<StockItem, 'id' | 'quantity' | 'imageUrl'>, initialQuantity: number, imageFile: File | null) => Promise<void>;
+  updateStockItem: (item: StockItem, imageFile: File | null) => Promise<void>;
   deleteStockItem: (id: string) => Promise<void>;
   
   fetchMovements: () => Promise<void>;
@@ -147,22 +146,6 @@ type StoreState = {
   updateSystemSettings: (settings: Partial<SystemSettings>) => Promise<void>;
   setMovementDialogState: (state: Partial<MovementDialogState>) => void;
 };
-
-// Helper to convert data URL to Blob
-const dataURLtoBlob = (dataurl: string) => {
-    const arr = dataurl.split(',');
-    if (arr.length < 2) return null;
-    const mimeMatch = arr[0].match(/:(.*?);/);
-    if (!mimeMatch) return null;
-    const mime = mimeMatch[1];
-    const bstr = atob(arr[1]);
-    let n = bstr.length;
-    const u8arr = new Uint8Array(n);
-    while (n--) {
-        u8arr[n] = bstr.charCodeAt(n);
-    }
-    return new Blob([u8arr], { type: mime });
-}
 
 
 const translateStatus = (status: UserStatus): string => {
@@ -217,34 +200,31 @@ export const useStore = create<StoreState>()((set, get) => ({
             console.error("Error fetching stock items:", error);
         }
     },
-    addStockItem: async (itemData, initialQuantity) => {
-        console.log("Attempting to add stock item with data:", { itemData, initialQuantity });
+    addStockItem: async (itemData, initialQuantity, imageFile) => {
         try {
+            let imageUrl = `https://picsum.photos/seed/${Date.now()}/400/400`;
+
+            if (imageFile) {
+                const storageRef = ref(storage, `items/item_${Date.now()}_${imageFile.name}`);
+                const snapshot = await uploadBytes(storageRef, imageFile);
+                imageUrl = await getDownloadURL(snapshot.ref);
+            }
+
             const firestoreData = {
-                name: itemData.name,
-                category: itemData.category,
+                ...itemData,
                 quantity: initialQuantity,
-                unit: itemData.unit,
-                minimumQuantity: itemData.minimumQuantity,
-                location: itemData.location || null,
-                expirationDate: itemData.expirationDate || null,
-                imageUrl: '',
-                dataAiHint: '',
+                imageUrl,
                 createdAt: serverTimestamp(),
                 updatedAt: serverTimestamp(),
             };
             
-            console.log("Final data being sent to Firestore:", firestoreData);
-
             const docRef = await addDoc(collection(db, 'items'), firestoreData);
-            console.log("Firestore document successfully written with ID:", docRef.id);
             
             const finalItem: StockItem = {
                 id: docRef.id,
                 ...itemData,
                 quantity: initialQuantity,
-                imageUrl: firestoreData.imageUrl,
-                dataAiHint: '',
+                imageUrl,
             };
             
             set(produce((state: StoreState) => {
@@ -262,22 +242,28 @@ export const useStore = create<StoreState>()((set, get) => ({
             }
 
         } catch (error) {
-            console.error("!!! FIRESTORE SAVE ERROR !!!:", error);
+            console.error("Error saving stock item to Firestore:", error);
         }
     },
-   updateStockItem: async (item) => {
+   updateStockItem: async (item, imageFile) => {
         try {
             const { id, ...itemData } = item;
             
+            let imageUrl = item.imageUrl;
+            if (imageFile) {
+                const storageRef = ref(storage, `items/item_${id}_${imageFile.name}`);
+                const snapshot = await uploadBytes(storageRef, imageFile);
+                imageUrl = await getDownloadURL(snapshot.ref);
+            }
+
             const firestoreData = {
                 ...itemData,
+                imageUrl,
                 updatedAt: serverTimestamp(),
             };
             
-            // Do not update the quantity or image URL directly on edit
             delete (firestoreData as any).quantity;
-            delete (firestoreData as any).imageUrl;
-
+            
             const itemRef = doc(db, 'items', id);
             await updateDoc(itemRef, firestoreData as any);
 
@@ -285,8 +271,7 @@ export const useStore = create<StoreState>()((set, get) => ({
                 const index = state.stockItems.findIndex(i => i.id === id);
                 if(index !== -1) {
                     const originalQuantity = state.stockItems[index].quantity;
-                    const originalImageUrl = state.stockItems[index].imageUrl;
-                    state.stockItems[index] = { ...item, quantity: originalQuantity, imageUrl: originalImageUrl };
+                    state.stockItems[index] = { ...item, quantity: originalQuantity, imageUrl };
                     state.stockItems.sort((a, b) => a.name.localeCompare(b.name));
                 }
             }));

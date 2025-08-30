@@ -2,10 +2,10 @@
 'use client';
 
 import Image from 'next/image';
-import { PlusCircle, MoreHorizontal, File, Upload, Camera, X, Share2, FileText, FileDown, ArrowUpCircle, ArrowDownCircle, LayoutGrid, Download, CalendarIcon, Loader2 } from 'lucide-react';
+import { PlusCircle, MoreHorizontal, File, Upload, Camera, X, Share2, FileText, FileDown, ArrowUpCircle, ArrowDownCircle, LayoutGrid, Download, Calendar as CalendarIcon, Loader2 } from 'lucide-react';
 import { useState, useRef, useEffect } from 'react';
 import { useStore } from '@/lib/store';
-import type { StockItem, ManagementItem } from '@/lib/store';
+import type { StockItem } from '@/lib/store';
 import { format } from 'date-fns';
 
 import { Badge } from '@/components/ui/badge';
@@ -74,6 +74,22 @@ import { Logo } from '@/components/app/logo';
 import { identifyItemFlow } from '@/ai/flows/identify-item-flow';
 
 
+const dataURLtoBlob = (dataurl: string) => {
+    const arr = dataurl.split(',');
+    if (arr.length < 2) return null;
+    const mimeMatch = arr[0].match(/:(.*?);/);
+    if (!mimeMatch) return null;
+    const mime = mimeMatch[1];
+    const bstr = atob(arr[1]);
+    let n = bstr.length;
+    const u8arr = new Uint8Array(n);
+    while (n--) {
+        u8arr[n] = bstr.charCodeAt(n);
+    }
+    return new Blob([u8arr], { type: mime });
+}
+
+
 export default function DashboardPage() {
   const { 
     stockItems, 
@@ -97,7 +113,6 @@ export default function DashboardPage() {
   const [deletingItem, setDeletingItem] = useState<StockItem | null>(null);
   const [isDeleteDialogOpen, setDeleteDialogOpen] = useState(false);
   
-  // States for the form fields
   const [itemName, setItemName] = useState('');
   const [itemCategory, setItemCategory] = useState('');
   const [itemUnit, setItemUnit] = useState('');
@@ -105,6 +120,7 @@ export default function DashboardPage() {
   const [itemQuantity, setItemQuantity] = useState(0);
   const [itemMinimumQuantity, setItemMinimumQuantity] = useState(0);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [imageFile, setImageFile] = useState<File | null>(null);
   const [expirationDate, setExpirationDate] = useState<Date | undefined>(undefined);
 
   const [isIdentifying, setIsIdentifying] = useState(false);
@@ -161,6 +177,7 @@ export default function DashboardPage() {
     setItemQuantity(0);
     setItemMinimumQuantity(0);
     setImagePreview(null);
+    setImageFile(null);
     setExpirationDate(undefined);
     setIsIdentifying(false);
     setShowCamera(false);
@@ -188,8 +205,14 @@ export default function DashboardPage() {
 
   const handleImageSelection = async (dataUrl: string) => {
     setImagePreview(dataUrl);
+
+    const blob = dataURLtoBlob(dataUrl);
+    if (blob) {
+      setImageFile(new File([blob], `item_image_${Date.now()}`, { type: blob.type }));
+    }
+
     setIsIdentifying(true);
-    setItemName(''); // Clear previous name
+    setItemName('');
     try {
       const result = await identifyItemFlow({ photoDataUri: dataUrl });
       if (result.itemName) {
@@ -216,6 +239,7 @@ export default function DashboardPage() {
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
+      setImageFile(file);
       const reader = new FileReader();
       reader.onloadend = () => {
         handleImageSelection(reader.result as string);
@@ -254,10 +278,9 @@ export default function DashboardPage() {
       name: itemName,
       category: itemCategory,
       unit: itemUnit,
-      location: itemLocation,
+      location: itemLocation || undefined,
       minimumQuantity: itemMinimumQuantity,
-      imageUrl: imagePreview,
-      expirationDate: expirationDate?.toISOString(),
+      expirationDate: expirationDate?.toISOString() || undefined,
     };
     
     if (isEditing && editingItem) {
@@ -266,13 +289,13 @@ export default function DashboardPage() {
             ...itemData,
             imageUrl: imagePreview || editingItem.imageUrl,
         };
-        updateStockItem(updatedItem);
+        updateStockItem(updatedItem, imageFile);
         toast({
             title: 'Sucesso!',
             description: `Item "${updatedItem.name}" atualizado.`,
         });
     } else {
-        addStockItem({ ...itemData, imageUrl: itemData.imageUrl || '' }, itemQuantity);
+        addStockItem({ ...itemData }, itemQuantity, imageFile);
         toast({
             title: 'Sucesso!',
             description: `Item "${itemData.name}" adicionado ao estoque.`,
@@ -374,7 +397,7 @@ export default function DashboardPage() {
     const doc = new jsPDF();
     const pageWidth = doc.internal.pageSize.getWidth();
     const pageHeight = doc.internal.pageSize.getHeight();
-    const generationDate = `Gerado em: ${new Date().toLocaleString()}`;
+    const generationDate = format(new Date(), 'dd/MM/yyyy HH:mm:ss');
 
     if (systemSettings.logoUrl) {
       try {
@@ -412,7 +435,7 @@ export default function DashboardPage() {
         // Footer
         doc.setFontSize(8);
         doc.setTextColor(150);
-        doc.text(generationDate, pageWidth - 15, pageHeight - 10, { align: 'right' });
+        doc.text(`Gerado em: ${generationDate}`, data.settings.margin.left, pageHeight - 10);
       }
     });
 
@@ -481,6 +504,9 @@ export default function DashboardPage() {
                 </div>
               <DialogHeader className="pt-8 text-center">
                 <DialogTitle className="font-heading text-2xl">{isEditing ? 'Editar Item' : 'Adicionar Novo Item'}</DialogTitle>
+                 <DialogDescription>
+                  Preencha os detalhes do item abaixo para adicioná-lo ao estoque.
+                </DialogDescription>
               </DialogHeader>
               <form onSubmit={handleItemSubmit} className="grid auto-rows-max items-start gap-4">
                  <div className="space-y-2">
@@ -492,7 +518,10 @@ export default function DashboardPage() {
                                 variant="destructive"
                                 size="icon"
                                 className="absolute top-2 right-2 h-6 w-6 opacity-0 group-hover:opacity-100"
-                                onClick={() => setImagePreview(null)}
+                                onClick={() => {
+                                    setImagePreview(null);
+                                    setImageFile(null);
+                                }}
                             >
                                 <X className="h-4 w-4"/>
                             </Button>
@@ -754,13 +783,13 @@ export default function DashboardPage() {
                             height="40"
                             src={thumbnailSrc}
                             width="40"
-                            data-ai-hint={item.dataAiHint}
                           />
                         </button>
                       </DialogTrigger>
                       <DialogContent className="sm:max-w-md">
                         <DialogHeader>
                           <DialogTitle>{item.name}</DialogTitle>
+                           <DialogDescription>Visualização da imagem do item.</DialogDescription>
                         </DialogHeader>
                         <div className="mt-4">
                            <Image
@@ -769,7 +798,6 @@ export default function DashboardPage() {
                             height={400}
                             src={item.imageUrl}
                             width={400}
-                            data-ai-hint={item.dataAiHint}
                           />
                         </div>
                       </DialogContent>
