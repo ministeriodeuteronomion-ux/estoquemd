@@ -110,23 +110,23 @@ function NavMenu({ inSheet = false }: { inSheet?: boolean }) {
             </Link>
           </SidebarMenuButton>
         </SidebarMenuItem>
-         <SidebarMenuItem>
-          <SidebarMenuButton asChild className={menuItemClass} tooltip={menuNames.management}>
-            <Link href="/dashboard/management">
-              <Archive className={iconClass} />
-              <span>{menuNames.management}</span>
-            </Link>
-          </SidebarMenuButton>
-        </SidebarMenuItem>
       </SidebarMenu>
 
       {isAdmin && (
         <>
           <div className="mx-4 my-2 border-t group-data-[collapsible=icon]:hidden"></div>
-          <span className="px-5 py-2 text-xs font-semibold text-muted-foreground group-data-[collapsible=icon]:hidden">
+          <span className="px-5 mt-2 mb-1 text-xs font-semibold text-muted-foreground group-data-[collapsible=icon]:hidden">
             {menuNames.adminArea}
           </span>
           <SidebarMenu>
+            <SidebarMenuItem>
+                <SidebarMenuButton asChild className={menuItemClass} tooltip={menuNames.management}>
+                    <Link href="/dashboard/management">
+                    <Archive className={iconClass} />
+                    <span>{menuNames.management}</span>
+                    </Link>
+                </SidebarMenuButton>
+            </SidebarMenuItem>
             <SidebarMenuItem>
                <SidebarMenuButton asChild className={menuItemClass} tooltip={menuNames.users}>
                  <Link href="/dashboard/admin/users">
