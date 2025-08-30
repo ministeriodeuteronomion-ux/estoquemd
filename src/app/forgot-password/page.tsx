@@ -106,7 +106,7 @@ export default function ForgotPasswordPage() {
                   id="email"
                   type="email"
                   name="email"
-                  placeholder="m@example.com"
+                  placeholder="seu@email.com"
                   required
                 />
               </div>
