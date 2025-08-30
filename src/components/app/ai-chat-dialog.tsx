@@ -33,7 +33,6 @@ export default function AiChatDialog() {
 
   const scrollToBottom = () => {
      if (scrollAreaRef.current) {
-        // We need to use the viewport element inside the scrollarea
         const viewport = scrollAreaRef.current.querySelector('div');
         if(viewport) {
            viewport.scrollTop = viewport.scrollHeight;
@@ -45,6 +44,13 @@ export default function AiChatDialog() {
     scrollToBottom();
   }, [messages]);
 
+  useEffect(() => {
+    // Refocus the input whenever the loading state changes, or when a new message arrives.
+    // This ensures the user can always keep typing.
+    inputRef.current?.focus();
+  }, [isLoading, messages]);
+
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!input.trim() || isLoading) return;
@@ -53,10 +59,7 @@ export default function AiChatDialog() {
     setMessages(prev => [...prev, userMessage]);
     setInput('');
     setIsLoading(true);
-
-    // Focus input right after sending
-    inputRef.current?.focus();
-
+    
     try {
         const response = await chatFlow({
             history: messages.map(({role, content}) => ({role, content})), // Pass only role and content
@@ -72,8 +75,6 @@ export default function AiChatDialog() {
       console.error(error);
     } finally {
         setIsLoading(false);
-        // Ensure focus is back on the input after getting a response
-        inputRef.current?.focus();
     }
   };
 
@@ -167,7 +168,6 @@ export default function AiChatDialog() {
               onChange={(e) => setInput(e.target.value)}
               placeholder="Pergunte algo..."
               disabled={isLoading}
-              autoFocus
             />
             <Button type="submit" size="icon" disabled={isLoading || !input.trim()}>
               <Send className="h-4 w-4" />
