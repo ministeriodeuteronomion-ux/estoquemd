@@ -5,7 +5,7 @@ import { useState, useRef, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardContent, CardFooter, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Bot, Send, User, ArrowRightLeft, MessageSquare, Mic, Loader2 } from 'lucide-react';
+import { Bot, Send, User, ArrowRightLeft, MessageSquare, Mic } from 'lucide-react';
 import { chatFlow } from '@/ai/flows/chat-flow';
 import { transcribeAudioFlow } from '@/ai/flows/transcribe-audio-flow';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -153,6 +153,28 @@ export default function AiChatDialog() {
         mediaRecorderRef.current.ondataavailable = (event) => {
             audioChunksRef.current.push(event.data);
         };
+
+        mediaRecorderRef.current.onstop = async () => {
+            const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
+            const reader = new FileReader();
+            reader.readAsDataURL(audioBlob);
+            reader.onloadend = async () => {
+                const base64Audio = reader.result as string;
+                setRecordingStatus('transcribing');
+                try {
+                    const { text } = await transcribeAudioFlow({ audioDataUri: base64Audio });
+                    if(text) {
+                       setInput(text); // Set input with transcribed text
+                       await handleSendMessage(text); // Automatically send it
+                    }
+                } catch (error) {
+                    toast({ variant: 'destructive', title: 'Erro na Transcrição', description: 'Não foi possível transcrever o áudio.'});
+                    console.error(error);
+                } finally {
+                    setRecordingStatus('idle');
+                }
+            };
+        };
         
         mediaRecorderRef.current.start();
         setRecordingStatus('recording');
@@ -164,26 +186,6 @@ export default function AiChatDialog() {
 
   const stopRecording = () => {
       if (mediaRecorderRef.current && recordingStatus === 'recording') {
-          mediaRecorderRef.current.onstop = async () => {
-            const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
-            const reader = new FileReader();
-            reader.readAsDataURL(audioBlob);
-            reader.onloadend = async () => {
-                const base64Audio = reader.result as string;
-                setRecordingStatus('transcribing');
-                try {
-                    const { text } = await transcribeAudioFlow({ audioDataUri: base64Audio });
-                    if(text) {
-                       await handleSendMessage(text);
-                    }
-                } catch (error) {
-                    toast({ variant: 'destructive', title: 'Erro na Transcrição', description: 'Não foi possível transcrever o áudio.'});
-                    console.error(error);
-                } finally {
-                    setRecordingStatus('idle');
-                }
-            };
-        };
         mediaRecorderRef.current.stop();
       }
   };
@@ -336,23 +338,19 @@ export default function AiChatDialog() {
               ref={inputRef}
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder={recordingStatus === 'recording' ? "Gravando..." : "Pergunte algo..."}
+              placeholder={recordingStatus === 'recording' ? "Gravando... Fale agora!" : (recordingStatus === 'transcribing' ? 'Transcrevendo...' : "Pergunte algo...")}
               disabled={isLoading || recordingStatus !== 'idle'}
               className="h-9 bg-white text-black placeholder:text-gray-500"
             />
             <Button 
                 type="button" 
                 size="icon" 
-                className="h-9 w-9" 
-                disabled={isLoading}
+                className={cn("h-9 w-9", recordingStatus === 'recording' && "animate-pulse")}
+                disabled={isLoading || recordingStatus === 'transcribing'}
                 onClick={handleMicClick}
                 style={{ backgroundColor: '#ffd7bc' }}
             >
-              {recordingStatus === 'recording' ? (
-                <Loader2 className="h-4 w-4 animate-spin" style={{ color: '#471a1e' }}/>
-              ) : (
                 <Mic className="h-4 w-4" style={{ color: '#471a1e' }} />
-              )}
             </Button>
             <Button 
                 type="submit" 
