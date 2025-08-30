@@ -179,7 +179,7 @@ function SupportMenu({isMobile = false} : {isMobile?: boolean}) {
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>
                     <a href={`mailto:${systemSettings.supportEmail}`} className="flex items-center gap-2 cursor-pointer">
-                        <Mail className="h-4 w-4"/> Email
+                        <Mail className="h-4 w-4"/> E-mail
                     </a>
                 </DropdownMenuItem>
             </DropdownMenuContent>
@@ -257,7 +257,7 @@ export default function DashboardLayout({
       </Sidebar>
       <SidebarInset>
          <div className="relative flex flex-col min-h-screen">
-            <header className="flex h-14 items-center gap-4 border-b bg-transparent px-4 lg:h-[60px] lg:px-6">
+            <header className="flex h-14 items-center gap-4 border-b bg-card/80 backdrop-blur-sm px-4 lg:h-[60px] lg:px-6">
                 <div className="w-full flex-1">
                     {/* Can add a global search here if needed */}
                 </div>
@@ -269,8 +269,8 @@ export default function DashboardLayout({
                                 <AvatarFallback>{currentUser?.name.charAt(0)}</AvatarFallback>
                             </Avatar>
                             <div className="hidden text-left md:grid gap-0.5">
-                                <span className="font-medium text-sm">{currentUser?.name}</span>
-                                <span className="text-xs text-muted-foreground">{currentUser?.role}</span>
+                                <span className="font-medium text-sm text-[#471a1e]">{currentUser?.name}</span>
+                                <span className="text-xs text-[#471a1e]">{currentUser?.role}</span>
                             </div>
                             <ChevronDown className="hidden h-4 w-4 text-muted-foreground md:block" />
                         </Button>
@@ -299,7 +299,7 @@ export default function DashboardLayout({
                                 </DropdownMenuItem>
                                 <DropdownMenuItem asChild>
                                     <a href={`mailto:${systemSettings.supportEmail}`} className="flex items-center gap-2 cursor-pointer">
-                                        <Mail className="h-4 w-4"/> Email
+                                        <Mail className="h-4 w-4"/> E-mail
                                     </a>
                                 </DropdownMenuItem>
                             </DropdownMenuSubContent>
@@ -367,7 +367,7 @@ export default function DashboardLayout({
                 </SheetContent>
             </Sheet>
 
-            <main className="flex-1 flex flex-col gap-4 p-4 lg:gap-6 lg:p-6 lg:pl-12 overflow-x-hidden bg-card/50">
+            <main className="flex-1 flex flex-col gap-4 p-4 lg:gap-6 lg:p-6 lg:pl-12 overflow-x-hidden">
                 {children}
             </main>
 
@@ -404,3 +404,4 @@ export default function DashboardLayout({
     </SidebarProvider>
   );
 }
+
