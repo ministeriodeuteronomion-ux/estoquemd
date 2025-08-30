@@ -26,7 +26,7 @@ export async function sendEmailFlow(input: SendEmailInput) {
     if (!resendApiKey || resendApiKey === 'COLE_SUA_CHAVE_DA_API_RESEND_AQUI') {
         console.warn('Chave da API Resend não configurada. Simulando envio de e-mail.');
         console.log('--- SIMULATING EMAIL ---');
-        console.log(`From: EstoqueMD <onboarding@resend.dev>`);
+        console.log(`From: EstoqueMD <lucio.cardoso@deuteronomion.com>`);
         console.log(`To: ${input.to}`);
         console.log(`Subject: ${input.subject}`);
         console.log('Body (HTML):');
@@ -39,7 +39,7 @@ export async function sendEmailFlow(input: SendEmailInput) {
 
     try {
         const payload = {
-            from: 'EstoqueMD <onboarding@resend.dev>',
+            from: 'EstoqueMD <lucio.cardoso@deuteronomion.com>',
             to: input.to,
             subject: input.subject,
             html: input.html,
