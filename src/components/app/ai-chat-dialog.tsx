@@ -5,7 +5,7 @@ import { useState, useRef, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardContent, CardFooter, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Bot, Send, Loader, User, CornerDownLeft } from 'lucide-react';
+import { Bot, Send, User } from 'lucide-react';
 import { chatFlow } from '@/ai/flows/chat-flow';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Avatar, AvatarFallback } from '../ui/avatar';
@@ -120,7 +120,7 @@ export default function AiChatDialog() {
                   )}
                   <div
                     className={cn(
-                      'p-3 rounded-lg max-w-[80%] prose prose-xs dark:prose-invert',
+                      'p-3 rounded-lg max-w-[80%] text-xs',
                        'group relative',
                       message.role === 'user'
                         ? 'bg-primary text-primary-foreground rounded-br-none'
@@ -131,7 +131,7 @@ export default function AiChatDialog() {
                       {message.content}
                     </ReactMarkdown>
                      <div className={cn(
-                         "text-xs opacity-70 mt-1.5",
+                         "text-[10px] opacity-70 mt-1.5",
                          message.role === 'user' ? 'text-right' : 'text-left'
                      )}>
                         {format(message.timestamp, 'HH:mm')}
