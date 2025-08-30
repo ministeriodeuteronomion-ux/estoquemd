@@ -161,7 +161,7 @@ export default function SignupPage() {
                   </Button>
                 </div>
               </div>
-              <Button type="submit" className={cn("w-full", "btn-primary-gradient")} disabled={isLoading}>
+              <Button type="submit" className="w-full" disabled={isLoading}>
                 {isLoading ? 'Criando conta...' : 'Criar conta'}
               </Button>
             </form>

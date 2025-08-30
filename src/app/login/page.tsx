@@ -182,7 +182,7 @@ export default function LoginPage() {
                         </Button>
                         </div>
                     </div>
-                    <Button type="submit" className={cn("w-full", "btn-primary-gradient")} disabled={isLoading}>
+                    <Button type="submit" className="w-full" disabled={isLoading}>
                     {isLoading ? 'Entrando...' : 'Login'}
                     </Button>
                 </form>

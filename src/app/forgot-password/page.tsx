@@ -110,7 +110,7 @@ export default function ForgotPasswordPage() {
                   required
                 />
               </div>
-              <Button type="submit" className={cn("w-full", "btn-primary-gradient")}>
+              <Button type="submit" className="w-full">
                 Enviar link de recuperação
               </Button>
             </form>
