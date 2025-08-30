@@ -115,7 +115,7 @@ function NavMenu({ inSheet = false }: { inSheet?: boolean }) {
       {isAdmin && (
         <>
           <div className="mx-4 my-2 border-t group-data-[collapsible=icon]:hidden"></div>
-          <span className="px-5 mt-2 mb-1 text-xs font-semibold text-muted-foreground group-data-[collapsible=icon]:hidden">
+          <span className="px-5 text-xs font-semibold text-muted-foreground group-data-[collapsible=icon]:hidden">
             {menuNames.adminArea}
           </span>
           <SidebarMenu>
