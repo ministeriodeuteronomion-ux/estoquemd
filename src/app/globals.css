@@ -83,7 +83,7 @@
   }
   .dark body {
     background-color: hsl(var(--background));
-    background-image: linear-gradient(to bottom, #ed2f36, #ffd7bc);
+    background-image: linear-gradient(to right, #ed2f36, #ffd7bc);
   }
   
   html {
