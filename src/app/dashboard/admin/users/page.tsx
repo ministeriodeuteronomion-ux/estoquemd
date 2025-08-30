@@ -18,7 +18,9 @@ import {
   Share2,
   FileDown,
   FileText,
-  Mail
+  Mail,
+  KeyRound,
+  MessageSquare
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -91,12 +93,26 @@ export default function AdminUsersPage() {
   const [deletingUser, setDeletingUser] = useState<UserType | null>(null);
   const [isDeleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [lowStockAlerts, setLowStockAlerts] = useState(false);
+  const [phone, setPhone] = useState('');
   const { toast } = useToast();
 
   const loggedInUser = useStore.getState().users.find(u => u.email === 'lucio.cardoso@deuteronomion.com');
   const isSuperAdmin = loggedInUser?.role === 'Super Admin';
   const isAdmin = loggedInUser?.role === 'Admin' || isSuperAdmin;
-
+  
+    const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        let value = e.target.value.replace(/\D/g, ''); // Remove all non-digits
+        if (value.length > 11) {
+        value = value.substring(0, 11);
+        }
+        if (value.length > 2) {
+        value = `(${value.substring(0, 2)}) ${value.substring(2)}`;
+        }
+        if (value.length > 9) {
+        value = `${value.substring(0, 10)}-${value.substring(10)}`;
+        }
+        setPhone(value);
+    };
 
   const handleUserSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -105,6 +121,9 @@ export default function AdminUsersPage() {
     const name = formData.get('name') as string;
     const email = formData.get('email') as string;
     const role = formData.get('role') as 'Admin' | 'User';
+    const phoneInput = formData.get('phone') as string;
+    const justDigitsPhone = phoneInput.replace(/\D/g, '');
+
 
     if (!name || !email || !role) {
       toast({
@@ -121,10 +140,10 @@ export default function AdminUsersPage() {
 
     if (editingUser) {
       const updatedPreferences = { ...editingUser.preferences, lowStockEmailAlerts: finalLowStockAlerts };
-      updateUser({ ...editingUser, name, email, role, preferences: updatedPreferences }, loggedInUser);
+      updateUser({ ...editingUser, name, email, role, phone: justDigitsPhone, preferences: updatedPreferences }, loggedInUser);
       toast({ title: 'Usuário atualizado com sucesso!' });
     } else {
-      addUser({ name, email, role, status: 'Active', preferences: { lowStockEmailAlerts: finalLowStockAlerts, newsAndUpdatesEmails: false } }, loggedInUser);
+      addUser({ name, email, role, phone: justDigitsPhone, status: 'Active', preferences: { lowStockEmailAlerts: finalLowStockAlerts, newsAndUpdatesEmails: false } }, loggedInUser);
       toast({ title: 'Usuário criado com sucesso!' });
     }
     setUserDialogOpen(false);
@@ -134,12 +153,14 @@ export default function AdminUsersPage() {
   const openUserDialog = (user: UserType | null) => {
     setEditingUser(user);
     if(user) {
+        setPhone(user.phone || '');
         if(user.role === 'Super Admin'){
             setLowStockAlerts(true);
         } else {
             setLowStockAlerts(user.preferences?.lowStockEmailAlerts || false);
         }
     } else {
+        setPhone('');
         setLowStockAlerts(false); // Default for new users
     }
     setUserDialogOpen(true);
@@ -246,7 +267,7 @@ export default function AdminUsersPage() {
       return;
     }
 
-    const headers = ['Nome', 'E-mail', 'Função', 'Status'];
+    const headers = ['Nome', 'Email', 'Função', 'Status'];
     const csvRows = [
       headers.join(','),
       ...users.map(u =>
@@ -407,6 +428,17 @@ export default function AdminUsersPage() {
                         defaultValue={editingUser?.email}
                         required
                       />
+                    </div>
+                    <div className="grid gap-2">
+                        <Label htmlFor="phone">Telefone</Label>
+                        <Input
+                            id="phone"
+                            name="phone"
+                            value={phone}
+                            onChange={handlePhoneChange}
+                            maxLength={15}
+                            placeholder="(21) 99999-8888"
+                        />
                     </div>
                     <div className="grid gap-2">
                       <Label htmlFor="role">
@@ -590,3 +622,4 @@ export default function AdminUsersPage() {
   );
 }
     
+

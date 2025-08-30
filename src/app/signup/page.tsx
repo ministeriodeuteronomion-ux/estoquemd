@@ -33,6 +33,21 @@ export default function SignupPage() {
   const { systemSettings } = useStore();
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [phone, setPhone] = useState('');
+
+  const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    let value = e.target.value.replace(/\D/g, ''); // Remove all non-digits
+    if (value.length > 11) {
+      value = value.substring(0, 11);
+    }
+    if (value.length > 2) {
+      value = `(${value.substring(0, 2)}) ${value.substring(2)}`;
+    }
+    if (value.length > 9) {
+      value = `${value.substring(0, 10)}-${value.substring(10)}`;
+    }
+    setPhone(value);
+  };
 
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -42,9 +57,11 @@ export default function SignupPage() {
     const name = formData.get('full-name') as string;
     const email = formData.get('email') as string;
     const password = formData.get('password') as string;
-    const phone = formData.get('phone') as string;
+    const phoneInput = formData.get('phone') as string;
 
-    if (!name || !email || !password) {
+    const justDigitsPhone = phoneInput.replace(/\D/g, '');
+
+    if (!name || !email || !password || !justDigitsPhone) {
       toast({
         variant: 'destructive',
         title: 'Campos obrigatórios',
@@ -53,6 +70,17 @@ export default function SignupPage() {
       setIsLoading(false);
       return;
     }
+    
+    if (justDigitsPhone.length < 10 || justDigitsPhone.length > 11) {
+        toast({
+            variant: "destructive",
+            title: "Telefone Inválido",
+            description: "Por favor, insira um número de telefone válido com DDD.",
+        });
+        setIsLoading(false);
+        return;
+    }
+
 
     try {
       // 1. Criar usuário no Firebase Authentication
@@ -63,7 +91,7 @@ export default function SignupPage() {
       const newUser: Omit<User, 'id'> = {
         name,
         email,
-        phone,
+        phone: justDigitsPhone,
         role: 'User',
         status: 'Pending Approval',
         avatarUrl: `https://picsum.photos/seed/${firebaseUser.uid}/100/100`,
@@ -87,7 +115,7 @@ export default function SignupPage() {
                     <ul>
                         <li><strong>Nome:</strong> ${name}</li>
                         <li><strong>Email:</strong> ${email}</li>
-                        <li><strong>Telefone:</strong> ${phone || 'Não informado'}</li>
+                        <li><strong>Telefone:</strong> ${phoneInput}</li>
                     </ul>
                     <p>Por favor, acesse o painel de administração para revisar e aprovar o cadastro.</p>
                 `
@@ -154,7 +182,17 @@ export default function SignupPage() {
               </div>
                <div className="grid gap-2">
                 <Label htmlFor="phone">Telefone (com DDD)</Label>
-                <Input id="phone" name="phone" placeholder="21999998888" required disabled={isLoading} className="bg-white text-black" />
+                 <Input 
+                  id="phone" 
+                  name="phone" 
+                  placeholder="(21) 99999-8888" 
+                  required 
+                  disabled={isLoading} 
+                  className="bg-white text-black"
+                  value={phone}
+                  onChange={handlePhoneChange}
+                  maxLength={15} 
+                />
               </div>
               <div className="grid gap-2">
                 <Label htmlFor="email">E-mail</Label>
