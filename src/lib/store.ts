@@ -118,7 +118,7 @@ type StoreState = {
   movementDialogState: MovementDialogState;
 
   fetchStockItems: () => Promise<void>;
-  addStockItem: (item: Omit<StockItem, 'id'>) => Promise<void>;
+  addStockItem: (item: Omit<StockItem, 'id'>, initialQuantity: number) => Promise<void>;
   updateStockItem: (item: StockItem) => Promise<void>;
   deleteStockItem: (id: string) => Promise<void>;
   
@@ -206,7 +206,7 @@ export const useStore = create<StoreState>()((set, get) => ({
     // --- Stock Items ---
     fetchStockItems: async () => {
         try {
-            const stockCollection = collection(db, 'stockItems');
+            const stockCollection = collection(db, 'itens');
             const snapshot = await getDocs(query(stockCollection, orderBy('name')));
             const items = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as StockItem));
             set({ stockItems: items });
@@ -214,21 +214,21 @@ export const useStore = create<StoreState>()((set, get) => ({
             console.error("Error fetching stock items:", error);
         }
     },
-    addStockItem: async (item) => {
+    addStockItem: async (item, initialQuantity) => {
         try {
-            const itemData: Omit<StockItem, 'id'> = { ...item };
+            const itemData: Omit<StockItem, 'id'> = { ...item, quantity: initialQuantity };
 
             if (itemData.imageUrl && itemData.imageUrl.startsWith('data:image')) {
                 const blob = dataURLtoBlob(itemData.imageUrl);
                 if (blob) {
                     const tempId = `temp_${Date.now()}`; // Use a temporary ID for file naming
-                    const storageRef = ref(storage, `stockItems/${tempId}_${item.name.replace(/\s+/g, '_')}`);
+                    const storageRef = ref(storage, `itens/${tempId}_${item.name.replace(/\s+/g, '_')}`);
                     const snapshot = await uploadBytes(storageRef, blob);
                     itemData.imageUrl = await getDownloadURL(snapshot.ref);
                 }
             }
 
-            const docRef = await addDoc(collection(db, 'stockItems'), itemData);
+            const docRef = await addDoc(collection(db, 'itens'), itemData);
             set(produce((state: StoreState) => {
                 state.stockItems.push({ ...itemData, id: docRef.id });
                 state.stockItems.sort((a, b) => a.name.localeCompare(b.name));
@@ -244,14 +244,14 @@ export const useStore = create<StoreState>()((set, get) => ({
             if (itemData.imageUrl && itemData.imageUrl.startsWith('data:image')) {
                 const blob = dataURLtoBlob(itemData.imageUrl);
                 if(blob){
-                    const storageRef = ref(storage, `stockItems/${id}_${item.name.replace(/\s+/g, '_')}`);
+                    const storageRef = ref(storage, `itens/${id}_${item.name.replace(/\s+/g, '_')}`);
                     const snapshot = await uploadBytes(storageRef, blob);
                     itemData.imageUrl = await getDownloadURL(snapshot.ref);
                 }
             }
 
-            const itemRef = doc(db, 'stockItems', id);
-            await updateDoc(itemRef, itemData);
+            const itemRef = doc(db, 'itens', id);
+            await updateDoc(itemRef, itemData as any);
 
             set(produce((state: StoreState) => {
                 const index = state.stockItems.findIndex(i => i.id === id);
@@ -270,7 +270,7 @@ export const useStore = create<StoreState>()((set, get) => ({
 
         try {
             // Delete from Firestore
-            await deleteDoc(doc(db, 'stockItems', id));
+            await deleteDoc(doc(db, 'itens', id));
 
             // Delete image from Storage if it's a firebase URL
             if (itemToDelete.imageUrl && itemToDelete.imageUrl.includes('firebasestorage.googleapis.com')) {
@@ -307,8 +307,8 @@ export const useStore = create<StoreState>()((set, get) => ({
     addMovement: async (movement) => {
         const batch = writeBatch(db);
 
-        // 1. Update item quantity in stockItems collection
-        const itemRef = doc(db, 'stockItems', movement.itemId);
+        // 1. Update item quantity in itens collection
+        const itemRef = doc(db, 'itens', movement.itemId);
         const itemInState = get().stockItems.find(item => item.id === movement.itemId);
         if (!itemInState) {
             console.error("Item not found in state for movement");
@@ -580,7 +580,7 @@ export const useStore = create<StoreState>()((set, get) => ({
         try {
             const userRef = doc(db, 'users', user.id);
             const {id, ...userData} = user;
-            await updateDoc(userRef, userData);
+            await updateDoc(userRef, userData as any);
 
             set(produce((state: StoreState) => {
                  const index = state.users.findIndex(u => u.id === user.id);
