@@ -1,3 +1,4 @@
+
 /**
  * @fileOverview Configuração do Firebase Admin SDK (lado do servidor).
  * Este arquivo NÃO deve ser importado em componentes do lado do cliente.
@@ -8,9 +9,11 @@ import { config } from 'dotenv';
 
 config(); // Carrega as variáveis de ambiente do arquivo .env
 
-let adminApp: admin.app.App;
+function getAdminApp(): admin.app.App {
+    if (admin.apps.length > 0) {
+        return admin.apps[0];
+    }
 
-function initializeAdminApp() {
     const privateKey = process.env.FIREBASE_PRIVATE_KEY;
     if (!privateKey) {
         throw new Error("A variável de ambiente FIREBASE_PRIVATE_KEY não está definida.");
@@ -28,15 +31,9 @@ function initializeAdminApp() {
         privateKey: privateKey.replace(/\\n/g, '\n'),
     };
 
-    adminApp = admin.initializeApp({
+    return admin.initializeApp({
         credential: admin.credential.cert(serviceAccount),
     });
-    console.log('Firebase Admin SDK inicializado com sucesso.');
 }
 
-export function getAdminApp(): admin.app.App {
-    if (!admin.apps.length) {
-        initializeAdminApp();
-    }
-    return admin.apps[0];
-}
+export { getAdminApp };
