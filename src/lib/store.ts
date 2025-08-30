@@ -117,7 +117,7 @@ type StoreState = {
   systemSettings: SystemSettings;
   movementDialogState: MovementDialogState;
 
-  fetchStockItems: () => Promise<void>;
+  fetchItens: () => Promise<void>;
   addStockItem: (item: Omit<StockItem, 'id'>, initialQuantity: number) => Promise<void>;
   updateStockItem: (item: StockItem) => Promise<void>;
   deleteStockItem: (id: string) => Promise<void>;
@@ -204,7 +204,7 @@ export const useStore = create<StoreState>()((set, get) => ({
     movementDialogState: { isOpen: false, item: null, type: null },
     
     // --- Stock Items ---
-    fetchStockItems: async () => {
+    fetchItens: async () => {
         try {
             const stockCollection = collection(db, 'itens');
             const snapshot = await getDocs(query(stockCollection, orderBy('name')));
