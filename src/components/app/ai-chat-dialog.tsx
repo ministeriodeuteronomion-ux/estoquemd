@@ -29,7 +29,7 @@ export default function AiChatDialog() {
   const [isLoading, setIsLoading] = useState(false);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const { systemSettings } = useStore();
+  const { systemSettings, stockItems } = useStore();
 
   const scrollToBottom = () => {
      if (scrollAreaRef.current) {
@@ -62,6 +62,7 @@ export default function AiChatDialog() {
         const response = await chatFlow({
             history: messages.map(({role, content}) => ({role, content})),
             message: input,
+            stockItems: stockItems,
         });
 
         const modelMessage: Message = { role: 'model', content: response, timestamp: new Date() };
@@ -120,8 +121,8 @@ export default function AiChatDialog() {
                   )}
                   <div
                     className={cn(
-                      'p-3 rounded-lg max-w-[80%] text-xs',
-                       'group relative',
+                      'p-3 rounded-lg max-w-[80%]',
+                       'group relative text-xs',
                       message.role === 'user'
                         ? 'bg-primary text-primary-foreground rounded-br-none'
                         : 'bg-muted text-foreground rounded-bl-none'
