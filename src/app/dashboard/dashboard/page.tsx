@@ -38,7 +38,7 @@ import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import Image from 'next/image';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
@@ -59,6 +59,13 @@ type ActiveFilter = {
     type: 'lowStock' | 'expiringSoon' | 'category';
     value: string;
     label: string;
+}
+
+type ChartConfig = {
+    [key: string]: {
+        label: string;
+        color: string;
+    }
 }
 
 export default function DashboardPage() {
@@ -472,10 +479,10 @@ export default function DashboardPage() {
                     <Table>
                         <TableHeader>
                             <TableRow>
-                                <TableHead className="hidden w-[80px] sm:table-cell">Imagem</TableHead>
+                                <TableHead className="w-[60px] sm:table-cell">Imagem</TableHead>
                                 <TableHead>Nome</TableHead>
-                                <TableHead>Categoria</TableHead>
-                                <TableHead className="text-right">Quantidade</TableHead>
+                                <TableHead className="hidden md:table-cell">Categoria</TableHead>
+                                <TableHead className="hidden md:table-cell text-right">Quantidade</TableHead>
                                 <TableHead className="hidden md:table-cell text-center">Validade</TableHead>
                                 <TableHead className="hidden md:table-cell">Local</TableHead>
                             </TableRow>
@@ -490,11 +497,11 @@ export default function DashboardPage() {
                             )}
                             {filteredStockItems.map((item) => {
                                 const isExpired = item.expirationDate && new Date(item.expirationDate) < new Date();
-                                const isExpiringSoon = item.expirationDate && new Date(item.expirationDate) < new Date(new Date().setDate(new Date().getDate() + 30));
+                                const isExpiringSoon = item.expirationDate && !isExpired && new Date(item.expirationDate) < new Date(new Date().setDate(new Date().getDate() + 30));
 
                                 return (
-                                    <TableRow key={item.id}>
-                                        <TableCell className="hidden sm:table-cell">
+                                    <TableRow key={item.id} className="[&>td]:py-2">
+                                        <TableCell className="sm:table-cell">
                                             <Dialog>
                                                 <DialogTrigger asChild>
                                                     <button className="focus:outline-none rounded-md overflow-hidden">
@@ -509,17 +516,38 @@ export default function DashboardPage() {
                                                     </button>
                                                 </DialogTrigger>
                                                 <DialogContent className="sm:max-w-md">
-                                                    <DialogHeader><DialogTitle>{item.name}</DialogTitle></DialogHeader>
+                                                    <DialogHeader>
+                                                      <DialogTitle>{item.name}</DialogTitle>
+                                                      <DialogDescription>Visualização da imagem do item.</DialogDescription>
+                                                    </DialogHeader>
                                                     <div className="mt-4">
                                                         <Image alt={`Imagem de ${item.name}`} className="aspect-video rounded-md object-contain w-full" height={400} src={item.imageUrl} width={400} data-ai-hint={item.dataAiHint} />
                                                     </div>
                                                 </DialogContent>
                                             </Dialog>
                                         </TableCell>
-                                        <TableCell className="font-medium">{item.name}</TableCell>
-                                        <TableCell><Badge variant="outline">{item.category}</Badge></TableCell>
-                                        <TableCell className="text-right">{item.quantity} {item.unit}(s)</TableCell>
-                                        <TableCell className={cn("hidden md:table-cell text-center", {"text-destructive font-bold": isExpired, "text-amber-600 font-semibold": isExpiringSoon && !isExpired})}>
+                                        <TableCell className="font-medium">
+                                            <div>{item.name}</div>
+                                            <div className="text-xs text-muted-foreground md:hidden mt-1 space-y-1">
+                                                <div><Badge variant="outline">{item.category}</Badge></div>
+                                                <div>
+                                                    <span className="font-semibold">Qtd:</span> {item.quantity} {item.unit}(s)
+                                                </div>
+                                                {item.expirationDate && 
+                                                    <div className={cn({"text-destructive": isExpired, "text-amber-600": isExpiringSoon})}>
+                                                        <span className="font-semibold">Val:</span> {format(new Date(item.expirationDate), 'dd/MM/yyyy')}
+                                                    </div>
+                                                }
+                                                 {item.location && 
+                                                    <div>
+                                                        <span className="font-semibold">Local:</span> {item.location}
+                                                    </div>
+                                                }
+                                            </div>
+                                        </TableCell>
+                                        <TableCell className="hidden md:table-cell"><Badge variant="outline">{item.category}</Badge></TableCell>
+                                        <TableCell className="hidden md:table-cell text-right">{item.quantity} {item.unit}(s)</TableCell>
+                                        <TableCell className={cn("hidden md:table-cell text-center", {"text-destructive font-bold": isExpired, "text-amber-600 font-semibold": isExpiringSoon})}>
                                             {item.expirationDate ? format(new Date(item.expirationDate), 'dd/MM/yyyy') : '-'}
                                         </TableCell>
                                         <TableCell className="hidden md:table-cell">{item.location || '-'}</TableCell>
@@ -533,3 +561,4 @@ export default function DashboardPage() {
         </div>
     );
 }
+
