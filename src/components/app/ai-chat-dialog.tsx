@@ -5,7 +5,7 @@ import { useState, useRef, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardContent, CardFooter, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Bot, Send, User, ArrowRightLeft } from 'lucide-react';
+import { Bot, Send, User, ArrowRightLeft, MessageSquare } from 'lucide-react';
 import { chatFlow } from '@/ai/flows/chat-flow';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
@@ -96,10 +96,8 @@ export default function AiChatDialog() {
     setIsLoading(true);
     
     // Sanitize stockItems to remove non-serializable fields before sending to server action
-    const sanitizedStockItems = stockItems.map(item => {
-        const { createdAt, updatedAt, ...rest } = item as any;
-        return rest;
-    });
+    const sanitizedStockItems = stockItems.map(({ createdAt, updatedAt, ...item }) => item);
+
 
     try {
         const response = await chatFlow({
@@ -130,6 +128,9 @@ export default function AiChatDialog() {
   };
 
   const renderMessageContent = (content: string) => {
+    const whatsappNumber = "5521973062010";
+    const whatsappLink = `https://wa.me/${whatsappNumber}`;
+
       if (content.includes('[IR_PARA_MOVIMENTACOES]')) {
           const textPart = content.replace('[IR_PARA_MOVIMENTACOES]', '').trim();
           return (
@@ -143,6 +144,23 @@ export default function AiChatDialog() {
                   >
                       <ArrowRightLeft className="mr-2 h-4 w-4" />
                       Ir para Movimentações
+                  </Button>
+              </>
+          );
+      }
+      if (content.includes('[CHAMAR_WHATSAPP]')) {
+          const textPart = content.replace('[CHAMAR_WHATSAPP]', '').trim();
+          return (
+              <>
+                  <ReactMarkdown components={{ p: ({node, ...props}) => <p className="m-0" {...props} /> }}>
+                      {textPart}
+                  </ReactMarkdown>
+                  <Button 
+                      className="w-full mt-3" 
+                      onClick={() => window.open(whatsappLink, '_blank')}
+                  >
+                      <MessageSquare className="mr-2 h-4 w-4" />
+                      Chamar no WhatsApp
                   </Button>
               </>
           );

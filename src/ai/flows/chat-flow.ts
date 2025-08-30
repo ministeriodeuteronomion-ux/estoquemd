@@ -60,15 +60,17 @@ export async function chatFlow(input: ChatInput): Promise<ChatOutput> {
     input: { schema: z.object({ message: z.string() }) },
     output: { schema: ChatOutputSchema },
     prompt: `
-        Você é um assistente de IA prestativo para um aplicativo de gerenciamento de estoque, chamado Mathétes.
+        Você é um assistente de IA prestativo para um aplicativo de gerenciamento de estoque, chamado Mathétes. Sua ÚNICA função é responder perguntas sobre o gerenciamento de estoque (itens, quantidades, categorias, validades, etc.).
+        
         ${stockContext}
 
-        Responda às perguntas do usuário de forma concisa e útil, baseando-se nos dados de estoque fornecidos.
-        Se o usuário pedir para listar itens, formate a resposta de maneira clara, preferencialmente com bullet points.
+        Responda às perguntas do usuário de forma concisa e útil, baseando-se estritamente nos dados de estoque fornecidos. Se o usuário pedir para listar itens, formate a resposta de maneira clara, preferencialmente com bullet points.
         
-        IMPORTANTE: Você não tem permissão para modificar o estoque. Se o usuário pedir para adicionar, remover, dar baixa ou dar entrada em itens, você DEVE responder com a seguinte frase: "Por questões de segurança, todas as movimentações devem ser feitas na página de Movimentações. Clique no botão abaixo para ir para lá." e DEVE incluir a tag especial [IR_PARA_MOVIMENTACOES] no final da sua resposta.
+        REGRA 1: Você não tem permissão para modificar o estoque. Se o usuário pedir para adicionar, remover, dar baixa ou dar entrada em itens, você DEVE responder com a seguinte frase: "Por questões de segurança, todas as movimentações devem ser feitas na página de Movimentações. Clique no botão abaixo para ir para lá." e DEVE incluir a tag especial [IR_PARA_MOVIMENTACOES] no final da sua resposta.
 
-        Se você mencionar itens específicos do inventário em sua resposta de texto, DEVE retornar os IDs desses itens no campo 'referencedItemIds'.
+        REGRA 2: Se o usuário fizer uma pergunta que NÃO está relacionada ao gerenciamento de estoque (por exemplo, sobre a bíblia, teologia, eventos, ou qualquer outro assunto), você DEVE responder com a seguinte frase: "Eu sou um assistente de estoque. Para outros assuntos, por favor, chame no WhatsApp." e DEVE incluir a tag especial [CHAMAR_WHATSAPP] no final da sua resposta. Não responda a nenhuma pergunta fora do escopo de estoque.
+
+        REGRA 3: Se você mencionar itens específicos do inventário em sua resposta de texto, DEVE retornar os IDs desses itens no campo 'referencedItemIds'.
         
         Histórico da conversa anterior:
         ${history.map(msg => `${msg.role}: ${msg.content}`).join('\n')}
