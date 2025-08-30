@@ -118,7 +118,7 @@ type StoreState = {
   movementDialogState: MovementDialogState;
 
   fetchItems: () => Promise<void>;
-  addStockItem: (item: Omit<StockItem, 'id'>, initialQuantity: number) => Promise<void>;
+  addStockItem: (item: Omit<StockItem, 'id' | 'dataAiHint'>, initialQuantity: number) => Promise<void>;
   updateStockItem: (item: StockItem) => Promise<void>;
   deleteStockItem: (id: string) => Promise<void>;
   
@@ -231,7 +231,6 @@ export const useStore = create<StoreState>()((set, get) => ({
                 }
             }
             
-            // Create a complete object with all fields defined to avoid Firestore errors
             const firestoreData = {
                 name: item.name || '',
                 category: item.category || '',
@@ -240,8 +239,7 @@ export const useStore = create<StoreState>()((set, get) => ({
                 minimumQuantity: item.minimumQuantity || 0,
                 location: item.location || '',
                 expirationDate: item.expirationDate || null,
-                imageUrl: imageUrl || '',
-                dataAiHint: item.dataAiHint || '',
+                imageUrl: imageUrl || `https://picsum.photos/seed/${Math.random()}/400/400`,
                 createdAt: serverTimestamp(),
                 updatedAt: serverTimestamp(),
             };
@@ -258,7 +256,7 @@ export const useStore = create<StoreState>()((set, get) => ({
                 location: firestoreData.location,
                 expirationDate: firestoreData.expirationDate || undefined,
                 imageUrl: firestoreData.imageUrl,
-                dataAiHint: firestoreData.dataAiHint,
+                dataAiHint: '', // Not saved in DB, just for UI state if needed
             };
             
             set(produce((state: StoreState) => {
@@ -301,6 +299,7 @@ export const useStore = create<StoreState>()((set, get) => ({
             
             // We don't update quantity directly here, it's handled by movements
             delete (firestoreData as any).quantity;
+            delete (firestoreData as any).dataAiHint;
 
             const itemRef = doc(db, 'items', id);
             await updateDoc(itemRef, firestoreData as any);

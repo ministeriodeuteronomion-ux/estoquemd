@@ -256,15 +256,15 @@ export default function DashboardPage() {
       unit: itemUnit,
       location: itemLocation,
       minimumQuantity: itemMinimumQuantity,
-      imageUrl: imagePreview || `https://picsum.photos/seed/${Math.random()}/400/400`,
-      dataAiHint: 'new item',
+      imageUrl: imagePreview,
       expirationDate: expirationDate?.toISOString(),
     };
     
     if (isEditing && editingItem) {
         const updatedItem: StockItem = {
             ...editingItem,
-            ...itemData
+            ...itemData,
+            imageUrl: imagePreview || editingItem.imageUrl,
         };
         updateStockItem(updatedItem);
         toast({
@@ -272,7 +272,7 @@ export default function DashboardPage() {
             description: `Item "${updatedItem.name}" atualizado.`,
         });
     } else {
-        addStockItem(itemData, itemQuantity);
+        addStockItem({ ...itemData, imageUrl: itemData.imageUrl || '' }, itemQuantity);
         toast({
             title: 'Sucesso!',
             description: `Item "${itemData.name}" adicionado ao estoque.`,
