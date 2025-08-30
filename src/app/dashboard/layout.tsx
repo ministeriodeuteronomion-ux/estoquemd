@@ -371,7 +371,7 @@ export default function DashboardLayout({
                 {children}
             </main>
 
-            <footer className="py-4 text-center text-xs bg-[#471a1e] text-muted-foreground">
+            <footer className="py-4 text-center text-xs bg-transparent text-[#471a1e]">
                 © 2025 Ministério Deuteronómion - Todos os direitos reservados
             </footer>
 
