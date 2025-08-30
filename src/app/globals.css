@@ -83,7 +83,7 @@
   }
   .dark {
     body {
-       background: linear-gradient(to bottom, hsl(355, 41%, 25%) 0%, hsl(var(--background)) 80%);
+       background: linear-gradient(to bottom, hsl(355, 41%, 18%) 0%, hsl(var(--background)) 70%);
     }
   }
   /* Fix for browser autofill styles in dark mode */
