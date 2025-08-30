@@ -14,11 +14,13 @@ import ReactMarkdown from 'react-markdown';
 import { useStore } from '@/lib/store';
 import Image from 'next/image';
 import { Logo } from './logo';
+import { format } from 'date-fns';
 
 
 type Message = {
     role: 'user' | 'model';
     content: string;
+    timestamp: Date;
 };
 
 export default function AiChatDialog() {
@@ -47,7 +49,7 @@ export default function AiChatDialog() {
     e.preventDefault();
     if (!input.trim() || isLoading) return;
 
-    const userMessage: Message = { role: 'user', content: input };
+    const userMessage: Message = { role: 'user', content: input, timestamp: new Date() };
     setMessages(prev => [...prev, userMessage]);
     setInput('');
     setIsLoading(true);
@@ -57,15 +59,15 @@ export default function AiChatDialog() {
 
     try {
         const response = await chatFlow({
-            history: messages,
+            history: messages.map(({role, content}) => ({role, content})), // Pass only role and content
             message: input,
         });
 
-        const modelMessage: Message = { role: 'model', content: response };
+        const modelMessage: Message = { role: 'model', content: response, timestamp: new Date() };
         setMessages(prev => [...prev, modelMessage]);
 
     } catch (error) {
-      const errorMessage: Message = { role: 'model', content: "Ocorreu um erro. Por favor, tente novamente." };
+      const errorMessage: Message = { role: 'model', content: "Ocorreu um erro. Por favor, tente novamente.", timestamp: new Date() };
       setMessages(prev => [...prev, errorMessage]);
       console.error(error);
     } finally {
@@ -116,17 +118,25 @@ export default function AiChatDialog() {
                       <AvatarFallback><Bot className="h-4 w-4"/></AvatarFallback>
                     </Avatar>
                   )}
-                  <div
-                    className={cn(
-                      'p-3 rounded-lg max-w-sm prose prose-sm dark:prose-invert',
-                      message.role === 'user'
-                        ? 'bg-primary text-primary-foreground'
-                        : 'bg-muted'
-                    )}
-                  >
-                    <ReactMarkdown components={{ p: ({node, ...props}) => <p className="m-0" {...props} /> }}>
-                      {message.content}
-                    </ReactMarkdown>
+                  <div className="flex flex-col gap-1">
+                    <div
+                        className={cn(
+                        'p-3 rounded-lg max-w-sm prose prose-sm dark:prose-invert',
+                        message.role === 'user'
+                            ? 'bg-primary text-primary-foreground'
+                            : 'bg-muted'
+                        )}
+                    >
+                        <ReactMarkdown components={{ p: ({node, ...props}) => <p className="m-0" {...props} /> }}>
+                        {message.content}
+                        </ReactMarkdown>
+                    </div>
+                     <span className={cn(
+                         "text-xs text-muted-foreground",
+                         message.role === 'user' ? 'text-right' : 'text-left'
+                     )}>
+                        {format(message.timestamp, 'HH:mm')}
+                     </span>
                   </div>
                    {message.role === 'user' && (
                     <Avatar className="h-8 w-8">
