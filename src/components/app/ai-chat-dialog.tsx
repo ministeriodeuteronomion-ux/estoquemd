@@ -175,7 +175,7 @@ export default function AiChatDialog() {
   }
 
   return (
-    <Card className="flex flex-col h-[60vh] max-h-[500px] w-full shadow-xl border-none overflow-hidden bg-gradient-to-b from-[#B54D41] to-background">
+    <Card className="flex flex-col h-[60vh] max-h-[500px] w-full shadow-xl border-none overflow-hidden bg-gradient-to-b from-[#471a1e] to-[#ffd7bc]">
         <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2">
             <div className="bg-background p-1.5 rounded-full border shadow-lg">
                 {systemSettings.logoUrl ? (
@@ -263,7 +263,7 @@ export default function AiChatDialog() {
           </ScrollArea>
         </CardContent>
 
-        <CardFooter className="p-2 border-t bg-transparent">
+        <CardFooter className="p-2 border-t bg-[#471a1e]">
           <form onSubmit={handleSubmit} className="w-full flex items-center gap-2">
             <Input
               ref={inputRef}
@@ -271,9 +271,9 @@ export default function AiChatDialog() {
               onChange={(e) => setInput(e.target.value)}
               placeholder="Pergunte algo..."
               disabled={isLoading}
-              className="h-9"
+              className="h-9 bg-background/20 placeholder:text-foreground/70"
             />
-            <Button type="submit" size="icon" className="h-9 w-9" disabled={isLoading || !input.trim()}>
+            <Button type="submit" size="icon" className="h-9 w-9 bg-background/20 hover:bg-background/30" disabled={isLoading || !input.trim()}>
               <Send className="h-4 w-4" />
             </Button>
           </form>
@@ -281,3 +281,5 @@ export default function AiChatDialog() {
     </Card>
   );
 }
+
+    
