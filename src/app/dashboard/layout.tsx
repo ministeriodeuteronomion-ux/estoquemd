@@ -206,6 +206,7 @@ export default function DashboardLayout({
   const currentUser = users.find(u => u.email === 'lucio.cardoso@deuteronomion.com');
 
   useEffect(() => {
+    // These fetches are for app-wide data used across different pages in the layout
     fetchMovements();
     fetchManagementItems();
     fetchUsers();

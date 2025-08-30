@@ -117,7 +117,7 @@ type StoreState = {
   systemSettings: SystemSettings;
   movementDialogState: MovementDialogState;
 
-  fetchItens: () => Promise<void>;
+  fetchItems: () => Promise<void>;
   addStockItem: (item: Omit<StockItem, 'id'>, initialQuantity: number) => Promise<void>;
   updateStockItem: (item: StockItem) => Promise<void>;
   deleteStockItem: (id: string) => Promise<void>;
@@ -204,25 +204,14 @@ export const useStore = create<StoreState>()((set, get) => ({
     movementDialogState: { isOpen: false, item: null, type: null },
     
     // --- Stock Items ---
-    fetchItens: async () => {
+    fetchItems: async () => {
         try {
-            const stockCollection = collection(db, 'itens');
-            const snapshot = await getDocs(query(stockCollection, orderBy('nome')));
-            const items = snapshot.docs.map(doc => {
-                const data = doc.data();
-                return { 
-                    id: doc.id,
-                    name: data.nome,
-                    quantity: data.qtd,
-                    category: data.categoria,
-                    unit: data.unidade,
-                    imageUrl: data.imageUrl || '',
-                    dataAiHint: data.dataAiHint || '',
-                    location: data.local,
-                    minimumQuantity: data.minimumQuantity || 0,
-                    expirationDate: data.expirationDate,
-                } as StockItem
-            });
+            const stockCollection = collection(db, 'items');
+            const snapshot = await getDocs(query(stockCollection, orderBy('name')));
+            const items = snapshot.docs.map(doc => ({
+                id: doc.id,
+                ...doc.data()
+            } as StockItem));
             set({ stockItems: items });
         } catch (error) {
             console.error("Error fetching stock items:", error);
@@ -237,33 +226,25 @@ export const useStore = create<StoreState>()((set, get) => ({
                 const blob = dataURLtoBlob(imageUrl);
                 if (blob) {
                     const tempId = `temp_${Date.now()}`;
-                    const storageRef = ref(storage, `itens/${tempId}_${item.name.replace(/\s+/g, '_')}`);
+                    const storageRef = ref(storage, `items/${tempId}_${item.name.replace(/\s+/g, '_')}`);
                     const snapshot = await uploadBytes(storageRef, blob);
                     imageUrl = await getDownloadURL(snapshot.ref);
                 }
             }
             
             const firestoreData = {
-                nome: itemData.name,
-                categoria: itemData.category,
-                qtd: itemData.quantity,
-                unidade: itemData.unit,
-                local: itemData.location || '',
-                minimumQuantity: itemData.minimumQuantity,
-                expirationDate: itemData.expirationDate || null,
+                ...itemData,
                 imageUrl: imageUrl,
-                dataAiHint: itemData.dataAiHint,
                 createdAt: serverTimestamp(),
                 updatedAt: serverTimestamp(),
             };
 
-            const docRef = await addDoc(collection(db, 'itens'), firestoreData);
+            const docRef = await addDoc(collection(db, 'items'), firestoreData);
             
             const finalItem: StockItem = {
                 ...itemData,
                 id: docRef.id,
                 imageUrl: imageUrl,
-                quantity: initialQuantity,
             };
             
             set(produce((state: StoreState) => {
@@ -292,32 +273,30 @@ export const useStore = create<StoreState>()((set, get) => ({
             if (imageUrl && imageUrl.startsWith('data:image')) {
                 const blob = dataURLtoBlob(imageUrl);
                 if(blob){
-                    const storageRef = ref(storage, `itens/${id}_${item.name.replace(/\s+/g, '_')}`);
+                    const storageRef = ref(storage, `items/${id}_${item.name.replace(/\s+/g, '_')}`);
                     const snapshot = await uploadBytes(storageRef, blob);
                     imageUrl = await getDownloadURL(snapshot.ref);
                 }
             }
             
             const firestoreData = {
-                nome: itemData.name,
-                categoria: itemData.category,
-                // A quantidade não é atualizada aqui, apenas através de movimentações
-                unidade: itemData.unit,
-                local: itemData.location || '',
-                minimumQuantity: itemData.minimumQuantity,
-                expirationDate: itemData.expirationDate || null,
-                imageUrl: imageUrl,
+                ...itemData,
+                imageUrl,
                 updatedAt: serverTimestamp(),
             };
+            
+            // We don't update quantity directly here, it's handled by movements
+            delete (firestoreData as any).quantity;
 
-            const itemRef = doc(db, 'itens', id);
+            const itemRef = doc(db, 'items', id);
             await updateDoc(itemRef, firestoreData as any);
 
             set(produce((state: StoreState) => {
                 const index = state.stockItems.findIndex(i => i.id === id);
                 if(index !== -1) {
-                    // Mantém a quantidade do estado, atualiza o resto
-                    state.stockItems[index] = { ...state.stockItems[index], ...itemData, imageUrl };
+                    // Keep the state quantity, update the rest
+                    const originalQuantity = state.stockItems[index].quantity;
+                    state.stockItems[index] = { ...itemData, id, imageUrl, quantity: originalQuantity };
                     state.stockItems.sort((a, b) => a.name.localeCompare(b.name));
                 }
             }));
@@ -331,7 +310,7 @@ export const useStore = create<StoreState>()((set, get) => ({
 
         try {
             // Delete from Firestore
-            await deleteDoc(doc(db, 'itens', id));
+            await deleteDoc(doc(db, 'items', id));
 
             // Delete image from Storage if it's a firebase URL
             if (itemToDelete.imageUrl && itemToDelete.imageUrl.includes('firebasestorage.googleapis.com')) {
@@ -368,8 +347,8 @@ export const useStore = create<StoreState>()((set, get) => ({
     addMovement: async (movement) => {
         const batch = writeBatch(db);
 
-        // 1. Update item quantity in itens collection
-        const itemRef = doc(db, 'itens', movement.itemId);
+        // 1. Update item quantity in items collection
+        const itemRef = doc(db, 'items', movement.itemId);
         const itemInState = get().stockItems.find(item => item.id === movement.itemId);
         if (!itemInState) {
             console.error("Item not found in state for movement");
@@ -380,7 +359,7 @@ export const useStore = create<StoreState>()((set, get) => ({
             ? itemInState.quantity + movement.quantity
             : itemInState.quantity - movement.quantity;
         
-        batch.update(itemRef, { qtd: newQuantity });
+        batch.update(itemRef, { quantity: newQuantity });
         
         // 2. Add movement record to movements collection
         const newMovement = { ...movement, date: new Date().toISOString() };
