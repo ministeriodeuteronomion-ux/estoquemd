@@ -1,11 +1,12 @@
 'use server';
 /**
- * @fileOverview Um fluxo para conversação geral com o modelo de IA, com conhecimento do estoque.
+ * @fileOverview Um fluxo para conversação geral com o modelo de IA, com conhecimento do estoque e capacidade de realizar ações.
  *
  * - chatFlow - Um fluxo que lida com a lógica de chat.
  */
 import { ai } from '@/ai/genkit';
 import { z } from 'zod';
+import { registerEntry, registerExit } from '@/ai/tools/stock-tools';
 
 const StockItemSchema = z.object({
   id: z.string(),
@@ -53,16 +54,19 @@ export async function chatFlow(input: ChatInput): Promise<ChatOutput> {
     : "Não há itens em estoque no momento.";
 
   const prompt = ai.definePrompt({
-    name: 'chatWithInventoryPrompt',
+    name: 'chatWithInventoryAndToolsPrompt',
     input: { schema: z.object({ message: z.string() }) },
     output: { schema: ChatOutputSchema },
+    tools: [registerEntry, registerExit],
     prompt: `
         Você é um assistente de IA prestativo para um aplicativo de gerenciamento de estoque, chamado Mathétes.
         ${stockContext}
 
         Responda às perguntas do usuário de forma concisa e útil, baseando-se nos dados de estoque fornecidos.
         Se o usuário pedir para listar itens, formate a resposta de maneira clara, preferencialmente com bullet points.
+        Se o usuário pedir para adicionar ou remover itens, use as ferramentas disponíveis para isso. Após usar uma ferramenta, confirme a ação para o usuário de forma amigável e informe o resultado.
         Se você mencionar itens específicos do inventário em sua resposta de texto, DEVE retornar os IDs desses itens no campo 'referencedItemIds'.
+        Sempre peça confirmação antes de executar uma ação que modifica o estoque.
 
         Histórico da conversa anterior:
         ${history.map(msg => `${msg.role}: ${msg.content}`).join('\n')}
@@ -74,6 +78,8 @@ export async function chatFlow(input: ChatInput): Promise<ChatOutput> {
 
   try {
     const { output } = await prompt({ message: input.message });
+    // Precisamos recarregar os itens do estoque aqui se uma ação foi executada, mas o fluxo não pode fazer isso.
+    // O cliente precisará recarregar os dados após a resposta.
     return output || { text: "Não consegui processar sua solicitação." };
   } catch (error) {
     console.error("Erro no fluxo de chat do Genkit:", error);

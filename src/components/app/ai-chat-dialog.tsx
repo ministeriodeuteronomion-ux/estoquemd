@@ -24,6 +24,8 @@ type Message = {
     content: string;
     timestamp: Date;
     items?: StockItem[];
+    requiresAction?: boolean;
+    actionFunction?: () => Promise<void>;
 };
 
 const ItemCard = ({ item }: { item: StockItem }) => (
@@ -62,7 +64,7 @@ export default function AiChatDialog() {
   const [isLoading, setIsLoading] = useState(false);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const { systemSettings, stockItems } = useStore();
+  const { systemSettings, stockItems, fetchItems, fetchMovements } = useStore();
 
   const scrollToBottom = () => {
      if (scrollAreaRef.current) {
@@ -82,11 +84,12 @@ export default function AiChatDialog() {
   }, [isLoading, messages]);
 
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent, messageContent?: string) => {
     e.preventDefault();
-    if (!input.trim() || isLoading) return;
+    const currentInput = messageContent || input;
+    if (!currentInput.trim() || isLoading) return;
 
-    const userMessage: Message = { role: 'user', content: input, timestamp: new Date() };
+    const userMessage: Message = { role: 'user', content: currentInput, timestamp: new Date() };
     setMessages(prev => [...prev, userMessage]);
     setInput('');
     setIsLoading(true);
@@ -94,9 +97,15 @@ export default function AiChatDialog() {
     try {
         const response = await chatFlow({
             history: messages.map(({role, content}) => ({role, content})),
-            message: input,
+            message: currentInput,
             stockItems: stockItems,
         });
+
+        // After a tool is used, the data is stale. We need to refetch.
+        if (response.text.includes('sucesso')) { // Simple check for tool use confirmation
+            await fetchItems();
+            await fetchMovements();
+        }
 
         const referencedItems = response.referencedItemIds
             ? stockItems.filter(item => response.referencedItemIds!.includes(item.id))
@@ -144,7 +153,7 @@ export default function AiChatDialog() {
             <div className="p-4 space-y-4">
               {messages.length === 0 && (
                 <div className="text-center text-sm text-muted-foreground py-8">
-                  <p>Como posso ajudar você com o gerenciamento de estoque hoje?</p>
+                  <p>Como posso ajudar com o estoque hoje?</p>
                    <p className="text-xs mt-2">Pressione <kbd className="pointer-events-none inline-flex h-5 select-none items-center gap-1 rounded border bg-muted px-1.5 font-mono text-[10px] font-medium text-muted-foreground opacity-100">Enter</kbd> para enviar.</p>
                 </div>
               )}
