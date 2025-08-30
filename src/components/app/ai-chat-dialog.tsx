@@ -71,6 +71,7 @@ export default function AiChatDialog() {
   
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
+  const audioStreamRef = useRef<MediaStream | null>(null);
 
   const scrollAreaViewportRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -147,14 +148,15 @@ export default function AiChatDialog() {
   const startRecording = async () => {
     try {
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        audioStreamRef.current = stream;
         mediaRecorderRef.current = new MediaRecorder(stream, { mimeType: 'audio/webm' });
         audioChunksRef.current = [];
 
-        mediaRecorderRef.current.addEventListener("dataavailable", (event) => {
+        mediaRecorderRef.current.ondataavailable = (event) => {
             audioChunksRef.current.push(event.data);
-        });
+        };
 
-        mediaRecorderRef.current.addEventListener("stop", async () => {
+        mediaRecorderRef.current.onstop = async () => {
             const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
             const reader = new FileReader();
             reader.readAsDataURL(audioBlob);
@@ -173,11 +175,9 @@ export default function AiChatDialog() {
                     console.error(error);
                 } finally {
                     setRecordingStatus('idle');
-                    // Stop all media tracks to turn off mic indicator
-                    stream.getTracks().forEach(track => track.stop());
                 }
             };
-        });
+        };
         
         mediaRecorderRef.current.start();
         setRecordingStatus('recording');
@@ -190,6 +190,10 @@ export default function AiChatDialog() {
   const stopRecording = () => {
       if (mediaRecorderRef.current && mediaRecorderRef.current.state === 'recording') {
         mediaRecorderRef.current.stop();
+      }
+      if(audioStreamRef.current) {
+        audioStreamRef.current.getTracks().forEach(track => track.stop());
+        audioStreamRef.current = null;
       }
   };
   
