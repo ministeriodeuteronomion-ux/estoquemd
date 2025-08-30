@@ -150,11 +150,11 @@ export default function AiChatDialog() {
         mediaRecorderRef.current = new MediaRecorder(stream);
         audioChunksRef.current = [];
 
-        mediaRecorderRef.current.ondataavailable = (event) => {
+        mediaRecorderRef.current.addEventListener("dataavailable", (event) => {
             audioChunksRef.current.push(event.data);
-        };
+        });
 
-        mediaRecorderRef.current.onstop = async () => {
+        mediaRecorderRef.current.addEventListener("stop", async () => {
             const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
             const reader = new FileReader();
             reader.readAsDataURL(audioBlob);
@@ -163,18 +163,21 @@ export default function AiChatDialog() {
                 setRecordingStatus('transcribing');
                 try {
                     const { text } = await transcribeAudioFlow({ audioDataUri: base64Audio });
-                    if(text) {
-                       setInput(text); // Set input with transcribed text
-                       await handleSendMessage(text); // Automatically send it
+                    if(text && text.trim()) {
+                       await handleSendMessage(text);
+                    } else {
+                       toast({ variant: 'destructive', title: 'Áudio não detectado', description: 'Não consegui ouvir nada. Tente novamente.'});
                     }
                 } catch (error) {
                     toast({ variant: 'destructive', title: 'Erro na Transcrição', description: 'Não foi possível transcrever o áudio.'});
                     console.error(error);
                 } finally {
                     setRecordingStatus('idle');
+                    // Stop all media tracks to turn off mic indicator
+                    stream.getTracks().forEach(track => track.stop());
                 }
             };
-        };
+        });
         
         mediaRecorderRef.current.start();
         setRecordingStatus('recording');
