@@ -105,10 +105,10 @@ export default function AiChatDialog() {
             stockItems: sanitizedStockItems,
         });
 
-        // The AI might perform an action that changes the stock, so we refetch.
-        // This is a simple approach. A more advanced one might check the response content.
-        await fetchItems();
-        await fetchMovements();
+        if (response.text.includes('[ACTION_PERFORMED]')) {
+             await fetchItems();
+             await fetchMovements();
+        }
         
         const referencedItems = response.referencedItemIds
             ? stockItems.filter(item => response.referencedItemIds!.includes(item.id))
@@ -116,7 +116,7 @@ export default function AiChatDialog() {
 
         const modelMessage: Message = { 
             role: 'model', 
-            content: response.text, 
+            content: response.text.replace('[ACTION_PERFORMED]', '').trim(),
             timestamp: new Date(),
             items: referencedItems.length > 0 ? referencedItems : undefined
         };
@@ -178,7 +178,7 @@ export default function AiChatDialog() {
         
         <CardContent className="flex-1 p-0 min-h-0">
           <ScrollArea className="h-full" viewportRef={scrollAreaViewportRef}>
-            <div className="p-4 space-y-4">
+            <div className="p-4 space-y-1">
               {messages.length === 0 && (
                 <div className="text-center text-sm text-muted-foreground py-8">
                   <p>Como posso ajudar com o estoque hoje?</p>
@@ -194,19 +194,19 @@ export default function AiChatDialog() {
                   )}
                 >
                   {message.role === 'model' && (
-                    <Avatar className="h-8 w-8 bg-muted border">
+                    <Avatar className="h-8 w-8 bg-muted border self-end">
                       <AvatarFallback className="bg-transparent"><Bot className="h-5 w-5 text-primary"/></AvatarFallback>
                     </Avatar>
                   )}
                   <div
                     className={cn(
-                      'p-3 rounded-lg max-w-[80%] group relative',
+                      'p-3 max-w-[80%] group relative',
                       message.role === 'user'
-                        ? 'bg-primary text-primary-foreground rounded-br-none'
-                        : 'bg-muted text-foreground rounded-bl-none'
+                        ? 'bg-primary text-primary-foreground rounded-t-lg rounded-bl-lg'
+                        : 'bg-muted text-foreground rounded-t-lg rounded-br-lg'
                     )}
                   >
-                    <div className="text-xs">
+                    <div className="text-sm">
                         {renderMessageContent(message.content)}
                     </div>
                      {message.items && message.items.length > 0 && (
@@ -222,7 +222,7 @@ export default function AiChatDialog() {
                      </div>
                   </div>
                    {message.role === 'user' && (
-                    <Avatar className="h-8 w-8 border">
+                    <Avatar className="h-8 w-8 border self-end">
                       <AvatarFallback><User className="h-4 w-4"/></AvatarFallback>
                     </Avatar>
                   )}
