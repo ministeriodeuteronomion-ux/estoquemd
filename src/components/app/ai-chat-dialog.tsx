@@ -153,8 +153,18 @@ export default function AiChatDialog() {
         mediaRecorderRef.current.ondataavailable = (event) => {
             audioChunksRef.current.push(event.data);
         };
+        
+        mediaRecorderRef.current.start();
+        setRecordingStatus('recording');
+    } catch (err) {
+        toast({ variant: 'destructive', title: 'Permissão Negada', description: 'A permissão para usar o microfone é necessária.'});
+        console.error("Error accessing microphone:", err);
+    }
+  };
 
-        mediaRecorderRef.current.onstop = async () => {
+  const stopRecording = () => {
+      if (mediaRecorderRef.current && recordingStatus === 'recording') {
+          mediaRecorderRef.current.onstop = async () => {
             const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
             const reader = new FileReader();
             reader.readAsDataURL(audioBlob);
@@ -174,18 +184,7 @@ export default function AiChatDialog() {
                 }
             };
         };
-
-        mediaRecorderRef.current.start();
-        setRecordingStatus('recording');
-    } catch (err) {
-        toast({ variant: 'destructive', title: 'Permissão Negada', description: 'A permissão para usar o microfone é necessária.'});
-        console.error("Error accessing microphone:", err);
-    }
-  };
-
-  const stopRecording = () => {
-      if (mediaRecorderRef.current && recordingStatus === 'recording') {
-          mediaRecorderRef.current.stop();
+        mediaRecorderRef.current.stop();
       }
   };
 
@@ -369,4 +368,3 @@ export default function AiChatDialog() {
     </Card>
   );
 }
-
