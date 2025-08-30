@@ -118,7 +118,7 @@ type StoreState = {
   movementDialogState: MovementDialogState;
 
   fetchItems: () => Promise<void>;
-  addStockItem: (item: Omit<StockItem, 'id' | 'dataAiHint'>, initialQuantity: number) => Promise<void>;
+  addStockItem: (item: Omit<StockItem, 'id' | 'quantity'>, initialQuantity: number) => Promise<void>;
   updateStockItem: (item: StockItem) => Promise<void>;
   deleteStockItem: (id: string) => Promise<void>;
   
@@ -217,46 +217,46 @@ export const useStore = create<StoreState>()((set, get) => ({
             console.error("Error fetching stock items:", error);
         }
     },
-    addStockItem: async (item, initialQuantity) => {
+    addStockItem: async (itemData, initialQuantity) => {
+        console.log("Attempting to add stock item with data:", { itemData, initialQuantity });
         try {
-            let imageUrl = item.imageUrl;
+            let imageUrl = itemData.imageUrl;
 
             if (imageUrl && imageUrl.startsWith('data:image')) {
+                console.log("Image is a data URL, attempting to upload to Storage...");
                 const blob = dataURLtoBlob(imageUrl);
                 if (blob) {
                     const tempId = `item_${Date.now()}`;
-                    const storageRef = ref(storage, `items/${tempId}_${item.name.replace(/\s+/g, '_')}`);
+                    const storageRef = ref(storage, `items/${tempId}_${itemData.name.replace(/\s+/g, '_')}`);
                     const snapshot = await uploadBytes(storageRef, blob);
                     imageUrl = await getDownloadURL(snapshot.ref);
+                    console.log("Image uploaded successfully. URL:", imageUrl);
                 }
             }
-            
+
             const firestoreData = {
-                name: item.name || '',
-                category: item.category || '',
-                quantity: initialQuantity || 0,
-                unit: item.unit || '',
-                minimumQuantity: item.minimumQuantity || 0,
-                location: item.location || '',
-                expirationDate: item.expirationDate || null,
+                name: itemData.name,
+                category: itemData.category,
+                quantity: initialQuantity,
+                unit: itemData.unit,
+                minimumQuantity: itemData.minimumQuantity,
+                location: itemData.location || null,
+                expirationDate: itemData.expirationDate || null,
                 imageUrl: imageUrl || `https://picsum.photos/seed/${Math.random()}/400/400`,
+                dataAiHint: itemData.dataAiHint || '',
                 createdAt: serverTimestamp(),
                 updatedAt: serverTimestamp(),
             };
             
+            console.log("Final data being sent to Firestore:", firestoreData);
+
             const docRef = await addDoc(collection(db, 'items'), firestoreData);
+            console.log("Firestore document successfully written with ID:", docRef.id);
             
             const finalItem: StockItem = {
                 id: docRef.id,
-                name: firestoreData.name,
-                category: firestoreData.category,
-                quantity: firestoreData.quantity,
-                unit: firestoreData.unit,
-                minimumQuantity: firestoreData.minimumQuantity,
-                location: firestoreData.location,
-                expirationDate: firestoreData.expirationDate || undefined,
-                imageUrl: firestoreData.imageUrl,
-                dataAiHint: '', // Not saved in DB, just for UI state if needed
+                ...itemData,
+                quantity: initialQuantity,
             };
             
             set(produce((state: StoreState) => {
@@ -274,7 +274,7 @@ export const useStore = create<StoreState>()((set, get) => ({
             }
 
         } catch (error) {
-            console.error("Error adding stock item:", error);
+            console.error("!!! FIRESTORE SAVE ERROR !!!:", error);
         }
     },
    updateStockItem: async (item) => {
@@ -297,9 +297,7 @@ export const useStore = create<StoreState>()((set, get) => ({
                 updatedAt: serverTimestamp(),
             };
             
-            // We don't update quantity directly here, it's handled by movements
             delete (firestoreData as any).quantity;
-            delete (firestoreData as any).dataAiHint;
 
             const itemRef = doc(db, 'items', id);
             await updateDoc(itemRef, firestoreData as any);
@@ -307,7 +305,6 @@ export const useStore = create<StoreState>()((set, get) => ({
             set(produce((state: StoreState) => {
                 const index = state.stockItems.findIndex(i => i.id === id);
                 if(index !== -1) {
-                    // Keep the state quantity, update the rest
                     const originalQuantity = state.stockItems[index].quantity;
                     state.stockItems[index] = { ...item, imageUrl, quantity: originalQuantity };
                     state.stockItems.sort((a, b) => a.name.localeCompare(b.name));
@@ -322,16 +319,13 @@ export const useStore = create<StoreState>()((set, get) => ({
         if (!itemToDelete) return;
 
         try {
-            // Delete from Firestore
             await deleteDoc(doc(db, 'items', id));
 
-            // Delete image from Storage if it's a firebase URL
             if (itemToDelete.imageUrl && itemToDelete.imageUrl.includes('firebasestorage.googleapis.com')) {
                 try {
                     const imageRef = ref(storage, itemToDelete.imageUrl);
                     await deleteObject(imageRef);
                 } catch (storageError: any) {
-                    // It's okay if the image doesn't exist, log other errors
                     if (storageError.code !== 'storage/object-not-found') {
                         console.error("Error deleting item image from Storage:", storageError);
                     }
@@ -360,7 +354,6 @@ export const useStore = create<StoreState>()((set, get) => ({
     addMovement: async (movement) => {
         const batch = writeBatch(db);
 
-        // 1. Update item quantity in items collection
         const itemRef = doc(db, 'items', movement.itemId);
         const itemInState = get().stockItems.find(item => item.id === movement.itemId);
         if (!itemInState) {
@@ -374,14 +367,12 @@ export const useStore = create<StoreState>()((set, get) => ({
         
         batch.update(itemRef, { quantity: newQuantity });
         
-        // 2. Add movement record to movements collection
         const newMovement = { ...movement, date: new Date().toISOString() };
         const movementRef = doc(collection(db, 'movements'));
         batch.set(movementRef, newMovement);
 
         try {
             await batch.commit();
-            // 3. Update state locally
             set(produce((state: StoreState) => {
                 state.movements.unshift({ ...newMovement, id: movementRef.id });
                 const itemIndex = state.stockItems.findIndex(item => item.id === movement.itemId);
@@ -399,7 +390,7 @@ export const useStore = create<StoreState>()((set, get) => ({
       const item = stockItems.find(i => i.id === itemId);
       if (!item) return;
 
-      const oldQuantity = item.quantity + exitQuantity; // Estoque antes da saída
+      const oldQuantity = item.quantity + exitQuantity;
 
       if (oldQuantity > item.minimumQuantity && item.quantity <= item.minimumQuantity) {
         const usersToNotify = users.filter(u => u.preferences?.lowStockEmailAlerts);
@@ -439,13 +430,11 @@ export const useStore = create<StoreState>()((set, get) => ({
                 await resetAndSeed('units', defaultUnits);
             }
             
-            // If any reset happened, refetch all management items to update the UI correctly.
             if(options?.resetCategories || options?.resetLocations || options?.resetUnits) {
-                await get().fetchManagementItems(); // Recursive call without options
+                await get().fetchManagementItems();
                 return;
             }
 
-            // Normal fetch operation
             const [categories, locations, units] = await Promise.all(
                 ['categories', 'locations', 'units'].map(async (col) => {
                     const collectionRef = collection(db, col);
@@ -455,7 +444,6 @@ export const useStore = create<StoreState>()((set, get) => ({
             );
 
             let needsReFetch = false;
-            // Seed only if the collections are empty
             if (categories.length === 0) {
                 const batch = writeBatch(db);
                 defaultCategories.forEach(name => {
@@ -486,7 +474,7 @@ export const useStore = create<StoreState>()((set, get) => ({
 
 
             if(needsReFetch) {
-                await get().fetchManagementItems(); // Refetch only if we seeded something
+                await get().fetchManagementItems();
             } else {
                 set({ categories, locations, units });
             }
@@ -501,7 +489,6 @@ export const useStore = create<StoreState>()((set, get) => ({
         const trimmedName = name.trim();
         if (!trimmedName) return false;
     
-        // Immediately check for duplicates in the current state
         const state = get();
         let existingItems: ManagementItem[];
         switch (collectionName) {
@@ -584,7 +571,6 @@ export const useStore = create<StoreState>()((set, get) => ({
         try {
             const usersCollection = collection(db, 'users');
             const snapshot = await getDocs(usersCollection);
-            // O id do documento do usuário no Firestore é o UID do Firebase Auth
             const users = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as User));
             set({ users });
         } catch (error) {
@@ -592,7 +578,6 @@ export const useStore = create<StoreState>()((set, get) => ({
         }
     },
     
-    // addUser agora é usado para criação por Admins. O signup tem sua própria lógica.
     addUser: async (user, performingUser) => {
         try {
              const newUserWithDefaults: Omit<User, 'id'> = {
@@ -604,8 +589,6 @@ export const useStore = create<StoreState>()((set, get) => ({
                     newsAndUpdatesEmails: false,
                 },
              };
-            // Aqui, a senha deve ser criada de forma segura, talvez enviando um link de definição de senha.
-            // Por enquanto, o usuário não conseguirá logar até que a senha seja definida.
             const docRef = await addDoc(collection(db, 'users'), newUserWithDefaults);
             const finalUser = { ...newUserWithDefaults, id: docRef.id };
 
@@ -713,8 +696,6 @@ export const useStore = create<StoreState>()((set, get) => ({
         const userToDelete = get().users.find(u => u.id === id);
         if (!userToDelete) return;
         
-        // CUIDADO: Esta função não remove o usuário do Firebase Auth.
-        // Em um app de produção, você precisaria de uma Cloud Function para isso.
         try {
             await deleteDoc(doc(db, 'users', id));
             set(produce((state: StoreState) => {
@@ -804,8 +785,6 @@ export const useStore = create<StoreState>()((set, get) => ({
             const logWithTimestamp = { ...log, timestamp: serverTimestamp() };
             const docRef = await addDoc(collection(db, 'userActivityLog'), logWithTimestamp);
             
-            // To avoid re-fetching, we'll optimistically update the state.
-            // Firestore returns a `Timestamp` object, so we create one for the state.
             const finalLog = { ...log, id: docRef.id, timestamp: new Timestamp(Math.floor(Date.now() / 1000), 0) };
             
             set(produce((state: StoreState) => {
@@ -872,7 +851,6 @@ export const useStore = create<StoreState>()((set, get) => ({
                     state.systemSettings = { ...initialSystemSettings, ...docSnap.data() };
                 }));
             } else {
-                 // If no settings exist, create them with initial values
                 await get().updateSystemSettings(initialSystemSettings);
             }
         } catch (error) {
@@ -882,7 +860,6 @@ export const useStore = create<StoreState>()((set, get) => ({
    updateSystemSettings: async (settings) => {
         try {
             const settingsDocRef = doc(db, 'systemSettings', 'global');
-            // Use setDoc with merge to create the document if it doesn't exist.
             await setDoc(settingsDocRef, settings, { merge: true });
             set(produce((state: StoreState) => {
                 state.systemSettings = { ...state.systemSettings, ...settings };
