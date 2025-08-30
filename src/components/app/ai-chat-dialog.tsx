@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Bot, Send, User, ArrowRightLeft } from 'lucide-react';
 import { chatFlow } from '@/ai/flows/chat-flow';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Avatar, AvatarFallback } from '../ui/avatar';
+import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { cn } from '@/lib/utils';
 import ReactMarkdown from 'react-markdown';
 import { useStore, StockItem } from '@/lib/store';
@@ -65,7 +65,8 @@ export default function AiChatDialog() {
   const [isLoading, setIsLoading] = useState(false);
   const scrollAreaViewportRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const { systemSettings, stockItems, fetchItems, fetchMovements } = useStore();
+  const { systemSettings, stockItems } = useStore();
+  const currentUser = useStore(state => state.users.find(u => u.email === 'lucio.cardoso@deuteronomion.com'));
   const router = useRouter();
 
   const scrollToBottom = () => {
@@ -220,7 +221,8 @@ export default function AiChatDialog() {
                   </div>
                    {message.role === 'user' && (
                     <Avatar className="h-8 w-8 border self-end">
-                      <AvatarFallback><User className="h-4 w-4"/></AvatarFallback>
+                      {currentUser?.avatarUrl && <AvatarImage src={currentUser.avatarUrl} alt={currentUser.name} />}
+                      <AvatarFallback>{currentUser?.name?.charAt(0) || 'U'}</AvatarFallback>
                     </Avatar>
                   )}
                 </div>
