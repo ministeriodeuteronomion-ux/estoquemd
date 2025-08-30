@@ -175,7 +175,7 @@ export default function AiChatDialog() {
   }
 
   return (
-    <Card className="flex flex-col h-[60vh] max-h-[500px] w-full shadow-xl border-none overflow-hidden">
+    <Card className="flex flex-col h-[60vh] max-h-[500px] w-full shadow-xl border-none overflow-hidden bg-gradient-to-b from-[#B54D41] to-background">
         <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2">
             <div className="bg-background p-1.5 rounded-full border shadow-lg">
                 {systemSettings.logoUrl ? (
@@ -185,7 +185,7 @@ export default function AiChatDialog() {
                 )}
             </div>
         </div>
-        <CardHeader className="flex flex-row items-center justify-between p-4 border-b text-center pt-12">
+        <CardHeader className="flex flex-row items-center justify-between p-4 border-b text-center pt-12 bg-transparent">
             <div className="w-full">
                 <CardTitle className="flex items-center justify-center gap-2 text-lg font-heading">
                     <Bot className="h-5 w-5" /> Mathétes
@@ -263,7 +263,7 @@ export default function AiChatDialog() {
           </ScrollArea>
         </CardContent>
 
-        <CardFooter className="p-2 border-t">
+        <CardFooter className="p-2 border-t bg-transparent">
           <form onSubmit={handleSubmit} className="w-full flex items-center gap-2">
             <Input
               ref={inputRef}
