@@ -280,7 +280,7 @@ export default function AdminUsersPage() {
     const doc = new jsPDF();
     const pageWidth = doc.internal.pageSize.getWidth();
     const pageHeight = doc.internal.pageSize.getHeight();
-    const generationDate = `Gerado em: ${new Date().toLocaleString()}`;
+    const generationDate = new Date().toLocaleString('pt-BR');
     
     if (systemSettings.logoUrl) {
       try { doc.addImage(systemSettings.logoUrl, 'PNG', 15, 10, 20, 20); } catch (e) { console.error(e) }
@@ -301,7 +301,7 @@ export default function AdminUsersPage() {
         // Footer
         doc.setFontSize(8);
         doc.setTextColor(150);
-        doc.text(generationDate, pageWidth - 15, pageHeight - 10, { align: 'right' });
+        doc.text(`Gerado em: ${generationDate}`, pageWidth - 15, pageHeight - 10, { align: 'right' });
       }
     });
 

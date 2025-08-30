@@ -2,7 +2,7 @@
 'use client';
 
 import Image from 'next/image';
-import { PlusCircle, MoreHorizontal, File, Upload, Camera, X, Share2, FileText, FileDown, ArrowUpCircle, ArrowDownCircle, LayoutGrid, Download, Calendar as CalendarIcon, Loader2 } from 'lucide-react';
+import { PlusCircle, MoreHorizontal, File as FileIcon, Upload, Camera, X, Share2, FileText, FileDown, ArrowUpCircle, ArrowDownCircle, LayoutGrid, Download, Calendar as CalendarIcon, Loader2 } from 'lucide-react';
 import { useState, useRef, useEffect } from 'react';
 import { useStore } from '@/lib/store';
 import type { StockItem } from '@/lib/store';
@@ -295,7 +295,7 @@ export default function DashboardPage() {
             description: `Item "${updatedItem.name}" atualizado.`,
         });
     } else {
-        addStockItem({ ...itemData }, itemQuantity, imageFile);
+        addStockItem({ ...itemData, quantity: itemQuantity, imageUrl: '' }, imageFile);
         toast({
             title: 'Sucesso!',
             description: `Item "${itemData.name}" adicionado ao estoque.`,
@@ -804,7 +804,7 @@ export default function DashboardPage() {
                     </Dialog>
                     ) : (
                       <div className="aspect-square h-10 w-10 bg-muted rounded-md flex items-center justify-center">
-                        <File className="h-5 w-5 text-muted-foreground" />
+                        <FileIcon className="h-5 w-5 text-muted-foreground" />
                       </div>
                     )}
                   </TableCell>
