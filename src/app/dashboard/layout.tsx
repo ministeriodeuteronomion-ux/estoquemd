@@ -198,7 +198,8 @@ export default function DashboardLayout({
     users, 
     systemSettings, 
     fetchMovements, 
-    fetchManagementItems, 
+    fetchItens, 
+    fetchManagementItems,
     fetchUsers, 
     fetchUserActivityLog,
     fetchSystemSettings 
@@ -208,11 +209,10 @@ export default function DashboardLayout({
   useEffect(() => {
     // These fetches are for app-wide data used across different pages in the layout
     fetchMovements();
-    fetchManagementItems();
     fetchUsers();
     fetchUserActivityLog();
     fetchSystemSettings();
-  }, [fetchMovements, fetchManagementItems, fetchUsers, fetchUserActivityLog, fetchSystemSettings]);
+  }, [fetchMovements, fetchUsers, fetchUserActivityLog, fetchSystemSettings]);
 
   const LogoTrigger = ({className} : {className?: string}) => (
      <div className={className}>

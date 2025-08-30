@@ -85,7 +85,8 @@ export default function DashboardPage() {
     deleteStockItem, 
     systemSettings,
     setMovementDialogState,
-    fetchItems,
+    fetchItens,
+    fetchManagementItems,
   } = useStore();
   
   const [nameFilter, setNameFilter] = useState('');
@@ -118,8 +119,9 @@ export default function DashboardPage() {
   const isEditing = !!editingItem;
 
   useEffect(() => {
-    fetchItems();
-  }, [fetchItems]);
+    fetchItens();
+    fetchManagementItems();
+  }, [fetchItens, fetchManagementItems]);
 
   useEffect(() => {
     if (showCamera) {
@@ -251,15 +253,14 @@ export default function DashboardPage() {
     const itemData = {
       name: itemName,
       category: itemCategory,
-      quantity: itemQuantity,
       unit: itemUnit,
-      location: itemLocation.trim() === '' ? undefined : itemLocation,
+      location: itemLocation.trim() === ' ' ? '' : itemLocation,
       minimumQuantity: itemMinimumQuantity,
       imageUrl: imagePreview || `https://picsum.photos/seed/${Math.random()}/400/400`,
       dataAiHint: 'new item',
       expirationDate: expirationDate?.toISOString(),
     };
-
+    
     if (isEditing && editingItem) {
         const updatedItem: StockItem = {
             ...editingItem,
@@ -271,7 +272,7 @@ export default function DashboardPage() {
             description: `Item "${updatedItem.name}" atualizado.`,
         });
     } else {
-        addStockItem(itemData);
+        addStockItem(itemData, itemQuantity);
         toast({
             title: 'Sucesso!',
             description: `Item "${itemData.name}" adicionado ao estoque.`,
