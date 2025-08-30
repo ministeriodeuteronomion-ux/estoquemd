@@ -11,17 +11,50 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Avatar, AvatarFallback } from '../ui/avatar';
 import { cn } from '@/lib/utils';
 import ReactMarkdown from 'react-markdown';
-import { useStore } from '@/lib/store';
+import { useStore, StockItem } from '@/lib/store';
 import Image from 'next/image';
 import { Logo } from './logo';
 import { format } from 'date-fns';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Badge } from '../ui/badge';
 
 
 type Message = {
     role: 'user' | 'model';
     content: string;
     timestamp: Date;
+    items?: StockItem[];
 };
+
+const ItemCard = ({ item }: { item: StockItem }) => (
+    <div className="flex items-center gap-3 p-2 border rounded-md mt-2 bg-background/50">
+         <Dialog>
+            <DialogTrigger asChild>
+                <button className="focus:outline-none rounded-md overflow-hidden flex-shrink-0">
+                    <Image
+                        alt={`Imagem de ${item.name}`}
+                        className="aspect-square object-cover cursor-pointer hover:opacity-80 transition-opacity"
+                        height="40"
+                        width="40"
+                        src={item.imageUrl || 'https://picsum.photos/40/40'}
+                        data-ai-hint={item.dataAiHint}
+                    />
+                </button>
+            </DialogTrigger>
+            <DialogContent className="sm:max-w-md">
+                <DialogHeader><DialogTitle>{item.name}</DialogTitle></DialogHeader>
+                <div className="mt-4">
+                    <Image alt={`Imagem de ${item.name}`} className="aspect-video rounded-md object-contain w-full" height={400} src={item.imageUrl} width={400} data-ai-hint={item.dataAiHint} />
+                </div>
+            </DialogContent>
+        </Dialog>
+        <div className="text-xs">
+            <p className="font-semibold">{item.name}</p>
+            <p className="text-muted-foreground">Qtd: {item.quantity} {item.unit}(s)</p>
+        </div>
+    </div>
+);
+
 
 export default function AiChatDialog() {
   const [messages, setMessages] = useState<Message[]>([]);
@@ -65,7 +98,16 @@ export default function AiChatDialog() {
             stockItems: stockItems,
         });
 
-        const modelMessage: Message = { role: 'model', content: response, timestamp: new Date() };
+        const referencedItems = response.referencedItemIds
+            ? stockItems.filter(item => response.referencedItemIds!.includes(item.id))
+            : [];
+
+        const modelMessage: Message = { 
+            role: 'model', 
+            content: response.text, 
+            timestamp: new Date(),
+            items: referencedItems.length > 0 ? referencedItems : undefined
+        };
         setMessages(prev => [...prev, modelMessage]);
 
     } catch (error) {
@@ -121,16 +163,22 @@ export default function AiChatDialog() {
                   )}
                   <div
                     className={cn(
-                      'p-3 rounded-lg max-w-[80%]',
-                       'group relative text-xs',
+                      'p-3 rounded-lg max-w-[80%] group relative',
                       message.role === 'user'
                         ? 'bg-primary text-primary-foreground rounded-br-none'
                         : 'bg-muted text-foreground rounded-bl-none'
                     )}
                   >
-                    <ReactMarkdown components={{ p: ({node, ...props}) => <p className="m-0" {...props} /> }}>
-                      {message.content}
-                    </ReactMarkdown>
+                    <div className="text-xs">
+                        <ReactMarkdown components={{ p: ({node, ...props}) => <p className="m-0" {...props} /> }}>
+                          {message.content}
+                        </ReactMarkdown>
+                    </div>
+                     {message.items && message.items.length > 0 && (
+                        <div className="mt-2 space-y-2">
+                            {message.items.map(item => <ItemCard key={item.id} item={item} />)}
+                        </div>
+                     )}
                      <div className={cn(
                          "text-[10px] opacity-70 mt-1.5",
                          message.role === 'user' ? 'text-right' : 'text-left'

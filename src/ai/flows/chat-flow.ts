@@ -29,10 +29,16 @@ const ChatInputSchema = z.object({
   stockItems: z.array(StockItemSchema).optional().describe("A lista atual de itens em estoque."),
 });
 
+const ChatOutputSchema = z.object({
+    text: z.string().describe('A resposta de texto para o usuário.'),
+    referencedItemIds: z.array(z.string()).optional().describe('Uma lista de IDs dos itens de estoque mencionados na resposta de texto.'),
+});
+
 export type ChatInput = z.infer<typeof ChatInputSchema>;
+export type ChatOutput = z.infer<typeof ChatOutputSchema>;
 
 
-export async function chatFlow(input: ChatInput): Promise<string> {
+export async function chatFlow(input: ChatInput): Promise<ChatOutput> {
   const { history, message, stockItems } = input;
   const currentDate = new Date().toLocaleString('pt-BR');
 
@@ -46,27 +52,31 @@ export async function chatFlow(input: ChatInput): Promise<string> {
     `
     : "Não há itens em estoque no momento.";
 
-  const prompt = `
-    Você é um assistente de IA prestativo para um aplicativo de gerenciamento de estoque, chamado Mathétes.
-    ${stockContext}
+  const prompt = ai.definePrompt({
+    name: 'chatWithInventoryPrompt',
+    input: { schema: z.object({ message: z.string() }) },
+    output: { schema: ChatOutputSchema },
+    prompt: `
+        Você é um assistente de IA prestativo para um aplicativo de gerenciamento de estoque, chamado Mathétes.
+        ${stockContext}
 
-    Responda às perguntas do usuário de forma concisa e útil, baseando-se nos dados de estoque fornecidos.
-    Se o usuário pedir para listar itens, formate a resposta de maneira clara, preferencialmente com bullet points.
-    
-    Histórico da conversa anterior:
-    ${history.map(msg => `${msg.role}: ${msg.content}`).join('\n')}
-    
-    A nova pergunta do usuário é:
-    ${message}
-  `;
+        Responda às perguntas do usuário de forma concisa e útil, baseando-se nos dados de estoque fornecidos.
+        Se o usuário pedir para listar itens, formate a resposta de maneira clara, preferencialmente com bullet points.
+        Se você mencionar itens específicos do inventário em sua resposta de texto, DEVE retornar os IDs desses itens no campo 'referencedItemIds'.
+
+        Histórico da conversa anterior:
+        ${history.map(msg => `${msg.role}: ${msg.content}`).join('\n')}
+        
+        A nova pergunta do usuário é:
+        {{{message}}}
+    `,
+  });
 
   try {
-    const { text } = await ai.generate({
-      prompt: prompt,
-    });
-    return text;
+    const { output } = await prompt({ message: input.message });
+    return output || { text: "Não consegui processar sua solicitação." };
   } catch (error) {
     console.error("Erro no fluxo de chat do Genkit:", error);
-    return "Desculpe, ocorreu um erro ao processar sua solicitação.";
+    return { text: "Desculpe, ocorreu um erro ao processar sua solicitação." };
   }
 }
