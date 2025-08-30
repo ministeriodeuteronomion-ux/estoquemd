@@ -81,11 +81,14 @@
   body {
     @apply bg-background text-foreground;
   }
-  .dark {
-    body {
-       background: linear-gradient(to bottom, #B54D41 0%, hsl(var(--background)) 70%);
-    }
+  .dark body {
+     background: linear-gradient(to bottom, #B54D41 0%, hsl(var(--background)) 70%);
   }
+  
+  html {
+    @apply min-h-screen;
+  }
+  
   /* Fix for browser autofill styles in dark mode */
   input:-webkit-autofill,
   input:-webkit-autofill:hover,

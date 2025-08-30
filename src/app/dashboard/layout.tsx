@@ -367,11 +367,11 @@ export default function DashboardLayout({
                 </SheetContent>
             </Sheet>
 
-            <main className="flex-1 flex flex-col gap-4 p-4 lg:gap-6 lg:p-6 lg:pl-12 overflow-x-hidden bg-card">
+            <main className="flex-1 flex flex-col gap-4 p-4 lg:gap-6 lg:p-6 lg:pl-12 overflow-x-hidden">
                 {children}
             </main>
 
-            <footer className="py-4 text-center text-xs text-muted-foreground bg-card">
+            <footer className="py-4 text-center text-xs text-muted-foreground bg-transparent">
                 © 2025 Ministério Deuteronómion - Todos os direitos reservados
             </footer>
 
