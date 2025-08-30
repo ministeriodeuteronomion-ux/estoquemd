@@ -18,7 +18,6 @@ import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import { useStore } from '@/lib/store';
 import { sendEmailFlow } from '@/ai/flows/send-email-flow';
-import { cn } from '@/lib/utils';
 import { useState } from 'react';
 
 export default function ForgotPasswordPage() {

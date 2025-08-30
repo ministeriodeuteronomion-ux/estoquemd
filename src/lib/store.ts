@@ -4,7 +4,8 @@ import { produce } from 'immer';
 import { db, storage, isFirebaseInitialized } from './firebase';
 import { collection, getDocs, addDoc, updateDoc, deleteDoc, doc, query, writeBatch, serverTimestamp, orderBy, Timestamp, getDoc, setDoc } from 'firebase/firestore';
 import { ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage';
-import { resetPassword as resetPasswordAction } from '@/app/actions/user-actions';
+import { onAuthStateChanged } from 'firebase/auth';
+import { auth } from './firebase';
 
 
 export type StockItem = {
@@ -144,8 +145,6 @@ type StoreState = {
   deleteUser: (id: string, performingUser: User) => Promise<void>;
   approveUser: (id: string, performingUser: User) => Promise<void>;
   rejectUser: (id: string, performingUser: User) => Promise<void>;
-  setTemporaryPasswordFlag: (userId: string, isTemporary: boolean) => Promise<void>;
-  resetUserPassword: (userId: string, newPassword: string) => Promise<{success: boolean, message: string}>;
   
   fetchUserActivityLog: () => Promise<void>;
   logUserActivity: (log: Omit<UserActivityLog, 'id' | 'timestamp'>) => Promise<void>;
@@ -814,41 +813,6 @@ export const useStore = create<StoreState>()((set, get) => ({
             });
         } catch (error) {
             console.error("Error rejecting user:", error);
-        }
-    },
-    
-    setTemporaryPasswordFlag: async (userId: string, isTemporary: boolean) => {
-        if (!isFirebaseInitialized) return;
-        try {
-            const userRef = doc(db, 'users', userId);
-            await updateDoc(userRef, { isTemporaryPassword: isTemporary });
-            set(produce((state: StoreState) => {
-                const user = state.users.find(u => u.id === userId);
-                if (user) {
-                    user.isTemporaryPassword = isTemporary;
-                }
-            }));
-        } catch (error) {
-            console.error("Error setting temporary password flag:", error);
-        }
-    },
-
-    resetUserPassword: async (userId, newPassword) => {
-        if (!isFirebaseInitialized) return { success: false, message: 'Firebase não inicializado.' };
-        try {
-            const result = await resetPasswordAction({ userId, newPassword });
-            if (result.success) {
-                 set(produce((state: StoreState) => {
-                    const user = state.users.find(u => u.id === userId);
-                    if (user) {
-                        user.isTemporaryPassword = true;
-                    }
-                }));
-            }
-            return result;
-        } catch (error: any) {
-            console.error("Error resetting password in store:", error);
-            return { success: false, message: error.message || 'Um erro desconhecido ocorreu.' };
         }
     },
 

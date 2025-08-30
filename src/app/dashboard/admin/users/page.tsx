@@ -18,9 +18,7 @@ import {
   Share2,
   FileDown,
   FileText,
-  Mail,
-  KeyRound,
-  MessageSquare
+  Mail
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -87,14 +85,11 @@ import { Switch } from '@/components/ui/switch';
 
 
 export default function AdminUsersPage() {
-  const { users, addUser, updateUser, deleteUser, approveUser, rejectUser, resetUserPassword, systemSettings, currentUser } = useStore();
+  const { users, addUser, updateUser, deleteUser, approveUser, rejectUser, systemSettings, currentUser } = useStore();
   const [isUserDialogOpen, setUserDialogOpen] = useState(false);
   const [editingUser, setEditingUser] = useState<UserType | null>(null);
   const [deletingUser, setDeletingUser] = useState<UserType | null>(null);
   const [isDeleteDialogOpen, setDeleteDialogOpen] = useState(false);
-  const [resettingUser, setResettingUser] = useState<UserType | null>(null);
-  const [newPassword, setNewPassword] = useState('');
-  const [isResetConfirmOpen, setResetConfirmOpen] = useState(false);
   const [lowStockAlerts, setLowStockAlerts] = useState(false);
   const [phone, setPhone] = useState('');
   const { toast } = useToast();
@@ -104,15 +99,19 @@ export default function AdminUsersPage() {
   const isAdmin = loggedInUser?.role === 'Admin' || isSuperAdmin;
 
   const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    let value = e.target.value.replace(/\D/g, ''); // Remove all non-digits
+    let value = e.target.value.replace(/\D/g, ''); 
     if (value.length > 11) {
       value = value.substring(0, 11);
     }
     if (value.length > 2) {
       value = `(${value.substring(0, 2)}) ${value.substring(2)}`;
     }
-    if (value.length > 10) { // Handles the 9th digit for mobiles
-      value = `${value.substring(0, 10)}-${value.substring(10)}`;
+    if (value.length > 9) { 
+      value = `${value.substring(0, 9)}-${value.substring(9)}`;
+    }
+    if (value.length > 13) { 
+        value = `${value.substring(0, 10)}${value.substring(11,15)}`;
+        value = `${value.substring(0, 10)}-${value.substring(10)}`;
     }
     setPhone(value);
   };
@@ -146,7 +145,7 @@ export default function AdminUsersPage() {
       updateUser({ ...editingUser, name, email, role, phone: justDigitsPhone, preferences: updatedPreferences }, loggedInUser);
       toast({ title: 'Usuário atualizado com sucesso!' });
     } else {
-      addUser({ name, email, role, phone: justDigitsPhone, status: 'Active', preferences: { lowStockEmailAlerts: finalLowStockAlerts, newsAndUpdatesEmails: false }, isTemporaryPassword: true }, loggedInUser);
+      addUser({ name, email, role, phone: justDigitsPhone, status: 'Active', preferences: { lowStockEmailAlerts: finalLowStockAlerts, newsAndUpdatesEmails: false } }, loggedInUser);
       toast({ title: 'Usuário criado com sucesso!' });
     }
     setUserDialogOpen(false);
@@ -179,30 +178,6 @@ export default function AdminUsersPage() {
   const openDeleteDialog = (user: UserType) => {
     setDeletingUser(user);
     setDeleteDialogOpen(true);
-  };
-
-  const handleResetPassword = async (user: UserType) => {
-    const tempPassword = Math.random().toString(36).slice(-8);
-    setNewPassword(tempPassword);
-    setResettingUser(user);
-
-    const result = await resetUserPassword(user.id, tempPassword);
-
-    if (result.success) {
-      setResetConfirmOpen(true);
-    } else {
-      toast({
-        variant: 'destructive',
-        title: 'Erro ao Resetar Senha',
-        description: result.message,
-      });
-    }
-  };
-
-  const sendPasswordViaWhatsApp = () => {
-    if (!resettingUser || !resettingUser.phone) return;
-    const message = encodeURIComponent(`Olá ${resettingUser.name}, sua senha provisória para o sistema de estoque é: *${newPassword}*`);
-    window.open(`https://wa.me/55${resettingUser.phone}?text=${message}`, '_blank');
   };
 
   const handleDeleteUser = () => {
@@ -615,11 +590,6 @@ export default function AdminUsersPage() {
                                     >
                                         Editar
                                     </DropdownMenuItem>
-                                     {isSuperAdmin && user.id !== loggedInUser?.id && (
-                                        <DropdownMenuItem onClick={() => handleResetPassword(user)}>
-                                            <KeyRound className="mr-2 h-4 w-4" /> Resetar Senha
-                                        </DropdownMenuItem>
-                                    )}
                                     {user.id !== loggedInUser?.id && (
                                         <DropdownMenuItem 
                                             onClick={() => openDeleteDialog(user)} 
@@ -658,29 +628,7 @@ export default function AdminUsersPage() {
             </AlertDialogContent>
         </AlertDialog>
 
-        <AlertDialog open={isResetConfirmOpen} onOpenChange={setResetConfirmOpen}>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Senha Resetada</AlertDialogTitle>
-              <AlertDialogDescription>
-                A senha para o usuário <strong>{resettingUser?.name}</strong> foi alterada. A nova senha provisória é:
-                <div className="my-4 flex items-center justify-center rounded-md bg-muted p-2">
-                  <pre className="font-mono text-lg font-bold text-foreground">{newPassword}</pre>
-                </div>
-                O usuário será solicitado a alterar esta senha no próximo login.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel onClick={() => setResetConfirmOpen(false)}>Fechar</AlertDialogCancel>
-              <AlertDialogAction onClick={sendPasswordViaWhatsApp}>
-                <MessageSquare className="mr-2 h-4 w-4" /> Enviar por WhatsApp
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
-
       </div>
     </>
   );
 }
-
