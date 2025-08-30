@@ -120,7 +120,7 @@ export default function AiChatDialog() {
                   )}
                   <div
                     className={cn(
-                      'p-3 rounded-lg max-w-[80%] prose prose-sm dark:prose-invert',
+                      'p-3 rounded-lg max-w-[80%] prose prose-xs dark:prose-invert',
                        'group relative',
                       message.role === 'user'
                         ? 'bg-primary text-primary-foreground rounded-br-none'

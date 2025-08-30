@@ -71,6 +71,7 @@ import MovementDialog from '@/components/app/movement-dialog';
 import AiChatDialog from '@/components/app/ai-chat-dialog';
 import { useRouter, usePathname } from 'next/navigation';
 import React, { useEffect, useState } from 'react';
+import { isFirebaseInitialized } from '@/lib/firebase';
 
 
 function NavMenu({ inSheet = false }: { inSheet?: boolean }) {
@@ -198,8 +199,6 @@ export default function DashboardLayout({
     users, 
     systemSettings, 
     fetchMovements, 
-    fetchItems, 
-    fetchManagementItems,
     fetchUsers, 
     fetchUserActivityLog,
     fetchSystemSettings 
@@ -207,11 +206,13 @@ export default function DashboardLayout({
   const currentUser = users.find(u => u.email === 'lucio.cardoso@deuteronomion.com');
 
   useEffect(() => {
-    // These fetches are for app-wide data used across different pages in the layout
-    fetchMovements();
-    fetchUsers();
-    fetchUserActivityLog();
-    fetchSystemSettings();
+    // Only fetch data if firebase is properly configured
+    if (isFirebaseInitialized) {
+      fetchMovements();
+      fetchUsers();
+      fetchUserActivityLog();
+      fetchSystemSettings();
+    }
   }, [fetchMovements, fetchUsers, fetchUserActivityLog, fetchSystemSettings]);
 
   const LogoTrigger = ({className} : {className?: string}) => (
@@ -392,7 +393,7 @@ export default function DashboardLayout({
             <PopoverContent 
                 side="top" 
                 align="end" 
-                className="w-80 sm:w-96 p-0 mb-2"
+                className="w-80 sm:w-96 p-0 mb-2 border-2 border-primary/20"
                 onOpenAutoFocus={(e) => e.preventDefault()}
             >
                 <AiChatDialog />
