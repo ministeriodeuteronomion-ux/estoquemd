@@ -84,7 +84,7 @@ export default function AuditLogPage() {
       toast({ variant: 'destructive', title: 'Nenhum dado para exportar.' });
       return;
     }
-    const headers = ['Data', 'Ação', 'Administrador', 'Email Admin', 'Usuário Alvo', 'Email Alvo', 'Detalhes'];
+    const headers = ['Data', 'Ação', 'Administrador', 'E-mail Admin', 'Usuário Alvo', 'E-mail Alvo', 'Detalhes'];
     const csvRows = [
       headers.join(','),
       ...userActivityLog.map(log => {

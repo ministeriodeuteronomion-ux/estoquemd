@@ -625,7 +625,7 @@ export const useStore = create<StoreState>()((set, get) => ({
             }));
             const changes: string[] = [];
             if(originalUser.name !== user.name) changes.push(`Nome alterado de "${originalUser.name}" para "${user.name}".`);
-            if(originalUser.email !== user.email) changes.push(`Email alterado.`);
+            if(originalUser.email !== user.email) changes.push(`E-mail alterado.`);
             if(originalUser.role !== user.role) changes.push(`Função alterada de "${originalUser.role}" para "${user.role}".`);
             if(originalUser.status !== user.status) changes.push(`Status alterado de "${translateStatus(originalUser.status)}" para "${translateStatus(user.status)}".`);
             if(originalUser.preferences?.lowStockEmailAlerts !== user.preferences?.lowStockEmailAlerts){

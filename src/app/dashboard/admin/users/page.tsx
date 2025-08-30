@@ -246,7 +246,7 @@ export default function AdminUsersPage() {
       return;
     }
 
-    const headers = ['Nome', 'Email', 'Função', 'Status'];
+    const headers = ['Nome', 'E-mail', 'Função', 'Status'];
     const csvRows = [
       headers.join(','),
       ...users.map(u =>
@@ -292,7 +292,7 @@ export default function AdminUsersPage() {
 
     autoTable(doc, {
       startY: 40,
-      head: [['Nome', 'Email', 'Função', 'Status']],
+      head: [['Nome', 'E-mail', 'Função', 'Status']],
       body: users.map(u => [ u.name, u.email, u.role, getStatusText(u.status) ]),
       headStyles: { fillColor: [52, 25, 34] },
       styles: { fontSize: 9 },
@@ -398,7 +398,7 @@ export default function AdminUsersPage() {
                     </div>
                     <div className="grid gap-2">
                       <Label htmlFor="email">
-                        Email
+                        E-mail
                       </Label>
                       <Input
                         id="email"
@@ -589,5 +589,4 @@ export default function AdminUsersPage() {
     </div>
   );
 }
-
     
