@@ -5,8 +5,9 @@ import { useState, useRef, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardContent, CardFooter, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Bot, Send, User, ArrowRightLeft, MessageSquare } from 'lucide-react';
+import { Bot, Send, User, ArrowRightLeft, MessageSquare, Mic, MicOff } from 'lucide-react';
 import { chatFlow } from '@/ai/flows/chat-flow';
+import { transcribeAudioFlow } from '@/ai/flows/transcribe-audio-flow';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { cn } from '@/lib/utils';
@@ -70,6 +71,16 @@ export default function AiChatDialog() {
   const currentUser = useStore(state => state.users.find(u => u.email === 'lucio.cardoso@deuteronomion.com'));
   const router = useRouter();
 
+  // --- Audio Recording State ---
+  const [isRecording, setIsRecording] = useState(false);
+  const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
+  const [selectedDevice, setSelectedDevice] = useState<string>('');
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const audioChunksRef = useRef<Blob[]>([]);
+  const audioStreamRef = useRef<MediaStream | null>(null);
+  const silenceTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+
   const scrollToBottom = () => {
     setTimeout(() => {
         if (scrollAreaViewportRef.current) {
@@ -86,14 +97,127 @@ export default function AiChatDialog() {
     inputRef.current?.focus();
   }, [isLoading]);
 
+   // --- Audio Recording Logic ---
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!input.trim() || isLoading) return;
+  const blobToBase64 = (blob: Blob): Promise<string> => {
+      return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onloadend = () => {
+              const base64String = (reader.result as string).split(',')[1];
+              resolve(base64String);
+          };
+          reader.onerror = reject;
+          reader.readAsDataURL(blob);
+      });
+  };
 
-    const userMessage: Message = { role: 'user', content: input, timestamp: new Date() };
+  const getAudioDevices = async () => {
+      try {
+          await navigator.mediaDevices.getUserMedia({ audio: true }); // Request permission
+          const allDevices = await navigator.mediaDevices.enumerateDevices();
+          const audioDevices = allDevices.filter(device => device.kind === 'audioinput');
+          setDevices(audioDevices);
+          if (audioDevices.length > 0 && !selectedDevice) {
+              setSelectedDevice(audioDevices[0].deviceId);
+          }
+      } catch (error) {
+          console.error("Error getting audio devices:", error);
+      }
+  };
+
+  useEffect(() => {
+      getAudioDevices();
+      navigator.mediaDevices.addEventListener?.('devicechange', getAudioDevices);
+      return () => navigator.mediaDevices.removeEventListener?.('devicechange', getAudioDevices);
+  }, []);
+
+  const stopRecording = () => {
+      if (mediaRecorderRef.current && mediaRecorderRef.current.state === 'recording') {
+          mediaRecorderRef.current.stop();
+      }
+      if (silenceTimeoutRef.current) {
+        clearTimeout(silenceTimeoutRef.current);
+      }
+      audioStreamRef.current?.getTracks().forEach(track => track.stop());
+      setIsRecording(false);
+  };
+  
+  const startRecording = async () => {
+      if (isRecording) return;
+      try {
+          const stream = await navigator.mediaDevices.getUserMedia({
+              audio: {
+                  deviceId: selectedDevice ? { exact: selectedDevice } : undefined,
+                  echoCancellation: true,
+                  noiseSuppression: true,
+                  autoGainControl: true,
+              }
+          });
+          audioStreamRef.current = stream;
+          audioChunksRef.current = [];
+          
+          const mimeType = 'audio/webm;codecs=opus';
+          const recorder = new MediaRecorder(stream, { mimeType });
+          mediaRecorderRef.current = recorder;
+
+          recorder.ondataavailable = (event) => {
+              if(event.data.size > 0) audioChunksRef.current.push(event.data);
+          };
+
+          recorder.onstop = async () => {
+              const audioBlob = new Blob(audioChunksRef.current, { type: mimeType });
+              const base64Audio = await blobToBase64(audioBlob);
+
+              try {
+                  const { text } = await transcribeAudioFlow({ audioBase64: base64Audio, mimeType });
+                  if (text && text.trim()) {
+                    setInput(text);
+                    // Automatically submit the transcribed text
+                    await handleSubmit(null, text);
+                  }
+              } catch (transcribeError) {
+                  console.error("Transcription error:", transcribeError);
+              }
+          };
+
+          recorder.start();
+          setIsRecording(true);
+          
+          // Auto-stop after 1.2s of silence (simple timeout version)
+          let speechRecognition = new (window as any).webkitSpeechRecognition();
+          if (speechRecognition) {
+              speechRecognition.interimResults = true;
+              speechRecognition.onend = () => {
+                  if (mediaRecorderRef.current?.state === 'recording') stopRecording();
+              };
+              speechRecognition.start();
+          } else { // Fallback for non-webkit
+             silenceTimeoutRef.current = setTimeout(stopRecording, 5000);
+          }
+
+
+      } catch (error) {
+          console.error("Failed to start recording:", error);
+      }
+  };
+
+
+  const handleMicClick = () => {
+      if (isRecording) {
+          stopRecording();
+      } else {
+          startRecording();
+      }
+  };
+
+
+  const handleSubmit = async (e: React.FormEvent | null, text?: string) => {
+    e?.preventDefault();
+    const messageContent = text || input;
+    if (!messageContent.trim() || isLoading) return;
+
+    const userMessage: Message = { role: 'user', content: messageContent, timestamp: new Date() };
     setMessages(prev => [...prev, userMessage]);
-    const currentInput = input;
     setInput('');
     setIsLoading(true);
     
@@ -106,7 +230,7 @@ export default function AiChatDialog() {
     try {
         const response = await chatFlow({
             history: messages.map(({role, content}) => ({role, content})),
-            message: currentInput,
+            message: messageContent,
             stockItems: sanitizedStockItems,
         });
         
@@ -275,6 +399,16 @@ export default function AiChatDialog() {
               className="h-9 bg-white text-black placeholder:text-gray-500"
             />
             <Button 
+                type="button" 
+                size="icon" 
+                variant={isRecording ? 'destructive' : 'secondary'}
+                className="h-9 w-9" 
+                onClick={handleMicClick}
+                disabled={isLoading}
+            >
+              {isRecording ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+            </Button>
+            <Button 
                 type="submit" 
                 size="icon" 
                 className="h-9 w-9" 
@@ -288,4 +422,3 @@ export default function AiChatDialog() {
     </Card>
   );
 }
-
