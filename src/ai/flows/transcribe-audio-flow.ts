@@ -29,14 +29,19 @@ export async function transcribeAudioFlow(input: TranscribeAudioInput): Promise<
     const { text } = await ai.generate({
        model: 'googleai/gemini-1.5-pro-latest',
        prompt: [
-         { text: "Transcreva o áudio a seguir de forma literal e precisa. Retorne apenas o texto transcrito, sem qualquer outra formatação, explicação ou comentário. Se o áudio estiver inaudível ou vazio, retorne uma string vazia." },
+         { text: "Transcreva literalmente o áudio em pt-BR. Responda apenas com o texto transcrito, sem comentários, sem formatação e sem tradução." },
          { media: { url: `data:${mimeType};base64,${audioBase64}` } }
        ],
     });
 
     return { text: text.trim() };
   } catch (error) {
-    console.error("Erro no fluxo de transcrição do Genkit:", error);
+    console.error("TRANSCRIBE_FAIL", {
+        mime: mimeType,
+        size: audioBase64.length,
+        model: "gemini-1.5-pro-latest",
+        err: (error as Error)?.message || String(error)
+    });
     return { text: '' };
   }
 }
