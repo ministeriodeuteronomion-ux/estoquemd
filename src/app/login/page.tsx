@@ -23,6 +23,7 @@ import { signInWithEmailAndPassword } from 'firebase/auth';
 import { doc, getDoc } from 'firebase/firestore';
 import { Eye, EyeOff } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import VersionInfo from '@/components/app/version-info';
 
 
 export default function LoginPage() {
@@ -203,7 +204,8 @@ export default function LoginPage() {
             </Card>
         </main>
         <footer className="py-4 text-center text-xs text-[#471a1e]">
-            © 2025 Ministério Deuteronómion - Todos os direitos reservados
+            <p>© 2025 Ministério Deuteronómion - Todos os direitos reservados</p>
+            <VersionInfo />
         </footer>
     </div>
   );

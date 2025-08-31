@@ -20,6 +20,7 @@ import { useStore } from '@/lib/store';
 import { useState } from 'react';
 import { auth } from '@/lib/firebase';
 import { sendPasswordResetEmail } from 'firebase/auth';
+import VersionInfo from '@/components/app/version-info';
 
 export default function ForgotPasswordPage() {
   const { toast } = useToast();
@@ -105,8 +106,9 @@ export default function ForgotPasswordPage() {
           </CardContent>
         </Card>
       </main>
-      <footer className="py-4 text-center text-xs text-muted-foreground">
-        © 2025 Ministério Deuteronómion - Todos os direitos reservados
+      <footer className="py-4 text-center text-xs text-[#471a1e]">
+        <p>© 2025 Ministério Deuteronómion - Todos os direitos reservados</p>
+        <VersionInfo />
       </footer>
     </div>
   );

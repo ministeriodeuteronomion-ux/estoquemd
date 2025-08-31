@@ -25,6 +25,7 @@ import { db } from '@/lib/firebase';
 import { Eye, EyeOff } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { sendEmailFlow } from '@/ai/flows/send-email-flow';
+import VersionInfo from '@/components/app/version-info';
 
 
 export default function SignupPage() {
@@ -236,7 +237,8 @@ export default function SignupPage() {
         </Card>
       </main>
       <footer className="py-4 text-center text-xs text-[#471a1e]">
-        © 2025 Ministério Deuteronómion - Todos os direitos reservados
+        <p>© 2025 Ministério Deuteronómion - Todos os direitos reservados</p>
+        <VersionInfo />
       </footer>
     </div>
   );
