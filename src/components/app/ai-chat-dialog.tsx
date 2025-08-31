@@ -72,12 +72,9 @@ export default function AiChatDialog() {
   const router = useRouter();
   const { toast } = useToast();
 
-  // --- Audio Recording State ---
   const [isRecording, setIsRecording] = useState(false);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
-  const silenceTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-
 
   const scrollToBottom = () => {
     setTimeout(() => {
@@ -95,9 +92,7 @@ export default function AiChatDialog() {
     inputRef.current?.focus();
   }, [isLoading]);
 
-   // --- Audio Recording Logic ---
-
-  const blobToBase64 = (blob: Blob): Promise<string> => {
+   const blobToBase64 = (blob: Blob): Promise<string> => {
       return new Promise((resolve, reject) => {
           const reader = new FileReader();
           reader.onloadend = () => {
@@ -109,12 +104,9 @@ export default function AiChatDialog() {
       });
   };
 
-  const stopRecording = () => {
+  const stopRecording = (reason = "manual") => {
       if (mediaRecorderRef.current && mediaRecorderRef.current.state === 'recording') {
           mediaRecorderRef.current.stop();
-      }
-       if (silenceTimeoutRef.current) {
-        clearTimeout(silenceTimeoutRef.current);
       }
       setIsRecording(false);
   };
@@ -131,16 +123,60 @@ export default function AiChatDialog() {
           });
           audioChunksRef.current = [];
           
+          const WARMUP_MS   = 600;
+          const SILENCE_RMS = 0.01;
+          const SILENCE_MS  = 2500;
+          
           const mimeType = 'audio/webm;codecs=opus';
           const recorder = new MediaRecorder(stream, { mimeType });
           mediaRecorderRef.current = recorder;
+
+          const audioContext = new AudioContext();
+          const source = audioContext.createMediaStreamSource(stream);
+          const analyser = audioContext.createAnalyser();
+          analyser.fftSize = 256;
+          source.connect(analyser);
+          const dataArray = new Uint8Array(analyser.frequencyBinCount);
+
+          let startTs = Date.now();
+          let lastLoud = Date.now();
+          
+          function monitor() {
+            if (!mediaRecorderRef.current || mediaRecorderRef.current.state !== 'recording') return;
+
+            analyser.getByteTimeDomainData(dataArray);
+            let sum = 0;
+            for (let i = 0; i < dataArray.length; i++) {
+              const v = (dataArray[i] - 128) / 128;
+              sum += v * v;
+            }
+            const rms = Math.sqrt(sum / dataArray.length);
+            
+            const now = Date.now();
+
+            if (now - startTs > WARMUP_MS) {
+               if (rms > SILENCE_RMS) {
+                 lastLoud = now;
+               }
+               if (now - lastLoud > SILENCE_MS) {
+                 stopRecording("silence");
+               }
+            }
+            requestAnimationFrame(monitor);
+          }
+          
+          recorder.onstart = () => {
+            setIsRecording(true);
+            requestAnimationFrame(monitor);
+          };
 
           recorder.ondataavailable = (event) => {
               if(event.data.size > 0) audioChunksRef.current.push(event.data);
           };
 
           recorder.onstop = async () => {
-              stream.getTracks().forEach(track => track.stop()); // Stop the stream to turn off mic indicator
+              stream.getTracks().forEach(track => track.stop());
+              audioContext.close();
               if (audioChunksRef.current.length === 0) return;
               
               const audioBlob = new Blob(audioChunksRef.current, { type: mimeType });
@@ -150,7 +186,6 @@ export default function AiChatDialog() {
                   toast({ title: 'Transcrevendo...', description: 'Aguarde um momento.' });
                   const { text } = await transcribeAudioFlow({ audioBase64: base64Audio, mimeType });
                   if (text && text.trim()) {
-                    setInput(text);
                     await handleSubmit(null, text);
                   } else {
                      toast({ variant: 'destructive', title: 'Transcrição falhou', description: 'Não foi possível entender o áudio. Tente novamente.' });
@@ -162,15 +197,6 @@ export default function AiChatDialog() {
           };
 
           recorder.start();
-          setIsRecording(true);
-          
-          // Simple timeout to stop after 1.2s of silence. A more robust solution would use an AudioWorklet.
-           silenceTimeoutRef.current = setTimeout(stopRecording, 1200);
-
-           recorder.addEventListener('dataavailable', () => {
-             if (silenceTimeoutRef.current) clearTimeout(silenceTimeoutRef.current);
-             silenceTimeoutRef.current = setTimeout(stopRecording, 1200);
-           });
 
       } catch (error) {
           console.error("Failed to start recording:", error);
@@ -381,6 +407,7 @@ export default function AiChatDialog() {
                 variant={isRecording ? 'destructive' : 'secondary'}
                 className="h-9 w-9 shrink-0" 
                 onClick={handleMicClick}
+                title="Falar (clique para iniciar/parar)"
                 disabled={isLoading}
             >
               {isRecording ? <MicOff className="h-4 w-4 animate-pulse" /> : <Mic className="h-4 w-4" />}
@@ -398,3 +425,4 @@ export default function AiChatDialog() {
     </Card>
   );
 }
+
