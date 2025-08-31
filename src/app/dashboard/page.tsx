@@ -2,7 +2,7 @@
 'use client';
 
 import Image from 'next/image';
-import { PlusCircle, MoreHorizontal, File as FileIcon, Upload, Camera, X, Share2, FileText, FileDown, ArrowUpCircle, ArrowDownCircle, LayoutGrid, Download, Calendar as CalendarIcon, Loader2, Package, Tag, Calendar, Home, Ruler, Barcode } from 'lucide-react';
+import { PlusCircle, MoreHorizontal, File as FileIcon, Upload, Camera, X, Share2, FileText, FileDown, ArrowUpCircle, ArrowDownCircle, LayoutGrid, Download, Calendar as CalendarIcon, Loader2, Package, Tag, Calendar, Home, Ruler, Barcode, ScanLine } from 'lucide-react';
 import { useState, useRef, useEffect } from 'react';
 import { useStore } from '@/lib/store';
 import type { StockItem } from '@/lib/store';
@@ -72,6 +72,7 @@ import autoTable from 'jspdf-autotable';
 import { cn } from '@/lib/utils';
 import { Logo } from '@/components/app/logo';
 import { identifyItemFlow } from '@/ai/flows/identify-item-flow';
+import BarcodeScanner from '@/components/app/barcode-scanner';
 
 
 const dataURLtoBlob = (dataurl: string) => {
@@ -125,6 +126,8 @@ export default function DashboardPage() {
   const [isIdentifying, setIsIdentifying] = useState(false);
   const [showCamera, setShowCamera] = useState(false);
   const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
+  const [isBarcodeScannerOpen, setIsBarcodeScannerOpen] = useState(false);
+
 
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -334,6 +337,15 @@ export default function DashboardPage() {
       isOpen: true,
       item,
       type,
+    });
+  };
+
+  const handleBarcodeScanned = (barcode: string) => {
+    setItemBarcode(barcode);
+    setIsBarcodeScannerOpen(false);
+    toast({
+      title: 'Código de Barras Lido!',
+      description: `Código "${barcode}" inserido.`,
     });
   };
 
@@ -667,7 +679,13 @@ export default function DashboardPage() {
                   </div>
                    <div className="grid gap-2">
                     <Label htmlFor="barcode">Código de Barras (opcional)</Label>
-                    <Input id="barcode" name="barcode" value={itemBarcode} onChange={e => setItemBarcode(e.target.value)} placeholder="Ex: 7891234567890" />
+                    <div className="flex items-center gap-2">
+                        <Input id="barcode" name="barcode" value={itemBarcode} onChange={e => setItemBarcode(e.target.value)} placeholder="Ex: 7891234567890" />
+                         <Button type="button" variant="outline" size="icon" onClick={() => setIsBarcodeScannerOpen(true)} className="shrink-0">
+                           <ScanLine className="h-4 w-4" />
+                           <span className="sr-only">Escanear código de barras</span>
+                        </Button>
+                    </div>
                   </div>
                   <div className="grid gap-2">
                     <Label htmlFor="location">
@@ -963,6 +981,12 @@ export default function DashboardPage() {
           </div>
         </CardFooter>
       </Card>
+      {isBarcodeScannerOpen && (
+        <BarcodeScanner
+            onScan={handleBarcodeScanned}
+            onClose={() => setIsBarcodeScannerOpen(false)}
+        />
+       )}
     </>
   );
 }
