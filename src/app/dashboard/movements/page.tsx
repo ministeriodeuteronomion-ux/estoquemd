@@ -4,7 +4,7 @@
 import * as React from 'react';
 import { useStore } from '@/lib/store';
 import { useRouter } from 'next/navigation';
-import { PlusCircle, MoreHorizontal, ArrowUpCircle, ArrowDownCircle, Check, ChevronsUpDown, Share2, FileDown, FileText, ArrowRightLeft } from 'lucide-react';
+import { PlusCircle, MoreHorizontal, ArrowUpCircle, ArrowDownCircle, Check, ChevronsUpDown, Share2, FileDown, FileText, ArrowRightLeft, ScanLine } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { format } from 'date-fns';
@@ -43,6 +43,7 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, Command
 import { cn } from '@/lib/utils';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
+import BarcodeScanner from '@/components/app/barcode-scanner';
 
 
 function SearchableItemSelect({
@@ -117,6 +118,7 @@ export default function MovementsPage() {
   const [quantity, setQuantity] = React.useState<number | string>('');
   const [movementType, setMovementType] = React.useState<'entry' | 'exit'>('entry');
   const [filterItemId, setFilterItemId] = React.useState('');
+  const [isScannerOpen, setScannerOpen] = React.useState(false);
 
   const formRef = React.useRef<HTMLFormElement>(null);
 
@@ -174,6 +176,24 @@ export default function MovementsPage() {
     setQuantity('');
     setMovementType('entry');
   }
+  
+  const handleBarcodeScanned = (barcode: string) => {
+    const item = stockItems.find(i => i.barcode === barcode);
+    if (item) {
+        setSelectedItemId(item.id);
+        toast({
+            title: 'Item Encontrado!',
+            description: `"${item.name}" foi selecionado.`,
+        });
+    } else {
+        toast({
+            variant: 'destructive',
+            title: 'Item não encontrado',
+            description: 'Nenhum item com este código de barras foi encontrado no estoque.',
+        });
+    }
+    setScannerOpen(false);
+  };
   
   const sortedMovements = [...movements].sort((a,b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 
@@ -291,7 +311,7 @@ export default function MovementsPage() {
             </h1>
         </div>
        <Card>
-        <CardHeader ref={formRef}>
+        <CardHeader>
            <CardTitle className="flex items-center gap-2 font-heading">
                 Registrar Movimentação
             </CardTitle>
@@ -302,7 +322,13 @@ export default function MovementsPage() {
             <div className="grid md:grid-cols-3 gap-4">
                 <div className="grid gap-2">
                     <Label htmlFor="item">Item de Estoque</Label>
-                    <SearchableItemSelect items={stockItems} onSelect={setSelectedItemId} selectedValue={selectedItemId} />
+                    <div className="flex gap-2">
+                        <SearchableItemSelect items={stockItems} onSelect={setSelectedItemId} selectedValue={selectedItemId} />
+                        <Button type="button" variant="outline" size="icon" onClick={() => setScannerOpen(true)} className="shrink-0">
+                           <ScanLine className="h-4 w-4" />
+                           <span className="sr-only">Escanear código de barras</span>
+                        </Button>
+                    </div>
                 </div>
                 <div className="grid gap-2">
                     <Label htmlFor="quantity">Quantidade</Label>
@@ -454,6 +480,13 @@ export default function MovementsPage() {
               </div>
             </CardFooter>
       </Card>
+      
+      {isScannerOpen && (
+        <BarcodeScanner
+            onScan={handleBarcodeScanned}
+            onClose={() => setScannerOpen(false)}
+        />
+       )}
     </div>
   );
 }

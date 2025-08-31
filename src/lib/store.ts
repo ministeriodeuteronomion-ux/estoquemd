@@ -20,6 +20,7 @@ export type StockItem = {
     minimumQuantity: number;
     expirationDate?: string; 
     dataAiHint?: string;
+    barcode?: string;
 };
 
 export type ManagementItem = {
@@ -267,6 +268,7 @@ export const useStore = create<StoreState>()((set, get) => ({
                 quantity: itemData.quantity || 0,
                 location: itemData.location || '',
                 expirationDate: itemData.expirationDate || null,
+                barcode: itemData.barcode || '',
                 imageUrl,
                 createdAt: serverTimestamp(),
                 updatedAt: serverTimestamp(),
@@ -328,6 +330,7 @@ export const useStore = create<StoreState>()((set, get) => ({
             const firestoreData = {
                 ...itemData,
                 imageUrl,
+                barcode: itemData.barcode || '',
                 updatedAt: serverTimestamp(),
             };
             

@@ -2,7 +2,7 @@
 'use client';
 
 import Image from 'next/image';
-import { PlusCircle, MoreHorizontal, File as FileIcon, Upload, Camera, X, Share2, FileText, FileDown, ArrowUpCircle, ArrowDownCircle, LayoutGrid, Download, Calendar as CalendarIcon, Loader2, Package, Tag, Calendar, Home, Ruler } from 'lucide-react';
+import { PlusCircle, MoreHorizontal, File as FileIcon, Upload, Camera, X, Share2, FileText, FileDown, ArrowUpCircle, ArrowDownCircle, LayoutGrid, Download, Calendar as CalendarIcon, Loader2, Package, Tag, Calendar, Home, Ruler, Barcode } from 'lucide-react';
 import { useState, useRef, useEffect } from 'react';
 import { useStore } from '@/lib/store';
 import type { StockItem } from '@/lib/store';
@@ -117,6 +117,7 @@ export default function DashboardPage() {
   const [itemLocation, setItemLocation] = useState('');
   const [itemQuantity, setItemQuantity] = useState(0);
   const [itemMinimumQuantity, setItemMinimumQuantity] = useState(0);
+  const [itemBarcode, setItemBarcode] = useState('');
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [expirationDate, setExpirationDate] = useState<Date | undefined>(undefined);
@@ -169,6 +170,7 @@ export default function DashboardPage() {
     setItemLocation('');
     setItemQuantity(0);
     setItemMinimumQuantity(0);
+    setItemBarcode('');
     setImagePreview(null);
     setImageFile(null);
     setExpirationDate(undefined);
@@ -191,6 +193,7 @@ export default function DashboardPage() {
       setItemLocation(item.location || '');
       setItemQuantity(item.quantity);
       setItemMinimumQuantity(item.minimumQuantity);
+      setItemBarcode(item.barcode || '');
       setImagePreview(item.imageUrl);
       setExpirationDate(item.expirationDate ? new Date(item.expirationDate) : undefined);
       setItemDialogOpen(true);
@@ -283,6 +286,7 @@ export default function DashboardPage() {
       quantity: itemQuantity,
       location: itemLocation || undefined,
       minimumQuantity: itemMinimumQuantity,
+      barcode: itemBarcode || undefined,
       expirationDate: expirationDate?.toISOString() || undefined,
     };
     
@@ -350,7 +354,7 @@ export default function DashboardPage() {
       });
       return null;
     }
-    const headers = ['Nome', 'Categoria', 'Quantidade', 'Unidade', 'Local', 'Data de Validade'];
+    const headers = ['Nome', 'Categoria', 'Quantidade', 'Unidade', 'Local', 'Data de Validade', 'Cód. Barras'];
     const csvRows = [
       headers.join(','), 
       ...filteredStockItems.map(item => 
@@ -360,7 +364,8 @@ export default function DashboardPage() {
           item.quantity,
           `"${item.unit.replace(/"/g, '""')}"`,
           `"${(item.location || '').replace(/"/g, '""')}"`,
-          `"${item.expirationDate ? format(new Date(item.expirationDate), 'dd/MM/yyyy') : ''}"`
+          `"${item.expirationDate ? format(new Date(item.expirationDate), 'dd/MM/yyyy') : ''}"`,
+          `"${item.barcode || ''}"`
         ].join(',')
       )
     ];
@@ -659,6 +664,10 @@ export default function DashboardPage() {
                                   </PopoverContent>
                               </Popover>
                       </div>
+                  </div>
+                   <div className="grid gap-2">
+                    <Label htmlFor="barcode">Código de Barras (opcional)</Label>
+                    <Input id="barcode" name="barcode" value={itemBarcode} onChange={e => setItemBarcode(e.target.value)} placeholder="Ex: 7891234567890" />
                   </div>
                   <div className="grid gap-2">
                     <Label htmlFor="location">
