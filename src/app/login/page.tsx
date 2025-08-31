@@ -203,7 +203,7 @@ export default function LoginPage() {
                 </CardContent>
             </Card>
         </main>
-        <footer className="py-4 text-center text-xs text-white">
+        <footer className="py-4 text-center text-xs text-[#46141f]">
             <p>© 2025 Ministério Deuteronômion - Todos os direitos reservados</p>
             <VersionInfo />
         </footer>

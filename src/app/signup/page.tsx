@@ -236,8 +236,8 @@ export default function SignupPage() {
           </CardContent>
         </Card>
       </main>
-      <footer className="py-4 text-center text-xs text-white">
-        <p>© 2025 Ministério Deuteronómion - Todos os direitos reservados</p>
+      <footer className="py-4 text-center text-xs text-[#46141f]">
+        <p>© 2025 Ministério Deuteronômion - Todos os direitos reservados</p>
         <VersionInfo />
       </footer>
     </div>
