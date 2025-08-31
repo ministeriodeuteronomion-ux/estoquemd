@@ -4,18 +4,15 @@
 import Link from 'next/link';
 import {
   ArrowRightLeft,
-  Bell,
   ChevronDown,
   FileText,
   LayoutGrid,
-  Package2,
   Users,
   Archive,
   Settings,
   History,
   LifeBuoy,
   LogOut,
-  PanelLeft,
   Cog,
   MessageSquare,
   Mail,
@@ -32,9 +29,6 @@ import {
   SidebarMenuButton,
   SidebarFooter,
   SidebarInset,
-  SidebarMenuSub,
-  SidebarMenuSubButton,
-  SidebarMenuSubContent,
 } from '@/components/ui/sidebar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 
@@ -44,13 +38,6 @@ import {
   AvatarImage,
 } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -156,19 +143,29 @@ function NavMenu({ inSheet = false }: { inSheet?: boolean }) {
 function SupportMenu({isMobile = false} : {isMobile?: boolean}) {
     const { systemSettings } = useStore();
     
+    if (isMobile) {
+        return (
+            <div className="mt-auto flex flex-col gap-2">
+                 <span className="mx-[-0.65rem] px-3 py-2 text-sm font-semibold text-muted-foreground">Suporte</span>
+                 <a href={`https://wa.me/${systemSettings.supportWhatsapp}`} target="_blank" className="mx-[-0.65rem] flex items-center gap-4 rounded-xl px-3 py-2 text-muted-foreground hover:text-foreground">
+                    <MessageSquare className="h-5 w-5"/> WhatsApp
+                </a>
+                 <a href={`mailto:${systemSettings.supportEmail}`} className="mx-[-0.65rem] flex items-center gap-4 rounded-xl px-3 py-2 text-muted-foreground hover:text-foreground">
+                    <Mail className="h-5 w-5"/> E-mail
+                </a>
+            </div>
+        );
+    }
+    
     return (
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
-                {isMobile ? (
-                    <Button variant="outline" className="w-full">Contatar Suporte</Button>
-                ) : (
-                    <SidebarMenuButton tooltip="Ajuda e Suporte">
-                        <LifeBuoy className="h-4 w-4"/>
-                        <span className="sr-only sm:not-sr-only">Ajuda e Suporte</span>
-                    </SidebarMenuButton>
-                )}
+                <SidebarMenuButton tooltip="Ajuda e Suporte">
+                    <LifeBuoy className="h-4 w-4"/>
+                    <span className="sr-only sm:not-sr-only">Ajuda e Suporte</span>
+                </SidebarMenuButton>
             </DropdownMenuTrigger>
-            <DropdownMenuContent side={isMobile ? "top" : "right"}>
+            <DropdownMenuContent side="right">
                 <DropdownMenuLabel>Canais de Suporte</DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem asChild>
@@ -344,8 +341,11 @@ export default function DashboardLayout({
                     <span className="font-heading text-lg">Estoque -MD-</span>
                     </Link>
                     <NavMenu inSheet={true} />
-                    <div className="border-t pt-2">
+                    <div className="border-t pt-2 mt-auto">
                         <SidebarMenu>
+                            <SidebarMenuItem>
+                               <SupportMenu isMobile={true}/>
+                            </SidebarMenuItem>
                            <SidebarMenuItem>
                                 <SidebarMenuButton asChild className="mx-[-0.65rem] flex items-center gap-4 rounded-xl px-3 py-2 text-muted-foreground hover:text-foreground">
                                     <Link href="/login">
@@ -357,16 +357,6 @@ export default function DashboardLayout({
                         </SidebarMenu>
                     </div>
                 </nav>
-                <div className="mt-auto">
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>Ajuda & Suporte</CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                           <SupportMenu isMobile={true} />
-                        </CardContent>
-                    </Card>
-                </div>
                 </SheetContent>
             </Sheet>
 
@@ -375,7 +365,7 @@ export default function DashboardLayout({
             </main>
 
             <footer className="py-4 text-center text-xs text-[#471a1e]">
-                © 2025 Ministério Deuteronómion - Todos os direitos reservados
+                © 2025 Ministério Deuteronômion - Todos os direitos reservados
             </footer>
 
          </div>
