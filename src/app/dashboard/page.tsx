@@ -2,7 +2,7 @@
 'use client';
 
 import Image from 'next/image';
-import { PlusCircle, MoreHorizontal, File as FileIcon, Upload, Camera, X, Share2, FileText, FileDown, ArrowUpCircle, ArrowDownCircle, LayoutGrid, Download, Calendar as CalendarIcon, Loader2 } from 'lucide-react';
+import { PlusCircle, MoreHorizontal, File as FileIcon, Upload, Camera, X, Share2, FileText, FileDown, ArrowUpCircle, ArrowDownCircle, LayoutGrid, Download, Calendar as CalendarIcon, Loader2, Package, Tag, Calendar, Home, Ruler } from 'lucide-react';
 import { useState, useRef, useEffect } from 'react';
 import { useStore } from '@/lib/store';
 import type { StockItem } from '@/lib/store';
@@ -63,7 +63,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Calendar } from '@/components/ui/calendar';
+import { Calendar as CalendarPicker } from '@/components/ui/calendar';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -502,7 +502,7 @@ export default function DashboardPage() {
                 </span>
               </Button>
             </DialogTrigger>
-            <DialogContent className="sm:max-w-lg overflow-visible">
+            <DialogContent className="sm:max-w-lg overflow-visible max-h-[90vh]">
                 <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2">
                     <div className="bg-background p-2 rounded-full border shadow-lg">
                         {systemSettings.logoUrl ? (
@@ -518,7 +518,7 @@ export default function DashboardPage() {
                   {isEditing ? 'Atualize as informações do item abaixo.' : 'Preencha os detalhes do item para adicioná-lo ao estoque.'}
                 </DialogDescription>
               </DialogHeader>
-              <form onSubmit={handleItemSubmit} className="grid auto-rows-max items-start gap-4">
+              <form onSubmit={handleItemSubmit} className="grid auto-rows-max items-start gap-4 overflow-y-auto px-1 py-4">
                  <div className="space-y-2">
                     <Label>Imagem</Label>
                      {imagePreview && !showCamera && (
@@ -656,7 +656,7 @@ export default function DashboardPage() {
                                     </Button>
                                 </PopoverTrigger>
                                 <PopoverContent className="w-auto p-0">
-                                    <Calendar
+                                    <CalendarPicker
                                     mode="single"
                                     selected={expirationDate}
                                     onSelect={setExpirationDate}
@@ -684,15 +684,15 @@ export default function DashboardPage() {
                     </SelectContent>
                   </Select>
                 </div>
-                <DialogFooter className="flex-row justify-end space-x-2 pt-4">
+              </form>
+               <DialogFooter className="flex-row justify-end space-x-2 pt-4 border-t mt-4">
                   <DialogClose asChild>
                     <Button type="button" variant="outline">
                       Cancelar
                     </Button>
                   </DialogClose>
-                  <Button type="submit">{isEditing ? 'Salvar Alterações' : 'Salvar Item'}</Button>
+                  <Button type="submit" form="item-form">{isEditing ? 'Salvar Alterações' : 'Salvar Item'}</Button>
                 </DialogFooter>
-              </form>
             </DialogContent>
           </Dialog>
 
@@ -756,90 +756,162 @@ export default function DashboardPage() {
           </div>
         </CardHeader>
         <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="hidden w-[100px] sm:table-cell">
-                  <span className="sr-only">Imagem</span>
-                </TableHead>
-                <TableHead>Nome</TableHead>
-                <TableHead>Categoria</TableHead>
-                <TableHead className="hidden md:table-cell">
-                  Quantidade
-                </TableHead>
-                <TableHead className="hidden md:table-cell">Validade</TableHead>
-                <TableHead className="hidden md:table-cell">Local</TableHead>
-                <TableHead>
-                  <span className="sr-only">Ações</span>
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filteredStockItems.map((item) => {
-                const thumbnailSrc = getThumbnailSrc(item);
-                const isExpired = item.expirationDate && new Date(item.expirationDate) < new Date();
+          <div className="hidden md:block">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="hidden w-[100px] sm:table-cell">
+                    <span className="sr-only">Imagem</span>
+                  </TableHead>
+                  <TableHead>Nome</TableHead>
+                  <TableHead>Categoria</TableHead>
+                  <TableHead>
+                    Quantidade
+                  </TableHead>
+                  <TableHead>Validade</TableHead>
+                  <TableHead>Local</TableHead>
+                  <TableHead>
+                    <span className="sr-only">Ações</span>
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filteredStockItems.map((item) => {
+                  const thumbnailSrc = getThumbnailSrc(item);
+                  const isExpired = item.expirationDate && new Date(item.expirationDate) < new Date();
+                  const isExpiringSoon = item.expirationDate && !isExpired && new Date(item.expirationDate) < new Date(new Date().setDate(new Date().getDate() + 30));
 
-                return (
-                <TableRow key={item.id}>
-                  <TableCell className="hidden sm:table-cell">
-                    {thumbnailSrc ? (
-                    <Dialog>
-                      <DialogTrigger asChild>
-                        <button className="focus:outline-none">
-                          <Image
-                            alt={`Imagem de ${item.name}`}
-                            className="aspect-square rounded-md object-cover cursor-pointer hover:opacity-80 transition-opacity"
-                            height="40"
-                            src={thumbnailSrc}
-                            width="40"
-                            data-ai-hint={item.dataAiHint}
-                          />
-                        </button>
-                      </DialogTrigger>
-                      <DialogContent className="sm:max-w-md">
-                        <DialogHeader>
-                          <DialogTitle>{item.name}</DialogTitle>
-                           <DialogDescription>Visualização da imagem do item.</DialogDescription>
-                        </DialogHeader>
-                        <div className="mt-4">
-                           <Image
-                            alt={`Imagem de ${item.name}`}
-                            className="aspect-video rounded-md object-contain w-full"
-                            height={400}
-                            src={item.imageUrl}
-                            width={400}
-                            data-ai-hint={item.dataAiHint}
-                          />
+                  return (
+                  <TableRow key={item.id}>
+                    <TableCell className="hidden sm:table-cell">
+                      {thumbnailSrc ? (
+                      <Dialog>
+                        <DialogTrigger asChild>
+                          <button className="focus:outline-none">
+                            <Image
+                              alt={`Imagem de ${item.name}`}
+                              className="aspect-square rounded-md object-cover cursor-pointer hover:opacity-80 transition-opacity"
+                              height="40"
+                              src={thumbnailSrc}
+                              width="40"
+                              data-ai-hint={item.dataAiHint}
+                            />
+                          </button>
+                        </DialogTrigger>
+                        <DialogContent className="sm:max-w-md">
+                          <DialogHeader>
+                            <DialogTitle>{item.name}</DialogTitle>
+                             <DialogDescription>Visualização da imagem do item.</DialogDescription>
+                          </DialogHeader>
+                          <div className="mt-4">
+                             <Image
+                              alt={`Imagem de ${item.name}`}
+                              className="aspect-video rounded-md object-contain w-full"
+                              height={400}
+                              src={item.imageUrl}
+                              width={400}
+                              data-ai-hint={item.dataAiHint}
+                            />
+                          </div>
+                        </DialogContent>
+                      </Dialog>
+                      ) : (
+                        <div className="aspect-square h-10 w-10 bg-muted rounded-md flex items-center justify-center">
+                          <FileIcon className="h-5 w-5 text-muted-foreground" />
                         </div>
-                      </DialogContent>
-                    </Dialog>
-                    ) : (
-                      <div className="aspect-square h-10 w-10 bg-muted rounded-md flex items-center justify-center">
-                        <FileIcon className="h-5 w-5 text-muted-foreground" />
-                      </div>
-                    )}
-                  </TableCell>
-                  <TableCell className="font-medium">{item.name}</TableCell>
-                  <TableCell>
-                    <Badge variant="outline">{item.category}</Badge>
-                  </TableCell>
-                  <TableCell className="hidden md:table-cell">
-                    {item.quantity} {item.unit}(s)
-                  </TableCell>
-                  <TableCell className={cn("hidden md:table-cell", {"text-destructive font-bold": isExpired})}>
-                    {item.expirationDate ? format(new Date(item.expirationDate), 'dd/MM/yyyy') : '-'}
-                  </TableCell>
-                  <TableCell className="hidden md:table-cell">
-                    {item.location || '-'}
-                  </TableCell>
-                  <TableCell>
+                      )}
+                    </TableCell>
+                    <TableCell className="font-medium">{item.name}</TableCell>
+                    <TableCell>
+                      <Badge variant="outline">{item.category}</Badge>
+                    </TableCell>
+                    <TableCell>
+                      {item.quantity} {item.unit}(s)
+                    </TableCell>
+                    <TableCell className={cn({"text-destructive font-bold": isExpired, "text-amber-600 font-semibold": isExpiringSoon})}>
+                      {item.expirationDate ? format(new Date(item.expirationDate), 'dd/MM/yyyy') : '-'}
+                    </TableCell>
+                    <TableCell>
+                      {item.location || '-'}
+                    </TableCell>
+                    <TableCell>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button
+                            aria-haspopup="true"
+                            size="icon"
+                            variant="ghost"
+                          >
+                            <MoreHorizontal className="h-4 w-4" />
+                            <span className="sr-only">Toggle menu</span>
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuLabel>Ações</DropdownMenuLabel>
+                          <DropdownMenuItem onSelect={() => openMovementDialog(item, 'entry')}>
+                              <ArrowUpCircle className="mr-2 h-4 w-4" />
+                              Registrar Entrada
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onSelect={() => openMovementDialog(item, 'exit')}>
+                              <ArrowDownCircle className="mr-2 h-4 w-4" />
+                              Registrar Saída
+                          </DropdownMenuItem>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem onSelect={() => openEditDialog(item)}>Editar</DropdownMenuItem>
+                          <DropdownMenuItem onSelect={() => openDeleteDialog(item)} className="text-destructive">Excluir</DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </TableCell>
+                  </TableRow>
+                )})}
+                  {filteredStockItems.length === 0 && (
+                      <TableRow>
+                          <TableCell colSpan={7} className="h-24 text-center">
+                              Nenhum item encontrado.
+                          </TableCell>
+                      </TableRow>
+                  )}
+              </TableBody>
+            </Table>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 md:hidden">
+            {filteredStockItems.map((item) => {
+              const thumbnailSrc = getThumbnailSrc(item);
+              const isExpired = item.expirationDate && new Date(item.expirationDate) < new Date();
+              const isExpiringSoon = item.expirationDate && !isExpired && new Date(item.expirationDate) < new Date(new Date().setDate(new Date().getDate() + 30));
+              return (
+              <div key={item.id} className="w-full border-b py-4">
+                <div className="flex items-start gap-4">
+                  {thumbnailSrc ? (
+                    <Image
+                      alt={`Imagem de ${item.name}`}
+                      className="aspect-square rounded-md object-cover"
+                      height="64"
+                      src={thumbnailSrc}
+                      width="64"
+                      data-ai-hint={item.dataAiHint}
+                    />
+                  ) : (
+                    <div className="aspect-square h-16 w-16 bg-muted rounded-md flex items-center justify-center">
+                        <FileIcon className="h-8 w-8 text-muted-foreground" />
+                    </div>
+                  )}
+
+                  <div className="flex-1 grid gap-1">
+                    <span className="font-medium">{item.name}</span>
+                    <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                        <Tag className="h-3 w-3" />
+                        <span>{item.category}</span>
+                    </div>
+                    <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                        <Package className="h-3 w-3" />
+                        <span>{item.quantity} {item.unit}(s)</span>
+                    </div>
+                  </div>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
-                        <Button
-                          aria-haspopup="true"
-                          size="icon"
-                          variant="ghost"
-                        >
+                        <Button aria-haspopup="true" size="icon" variant="ghost">
                           <MoreHorizontal className="h-4 w-4" />
                           <span className="sr-only">Toggle menu</span>
                         </Button>
@@ -847,34 +919,42 @@ export default function DashboardPage() {
                       <DropdownMenuContent align="end">
                         <DropdownMenuLabel>Ações</DropdownMenuLabel>
                         <DropdownMenuItem onSelect={() => openMovementDialog(item, 'entry')}>
-                            <ArrowUpCircle className="mr-2 h-4 w-4" />
-                            Registrar Entrada
+                            <ArrowUpCircle className="mr-2 h-4 w-4" /> Registrar Entrada
                         </DropdownMenuItem>
                         <DropdownMenuItem onSelect={() => openMovementDialog(item, 'exit')}>
-                            <ArrowDownCircle className="mr-2 h-4 w-4" />
-                            Registrar Saída
+                            <ArrowDownCircle className="mr-2 h-4 w-4" /> Registrar Saída
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />
                         <DropdownMenuItem onSelect={() => openEditDialog(item)}>Editar</DropdownMenuItem>
                         <DropdownMenuItem onSelect={() => openDeleteDialog(item)} className="text-destructive">Excluir</DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
-                  </TableCell>
-                </TableRow>
-              )})}
-                {filteredStockItems.length === 0 && (
-                    <TableRow>
-                        <TableCell colSpan={7} className="h-24 text-center">
-                            Nenhum item encontrado.
-                        </TableCell>
-                    </TableRow>
-                )}
-            </TableBody>
-          </Table>
+                </div>
+                <div className="mt-2 flex justify-between text-xs text-muted-foreground">
+                    <div className="flex items-center gap-1">
+                        <Calendar className="h-3 w-3" />
+                        Validade:
+                        <span className={cn('font-medium', {"text-destructive": isExpired, "text-amber-500": isExpiringSoon})}>
+                          {item.expirationDate ? format(new Date(item.expirationDate), 'dd/MM/yy') : '-'}
+                        </span>
+                    </div>
+                    <div className="flex items-center gap-1">
+                        <Home className="h-3 w-3" />
+                        <span>{item.location || '-'}</span>
+                    </div>
+                </div>
+              </div>
+            )})}
+            {filteredStockItems.length === 0 && (
+                <div className="h-24 text-center flex items-center justify-center">
+                    Nenhum item encontrado.
+                </div>
+            )}
+          </div>
         </CardContent>
         <CardFooter>
           <div className="text-xs text-muted-foreground">
-            Mostrando <strong>1-{filteredStockItems.length}</strong> de{' '}
+            Mostrando <strong>{filteredStockItems.length}</strong> de{' '}
             <strong>{stockItems.length}</strong> itens
           </div>
         </CardFooter>
