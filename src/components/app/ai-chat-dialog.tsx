@@ -18,6 +18,7 @@ import { Logo } from './logo';
 import { format } from 'date-fns';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from '@/components/ui/dialog';
 import { useRouter } from 'next/navigation';
+import { useToast } from '@/hooks/use-toast';
 
 
 type Message = {
@@ -67,17 +68,14 @@ export default function AiChatDialog() {
   const [isLoading, setIsLoading] = useState(false);
   const scrollAreaViewportRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const { systemSettings, stockItems } = useStore();
-  const currentUser = useStore(state => state.users.find(u => u.email === 'lucio.cardoso@deuteronomion.com'));
+  const { systemSettings, stockItems, currentUser } = useStore();
   const router = useRouter();
+  const { toast } = useToast();
 
   // --- Audio Recording State ---
   const [isRecording, setIsRecording] = useState(false);
-  const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
-  const [selectedDevice, setSelectedDevice] = useState<string>('');
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
-  const audioStreamRef = useRef<MediaStream | null>(null);
   const silenceTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
 
@@ -111,34 +109,13 @@ export default function AiChatDialog() {
       });
   };
 
-  const getAudioDevices = async () => {
-      try {
-          await navigator.mediaDevices.getUserMedia({ audio: true }); // Request permission
-          const allDevices = await navigator.mediaDevices.enumerateDevices();
-          const audioDevices = allDevices.filter(device => device.kind === 'audioinput');
-          setDevices(audioDevices);
-          if (audioDevices.length > 0 && !selectedDevice) {
-              setSelectedDevice(audioDevices[0].deviceId);
-          }
-      } catch (error) {
-          console.error("Error getting audio devices:", error);
-      }
-  };
-
-  useEffect(() => {
-      getAudioDevices();
-      navigator.mediaDevices.addEventListener?.('devicechange', getAudioDevices);
-      return () => navigator.mediaDevices.removeEventListener?.('devicechange', getAudioDevices);
-  }, []);
-
   const stopRecording = () => {
       if (mediaRecorderRef.current && mediaRecorderRef.current.state === 'recording') {
           mediaRecorderRef.current.stop();
       }
-      if (silenceTimeoutRef.current) {
+       if (silenceTimeoutRef.current) {
         clearTimeout(silenceTimeoutRef.current);
       }
-      audioStreamRef.current?.getTracks().forEach(track => track.stop());
       setIsRecording(false);
   };
   
@@ -147,13 +124,11 @@ export default function AiChatDialog() {
       try {
           const stream = await navigator.mediaDevices.getUserMedia({
               audio: {
-                  deviceId: selectedDevice ? { exact: selectedDevice } : undefined,
                   echoCancellation: true,
                   noiseSuppression: true,
                   autoGainControl: true,
               }
           });
-          audioStreamRef.current = stream;
           audioChunksRef.current = [];
           
           const mimeType = 'audio/webm;codecs=opus';
@@ -165,39 +140,41 @@ export default function AiChatDialog() {
           };
 
           recorder.onstop = async () => {
+              stream.getTracks().forEach(track => track.stop()); // Stop the stream to turn off mic indicator
+              if (audioChunksRef.current.length === 0) return;
+              
               const audioBlob = new Blob(audioChunksRef.current, { type: mimeType });
               const base64Audio = await blobToBase64(audioBlob);
 
               try {
+                  toast({ title: 'Transcrevendo...', description: 'Aguarde um momento.' });
                   const { text } = await transcribeAudioFlow({ audioBase64: base64Audio, mimeType });
                   if (text && text.trim()) {
                     setInput(text);
-                    // Automatically submit the transcribed text
                     await handleSubmit(null, text);
+                  } else {
+                     toast({ variant: 'destructive', title: 'Transcrição falhou', description: 'Não foi possível entender o áudio. Tente novamente.' });
                   }
               } catch (transcribeError) {
                   console.error("Transcription error:", transcribeError);
+                  toast({ variant: 'destructive', title: 'Erro na Transcrição', description: 'Ocorreu um erro ao processar seu áudio.' });
               }
           };
 
           recorder.start();
           setIsRecording(true);
           
-          // Auto-stop after 1.2s of silence (simple timeout version)
-          let speechRecognition = new (window as any).webkitSpeechRecognition();
-          if (speechRecognition) {
-              speechRecognition.interimResults = true;
-              speechRecognition.onend = () => {
-                  if (mediaRecorderRef.current?.state === 'recording') stopRecording();
-              };
-              speechRecognition.start();
-          } else { // Fallback for non-webkit
-             silenceTimeoutRef.current = setTimeout(stopRecording, 5000);
-          }
+          // Simple timeout to stop after 1.2s of silence. A more robust solution would use an AudioWorklet.
+           silenceTimeoutRef.current = setTimeout(stopRecording, 1200);
 
+           recorder.addEventListener('dataavailable', () => {
+             if (silenceTimeoutRef.current) clearTimeout(silenceTimeoutRef.current);
+             silenceTimeoutRef.current = setTimeout(stopRecording, 1200);
+           });
 
       } catch (error) {
           console.error("Failed to start recording:", error);
+          toast({ variant: 'destructive', title: 'Erro no Microfone', description: 'Não foi possível acessar o microfone.' });
       }
   };
 
@@ -402,20 +379,19 @@ export default function AiChatDialog() {
                 type="button" 
                 size="icon" 
                 variant={isRecording ? 'destructive' : 'secondary'}
-                className="h-9 w-9" 
+                className="h-9 w-9 shrink-0" 
                 onClick={handleMicClick}
                 disabled={isLoading}
             >
-              {isRecording ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+              {isRecording ? <MicOff className="h-4 w-4 animate-pulse" /> : <Mic className="h-4 w-4" />}
             </Button>
             <Button 
                 type="submit" 
                 size="icon" 
-                className="h-9 w-9" 
+                className="h-9 w-9 shrink-0" 
                 disabled={isLoading || !input.trim()}
-                style={{ backgroundColor: '#ffd7bc' }}
             >
-              <Send className="h-4 w-4" style={{ color: '#471a1e' }} />
+              <Send className="h-4 w-4" />
             </Button>
           </form>
         </CardFooter>
