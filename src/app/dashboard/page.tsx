@@ -102,11 +102,14 @@ export default function DashboardPage() {
     deleteStockItem, 
     systemSettings,
     setMovementDialogState,
+    fetchItems,
+    fetchManagementItems,
   } = useStore();
   
   const [nameFilter, setNameFilter] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
   const [locationFilter, setLocationFilter] = useState('');
+  const [barcodeFilter, setBarcodeFilter] = useState('');
   const [isItemDialogOpen, setItemDialogOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<StockItem | null>(null);
   const [deletingItem, setDeletingItem] = useState<StockItem | null>(null);
@@ -127,6 +130,7 @@ export default function DashboardPage() {
   const [showCamera, setShowCamera] = useState(false);
   const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
   const [isBarcodeScannerOpen, setIsBarcodeScannerOpen] = useState(false);
+  const [scannerTarget, setScannerTarget] = useState<'filter' | 'form' | null>(null);
 
 
   const { toast } = useToast();
@@ -135,6 +139,11 @@ export default function DashboardPage() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   
   const isEditing = !!editingItem;
+
+  useEffect(() => {
+    fetchItems();
+    fetchManagementItems();
+  }, [fetchItems, fetchManagementItems]);
 
   useEffect(() => {
     if (showCamera) {
@@ -341,20 +350,29 @@ export default function DashboardPage() {
   };
 
   const handleBarcodeScanned = (barcode: string) => {
-    setItemBarcode(barcode);
+    if(scannerTarget === 'form') {
+        setItemBarcode(barcode);
+        toast({
+            title: 'Código de Barras Lido!',
+            description: `Código "${barcode}" inserido no formulário.`,
+        });
+    } else if (scannerTarget === 'filter') {
+        setBarcodeFilter(barcode);
+         toast({
+            title: 'Código de Barras Lido!',
+            description: `Filtrando por "${barcode}".`,
+        });
+    }
     setIsBarcodeScannerOpen(false);
-    toast({
-      title: 'Código de Barras Lido!',
-      description: `Código "${barcode}" inserido.`,
-    });
+    setScannerTarget(null);
   };
 
   const filteredStockItems = stockItems.filter((item) => {
-    return (
-      item.name.toLowerCase().includes(nameFilter.toLowerCase()) &&
-      (categoryFilter === '' || item.category === categoryFilter) &&
-      (locationFilter === '' || item.location === locationFilter)
-    );
+    const nameMatch = item.name.toLowerCase().includes(nameFilter.toLowerCase());
+    const categoryMatch = categoryFilter === '' || item.category === categoryFilter;
+    const locationMatch = locationFilter === '' || item.location === locationFilter;
+    const barcodeMatch = barcodeFilter === '' || (item.barcode && item.barcode.includes(barcodeFilter));
+    return nameMatch && categoryMatch && locationMatch && barcodeMatch;
   });
   
   const generateCsvContent = () => {
@@ -681,7 +699,7 @@ export default function DashboardPage() {
                     <Label htmlFor="barcode">Código de Barras (opcional)</Label>
                     <div className="flex items-center gap-2">
                         <Input id="barcode" name="barcode" value={itemBarcode} onChange={e => setItemBarcode(e.target.value)} placeholder="Ex: 7891234567890" />
-                         <Button type="button" variant="outline" size="icon" onClick={() => setIsBarcodeScannerOpen(true)} className="shrink-0">
+                         <Button type="button" variant="outline" size="icon" onClick={() => {setScannerTarget('form'); setIsBarcodeScannerOpen(true);}} className="shrink-0">
                            <ScanLine className="h-4 w-4" />
                            <span className="sr-only">Escanear código de barras</span>
                         </Button>
@@ -742,39 +760,63 @@ export default function DashboardPage() {
           <CardDescription>
             Gerencie os itens do seu almoxarifado.
           </CardDescription>
-          <div className="flex items-center gap-4 pt-4">
-            <Input
-              placeholder="Filtrar por nome..."
-              className="max-w-sm"
-              value={nameFilter}
-              onChange={(e) => setNameFilter(e.target.value)}
-            />
-            <Select onValueChange={(value) => setCategoryFilter(value === 'all' ? '' : value)} defaultValue="all">
-              <SelectTrigger className="max-w-[180px]">
-                <SelectValue placeholder="Filtrar por categoria" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Todas as categorias</SelectItem>
-                {categories.map((category) => (
-                  <SelectItem key={category.id} value={category.name}>
-                    {category.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Select onValueChange={(value) => setLocationFilter(value === 'all' ? '' : value)} defaultValue="all">
-              <SelectTrigger className="max-w-[180px]">
-                <SelectValue placeholder="Filtrar por local" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Todos os locais</SelectItem>
-                {locations.map((location) => (
-                  <SelectItem key={location.id} value={location.name}>
-                    {location.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 items-end gap-4 pt-4">
+            <div className="grid gap-1.5">
+                <Label htmlFor="name-filter">Filtrar por nome</Label>
+                <Input
+                id="name-filter"
+                placeholder="Nome do item..."
+                value={nameFilter}
+                onChange={(e) => setNameFilter(e.target.value)}
+                />
+            </div>
+             <div className="grid gap-1.5">
+                <Label htmlFor="barcode-filter">Filtrar por Cód. de Barras</Label>
+                 <div className="flex items-center gap-2">
+                    <Input
+                    id="barcode-filter"
+                    placeholder="Código de barras..."
+                    value={barcodeFilter}
+                    onChange={(e) => setBarcodeFilter(e.target.value)}
+                    />
+                    <Button type="button" variant="outline" size="icon" onClick={() => {setScannerTarget('filter'); setIsBarcodeScannerOpen(true);}} className="shrink-0">
+                        <ScanLine className="h-4 w-4" />
+                        <span className="sr-only">Escanear código de barras</span>
+                    </Button>
+                 </div>
+            </div>
+            <div className="grid gap-1.5">
+                <Label htmlFor="category-filter">Filtrar por categoria</Label>
+                <Select onValueChange={(value) => setCategoryFilter(value === 'all' ? '' : value)} defaultValue="all">
+                  <SelectTrigger id="category-filter">
+                    <SelectValue placeholder="Categoria" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Todas as categorias</SelectItem>
+                    {categories.map((category) => (
+                      <SelectItem key={category.id} value={category.name}>
+                        {category.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+            </div>
+             <div className="grid gap-1.5">
+                <Label htmlFor="location-filter">Filtrar por local</Label>
+                <Select onValueChange={(value) => setLocationFilter(value === 'all' ? '' : value)} defaultValue="all">
+                  <SelectTrigger id="location-filter">
+                    <SelectValue placeholder="Local" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Todos os locais</SelectItem>
+                    {locations.map((location) => (
+                      <SelectItem key={location.id} value={location.name}>
+                        {location.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+             </div>
           </div>
         </CardHeader>
         <CardContent>
@@ -984,7 +1026,7 @@ export default function DashboardPage() {
       {isBarcodeScannerOpen && (
         <BarcodeScanner
             onScan={handleBarcodeScanned}
-            onClose={() => setIsBarcodeScannerOpen(false)}
+            onClose={() => {setIsBarcodeScannerOpen(false); setScannerTarget(null);}}
         />
        )}
     </>
