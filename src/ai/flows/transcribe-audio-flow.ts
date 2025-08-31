@@ -9,7 +9,6 @@
 
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
-import { Part } from '@google/generative-ai';
 
 const TranscribeAudioInputSchema = z.object({
   audioBase64: z.string().describe('O áudio a ser transcrito, codificado em Base64.'),
@@ -25,20 +24,13 @@ export type TranscribeAudioOutput = z.infer<typeof TranscribeAudioOutputSchema>;
 
 export async function transcribeAudioFlow(input: TranscribeAudioInput): Promise<TranscribeAudioOutput> {
   const { audioBase64, mimeType } = input;
-  
-  const audioPart: Part = {
-    inlineData: {
-      data: audioBase64,
-      mimeType: mimeType,
-    },
-  };
 
   try {
     const { text } = await ai.generate({
        model: 'googleai/gemini-1.5-flash',
        prompt: [
-         { text: "Transcreva o seguinte áudio:" },
-         { media: audioPart.inlineData }
+         { text: "Transcreva o áudio a seguir de forma literal. Retorne apenas o texto transcrito, sem qualquer outra formatação ou comentário." },
+         { media: { url: `data:${mimeType};base64,${audioBase64}` } }
        ],
     });
 
