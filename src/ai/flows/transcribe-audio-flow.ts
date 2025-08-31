@@ -27,9 +27,9 @@ export async function transcribeAudioFlow(input: TranscribeAudioInput): Promise<
 
   try {
     const { text } = await ai.generate({
-       model: 'googleai/gemini-1.5-flash',
+       model: 'googleai/gemini-1.5-pro-latest',
        prompt: [
-         { text: "Transcreva o áudio a seguir de forma literal. Retorne apenas o texto transcrito, sem qualquer outra formatação ou comentário." },
+         { text: "Transcreva o áudio a seguir de forma literal e precisa. Retorne apenas o texto transcrito, sem qualquer outra formatação, explicação ou comentário. Se o áudio estiver inaudível ou vazio, retorne uma string vazia." },
          { media: { url: `data:${mimeType};base64,${audioBase64}` } }
        ],
     });
