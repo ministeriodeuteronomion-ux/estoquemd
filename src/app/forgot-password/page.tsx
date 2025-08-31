@@ -89,8 +89,9 @@ export default function ForgotPasswordPage() {
                   id="email"
                   type="email"
                   name="email"
-                  placeholder="m@example.com"
+                  placeholder=""
                   required
+                  className="bg-white text-black"
                 />
               </div>
               <Button type="submit" className="w-full" disabled={isLoading}>
@@ -106,7 +107,7 @@ export default function ForgotPasswordPage() {
           </CardContent>
         </Card>
       </main>
-      <footer className="py-4 text-center text-xs text-[#471a1e]">
+      <footer className="py-4 text-center text-xs text-white">
         <p>© 2025 Ministério Deuteronómion - Todos os direitos reservados</p>
         <VersionInfo />
       </footer>
