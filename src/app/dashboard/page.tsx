@@ -502,7 +502,7 @@ export default function DashboardPage() {
                 </span>
               </Button>
             </DialogTrigger>
-            <DialogContent className="sm:max-w-lg overflow-visible max-h-[90vh]">
+            <DialogContent className="sm:max-w-lg overflow-visible max-h-[90vh] flex flex-col">
                 <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2">
                     <div className="bg-background p-2 rounded-full border shadow-lg">
                         {systemSettings.logoUrl ? (
@@ -518,174 +518,176 @@ export default function DashboardPage() {
                   {isEditing ? 'Atualize as informações do item abaixo.' : 'Preencha os detalhes do item para adicioná-lo ao estoque.'}
                 </DialogDescription>
               </DialogHeader>
-              <form onSubmit={handleItemSubmit} className="grid auto-rows-max items-start gap-4 overflow-y-auto px-1 py-4">
-                 <div className="space-y-2">
-                    <Label>Imagem</Label>
-                     {imagePreview && !showCamera && (
-                        <div className="relative w-full aspect-video rounded-md overflow-hidden group">
-                             {imagePreview && <Image src={imagePreview} alt="Pré-visualização do item" fill objectFit="cover" />}
-                            <Button
-                                variant="destructive"
-                                size="icon"
-                                className="absolute top-2 right-2 h-6 w-6 opacity-0 group-hover:opacity-100"
-                                onClick={() => {
-                                    setImagePreview(null);
-                                    setImageFile(null);
-                                }}
-                            >
-                                <X className="h-4 w-4"/>
-                            </Button>
-                        </div>
-                    )}
-                    {!imagePreview && !showCamera &&(
-                        <div className="flex gap-2">
-                            <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()}>
-                                <Upload className="mr-2"/>
-                                Upload
-                            </Button>
-                             <Button type="button" variant="outline" onClick={() => setShowCamera(true)}>
-                                <Camera className="mr-2"/>
-                                Tirar Foto
-                            </Button>
-                            <input type="file" ref={fileInputRef} onChange={handleFileChange} accept="image/*" className="hidden"/>
-                        </div>
-                    )}
-                    {showCamera && (
-                         <div className="space-y-2">
-                            <video ref={videoRef} className="w-full aspect-video rounded-md bg-muted" autoPlay muted />
-                            {hasCameraPermission === false && (
-                                 <Alert variant="destructive">
-                                    <AlertTitle>Acesso à câmera necessário</AlertTitle>
-                                    <AlertDescription>
-                                        Por favor, permita o acesso à câmera para usar este recurso.
-                                    </AlertDescription>
-                                </Alert>
-                            )}
-                            <div className="flex justify-end gap-2">
-                                <Button type="button" variant="secondary" onClick={() => setShowCamera(false)}>Cancelar</Button>
-                                <Button type="button" onClick={handleCapture}>Capturar</Button>
-                            </div>
-                            <canvas ref={canvasRef} className="hidden"></canvas>
-                         </div>
-                    )}
-                 </div>
+              <div className="flex-1 overflow-y-auto -mr-6 pr-6 pl-1">
+                <form id="item-form" onSubmit={handleItemSubmit} className="grid auto-rows-max items-start gap-4 py-4">
+                  <div className="space-y-2">
+                      <Label>Imagem</Label>
+                      {imagePreview && !showCamera && (
+                          <div className="relative w-full aspect-video rounded-md overflow-hidden group">
+                              {imagePreview && <Image src={imagePreview} alt="Pré-visualização do item" fill objectFit="cover" />}
+                              <Button
+                                  variant="destructive"
+                                  size="icon"
+                                  className="absolute top-2 right-2 h-6 w-6 opacity-0 group-hover:opacity-100"
+                                  onClick={() => {
+                                      setImagePreview(null);
+                                      setImageFile(null);
+                                  }}
+                              >
+                                  <X className="h-4 w-4"/>
+                              </Button>
+                          </div>
+                      )}
+                      {!imagePreview && !showCamera &&(
+                          <div className="flex gap-2">
+                              <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()}>
+                                  <Upload className="mr-2"/>
+                                  Upload
+                              </Button>
+                              <Button type="button" variant="outline" onClick={() => setShowCamera(true)}>
+                                  <Camera className="mr-2"/>
+                                  Tirar Foto
+                              </Button>
+                              <input type="file" ref={fileInputRef} onChange={handleFileChange} accept="image/*" className="hidden"/>
+                          </div>
+                      )}
+                      {showCamera && (
+                          <div className="space-y-2">
+                              <video ref={videoRef} className="w-full aspect-video rounded-md bg-muted" autoPlay muted />
+                              {hasCameraPermission === false && (
+                                  <Alert variant="destructive">
+                                      <AlertTitle>Acesso à câmera necessário</AlertTitle>
+                                      <AlertDescription>
+                                          Por favor, permita o acesso à câmera para usar este recurso.
+                                      </AlertDescription>
+                                  </Alert>
+                              )}
+                              <div className="flex justify-end gap-2">
+                                  <Button type="button" variant="secondary" onClick={() => setShowCamera(false)}>Cancelar</Button>
+                                  <Button type="button" onClick={handleCapture}>Capturar</Button>
+                              </div>
+                              <canvas ref={canvasRef} className="hidden"></canvas>
+                          </div>
+                      )}
+                  </div>
 
-                <div className="grid gap-2 relative">
-                  <Label htmlFor="name">
-                    Nome do Item
-                  </Label>
-                  <Input 
-                    id="name" 
-                    name="name" 
-                    required 
-                    value={itemName} 
-                    onChange={(e) => setItemName(e.target.value)}
-                    placeholder="Ex: Seringa Descartável 10ml"
-                    disabled={isIdentifying}
-                  />
-                   {isIdentifying && (
-                      <div className="absolute right-2 top-1/2 -translate-y-[-2px] flex items-center">
-                          <Loader2 className="h-4 w-4 animate-spin" />
-                      </div>
-                  )}
-                </div>
-                 <div className="grid gap-2">
-                  <Label htmlFor="category">
-                    Categoria
-                  </Label>
-                   <Select name="category" required value={itemCategory} onValueChange={setItemCategory}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Selecione uma categoria" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {categories.map((category) => (
-                        <SelectItem key={category.id} value={category.name}>
-                          {category.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="grid gap-2">
-                    <Label htmlFor="quantity">
-                      {isEditing ? 'Quantidade' : 'Quantidade Inicial'}
+                  <div className="grid gap-2 relative">
+                    <Label htmlFor="name">
+                      Nome do Item
                     </Label>
-                    <Input id="quantity" name="quantity" type="number" required value={itemQuantity} onChange={e => setItemQuantity(Number(e.target.value))} placeholder="0" readOnly={isEditing} />
+                    <Input 
+                      id="name" 
+                      name="name" 
+                      required 
+                      value={itemName} 
+                      onChange={(e) => setItemName(e.target.value)}
+                      placeholder="Ex: Seringa Descartável 10ml"
+                      disabled={isIdentifying}
+                    />
+                    {isIdentifying && (
+                        <div className="absolute right-2 top-1/2 -translate-y-[-2px] flex items-center">
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                        </div>
+                    )}
                   </div>
                   <div className="grid gap-2">
-                      <Label htmlFor="minimumQuantity">
-                          Qtd. Mínima
-                      </Label>
-                      <Input id="minimumQuantity" name="minimumQuantity" type="number" required value={itemMinimumQuantity} onChange={e => setItemMinimumQuantity(Number(e.target.value))} placeholder="0"/>
+                    <Label htmlFor="category">
+                      Categoria
+                    </Label>
+                    <Select name="category" required value={itemCategory} onValueChange={setItemCategory}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Selecione uma categoria" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {categories.map((category) => (
+                          <SelectItem key={category.id} value={category.name}>
+                            {category.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </div>
-                </div>
-                 <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-2 gap-4">
                     <div className="grid gap-2">
-                        <Label htmlFor="unit">
-                            Unidade
-                        </Label>
-                        <Select name="unit" required value={itemUnit} onValueChange={setItemUnit}>
-                            <SelectTrigger>
-                            <SelectValue placeholder="Unid." />
-                            </SelectTrigger>
-                            <SelectContent>
-                            {units.map((unit) => (
-                                <SelectItem key={unit.id} value={unit.name}>
-                                {unit.name}
-                                </SelectItem>
-                            ))}
-                            </SelectContent>
-                        </Select>
+                      <Label htmlFor="quantity">
+                        {isEditing ? 'Quantidade' : 'Quantidade Inicial'}
+                      </Label>
+                      <Input id="quantity" name="quantity" type="number" required value={itemQuantity} onChange={e => setItemQuantity(Number(e.target.value))} placeholder="0" readOnly={isEditing} />
                     </div>
-                     <div className="grid gap-2">
-                        <Label htmlFor="expirationDate">
-                            Data de Validade
+                    <div className="grid gap-2">
+                        <Label htmlFor="minimumQuantity">
+                            Qtd. Mínima
                         </Label>
-                        <Popover>
-                                <PopoverTrigger asChild>
-                                    <Button
-                                    variant={"outline"}
-                                    className={cn(
-                                        "w-full justify-start text-left font-normal",
-                                        !expirationDate && "text-muted-foreground"
-                                    )}
-                                    >
-                                    <CalendarIcon className="mr-2 h-4 w-4" />
-                                    {expirationDate ? format(expirationDate, "dd/MM/yyyy") : <span>Selecione uma data</span>}
-                                    </Button>
-                                </PopoverTrigger>
-                                <PopoverContent className="w-auto p-0">
-                                    <CalendarPicker
-                                    mode="single"
-                                    selected={expirationDate}
-                                    onSelect={setExpirationDate}
-                                    initialFocus
-                                    />
-                                </PopoverContent>
-                            </Popover>
+                        <Input id="minimumQuantity" name="minimumQuantity" type="number" required value={itemMinimumQuantity} onChange={e => setItemMinimumQuantity(Number(e.target.value))} placeholder="0"/>
                     </div>
-                </div>
-                 <div className="grid gap-2">
-                  <Label htmlFor="location">
-                    Local de Armazenamento
-                  </Label>
-                   <Select name="location" value={itemLocation} onValueChange={setItemLocation}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Selecione um local (opcional)" />
-                    </SelectTrigger>
-                    <SelectContent>
-                       <SelectItem value=" ">Nenhum</SelectItem>
-                      {locations.map((location) => (
-                        <SelectItem key={location.id} value={location.name}>
-                          {location.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-              </form>
-               <DialogFooter className="flex-row justify-end space-x-2 pt-4 border-t mt-4">
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                      <div className="grid gap-2">
+                          <Label htmlFor="unit">
+                              Unidade
+                          </Label>
+                          <Select name="unit" required value={itemUnit} onValueChange={setItemUnit}>
+                              <SelectTrigger>
+                              <SelectValue placeholder="Unid." />
+                              </SelectTrigger>
+                              <SelectContent>
+                              {units.map((unit) => (
+                                  <SelectItem key={unit.id} value={unit.name}>
+                                  {unit.name}
+                                  </SelectItem>
+                              ))}
+                              </SelectContent>
+                          </Select>
+                      </div>
+                      <div className="grid gap-2">
+                          <Label htmlFor="expirationDate">
+                              Data de Validade
+                          </Label>
+                          <Popover>
+                                  <PopoverTrigger asChild>
+                                      <Button
+                                      variant={"outline"}
+                                      className={cn(
+                                          "w-full justify-start text-left font-normal",
+                                          !expirationDate && "text-muted-foreground"
+                                      )}
+                                      >
+                                      <CalendarIcon className="mr-2 h-4 w-4" />
+                                      {expirationDate ? format(expirationDate, "dd/MM/yyyy") : <span>Selecione uma data</span>}
+                                      </Button>
+                                  </PopoverTrigger>
+                                  <PopoverContent className="w-auto p-0">
+                                      <CalendarPicker
+                                      mode="single"
+                                      selected={expirationDate}
+                                      onSelect={setExpirationDate}
+                                      initialFocus
+                                      />
+                                  </PopoverContent>
+                              </Popover>
+                      </div>
+                  </div>
+                  <div className="grid gap-2">
+                    <Label htmlFor="location">
+                      Local de Armazenamento
+                    </Label>
+                    <Select name="location" value={itemLocation} onValueChange={setItemLocation}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Selecione um local (opcional)" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value=" ">Nenhum</SelectItem>
+                        {locations.map((location) => (
+                          <SelectItem key={location.id} value={location.name}>
+                            {location.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </form>
+              </div>
+                <DialogFooter className="flex-row justify-end space-x-2 pt-4 border-t mt-4">
                   <DialogClose asChild>
                     <Button type="button" variant="outline">
                       Cancelar
@@ -828,7 +830,7 @@ export default function DashboardPage() {
                     <TableCell>
                       {item.quantity} {item.unit}(s)
                     </TableCell>
-                    <TableCell className={cn({"text-destructive font-bold": isExpired, "text-amber-600 font-semibold": isExpiringSoon})}>
+                    <TableCell className={cn({"text-destructive font-bold": isExpired})}>
                       {item.expirationDate ? format(new Date(item.expirationDate), 'dd/MM/yyyy') : '-'}
                     </TableCell>
                     <TableCell>
@@ -934,7 +936,7 @@ export default function DashboardPage() {
                     <div className="flex items-center gap-1">
                         <Calendar className="h-3 w-3" />
                         Validade:
-                        <span className={cn('font-medium', {"text-destructive": isExpired, "text-amber-500": isExpiringSoon})}>
+                        <span className={cn('font-medium', {"text-destructive": isExpired})}>
                           {item.expirationDate ? format(new Date(item.expirationDate), 'dd/MM/yy') : '-'}
                         </span>
                     </div>
