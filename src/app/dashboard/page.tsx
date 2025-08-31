@@ -101,8 +101,6 @@ export default function DashboardPage() {
     deleteStockItem, 
     systemSettings,
     setMovementDialogState,
-    fetchItems,
-    fetchManagementItems,
   } = useStore();
   
   const [nameFilter, setNameFilter] = useState('');
@@ -133,11 +131,6 @@ export default function DashboardPage() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   
   const isEditing = !!editingItem;
-
-  useEffect(() => {
-    fetchItems();
-    fetchManagementItems();
-  }, [fetchItems, fetchManagementItems]);
 
   useEffect(() => {
     if (showCamera) {
