@@ -31,6 +31,12 @@ import {
   SidebarInset,
 } from '@/components/ui/sidebar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
 
 import {
   Avatar,
@@ -373,16 +379,25 @@ export default function DashboardLayout({
         <MovementDialog />
 
         <Popover open={isAiChatOpen} onOpenChange={setAiChatOpen}>
-            <PopoverTrigger asChild>
-                 <Button
-                    size="icon"
-                    className="fixed bottom-6 right-6 h-12 w-12 rounded-full shadow-lg z-50 btn-primary-gradient"
-                    aria-haspopup="dialog"
-                >
-                    <Bot className="h-10 w-10 text-primary-foreground" />
-                    <span className="sr-only">Abrir Chat de IA</span>
-                </Button>
-            </PopoverTrigger>
+            <TooltipProvider>
+                <Tooltip>
+                    <TooltipTrigger asChild>
+                        <PopoverTrigger asChild>
+                             <Button
+                                size="icon"
+                                className="fixed bottom-6 right-6 h-12 w-12 rounded-full shadow-lg z-50 btn-primary-gradient"
+                                aria-haspopup="dialog"
+                            >
+                                <Bot className="h-8 w-8 text-primary-foreground" />
+                                <span className="sr-only">Abrir Chat de IA</span>
+                            </Button>
+                        </PopoverTrigger>
+                    </TooltipTrigger>
+                    <TooltipContent side="left">
+                        <p>MD Mathétes</p>
+                    </TooltipContent>
+                </Tooltip>
+            </TooltipProvider>
             <PopoverContent 
                 side="top" 
                 align="end" 
