@@ -2,7 +2,7 @@
 'use client';
 
 import Image from 'next/image';
-import { PlusCircle, MoreHorizontal, File as FileIcon, Upload, Camera, X, Share2, FileText, FileDown, ArrowUpCircle, ArrowDownCircle, LayoutGrid, Download, Calendar as CalendarIcon, Loader2, ScanLine } from 'lucide-react';
+import { PlusCircle, MoreHorizontal, File as FileIcon, Upload, Camera, X, Share2, FileText, FileDown, ArrowUpCircle, ArrowDownCircle, LayoutGrid, Download, Calendar as CalendarIcon, Loader2, ScanLine, FilterX } from 'lucide-react';
 import { useState, useRef, useEffect } from 'react';
 import { useStore } from '@/lib/store';
 import type { StockItem } from '@/lib/store';
@@ -128,7 +128,7 @@ export default function DashboardPage() {
 
   const [isProcessing, setIsProcessing] = useState(false);
   const [showCamera, setShowCamera] = useState(false);
-  const [cameraMode, setCameraMode] = useState<'item' | 'barcode' | null>(null);
+  const [cameraMode, setCameraMode] = useState<'item' | 'barcode' | 'filter' | null>(null);
   const [isFilterScannerOpen, setFilterScannerOpen] = useState(false);
   const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
 
@@ -344,6 +344,16 @@ export default function DashboardPage() {
   const openMovementDialog = (item: StockItem, type: 'entry' | 'exit') => {
     setMovementDialogState({ isOpen: true, item, type });
   };
+  
+  const clearFilters = () => {
+    setNameFilter('');
+    setBarcodeFilter('');
+    setCategoryFilter('');
+    setLocationFilter('');
+  };
+
+  const hasActiveFilters = nameFilter || barcodeFilter || categoryFilter || locationFilter;
+
 
   const filteredStockItems = stockItems.filter((item) => {
     return (
@@ -650,6 +660,14 @@ export default function DashboardPage() {
                 <Select onValueChange={(v) => setLocationFilter(v === 'all' ? '' : v)} defaultValue="all"><SelectTrigger id="location-filter"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="all">Todos</SelectItem>{locations.map((l) => <SelectItem key={l.id} value={l.name}>{l.name}</SelectItem>)}</SelectContent></Select>
             </div>
           </div>
+           {hasActiveFilters && (
+              <div className="flex items-center gap-2 pt-4">
+                <Button variant="ghost" size="sm" onClick={clearFilters} className="h-auto px-2 py-1 text-xs">
+                  <FilterX className="mr-2 h-4 w-4" />
+                  Limpar todos os filtros
+                </Button>
+              </div>
+            )}
         </CardHeader>
         <CardContent>
             <div className="w-full overflow-x-auto">
