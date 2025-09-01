@@ -128,7 +128,7 @@ export default function DashboardPage() {
 
   const [isProcessing, setIsProcessing] = useState(false);
   const [showCamera, setShowCamera] = useState(false);
-  const [cameraMode, setCameraMode] = useState<'item' | 'barcode' | null>(null);
+  const [cameraMode, setCameraMode] = useState<'item' | 'barcode' | 'filter' | null>(null);
   const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
 
   const { toast } = useToast();
@@ -236,28 +236,27 @@ export default function DashboardPage() {
 
   const handleBarcodeRead = async (dataUrl: string) => {
     setIsProcessing(true);
-    setItemBarcode('');
     try {
       const result = await readBarcodeFlow({ photoDataUri: dataUrl });
-      if (result.barcode) {
-        const barcodeText = result.barcode.replace(/\D/g, '');
-        if (cameraMode === 'form' || cameraMode === 'filter_form') {
-            setItemBarcode(barcodeText);
-        }
-        if (cameraMode === 'filter' || cameraMode === 'filter_form') {
+      const barcodeText = result.barcode?.replace(/\D/g, '');
+      if (barcodeText) {
+        if (cameraMode === 'filter') {
             setBarcodeFilter(barcodeText);
+            toast({ title: 'Filtro Aplicado', description: `Filtrando por código: ${barcodeText}` });
+        } else {
+            setItemBarcode(barcodeText);
+            toast({ title: 'Código de Barras Lido', description: barcodeText });
         }
-        toast({ title: 'Código de Barras Lido', description: barcodeText });
       } else {
-        toast({ variant: 'destructive', title: 'Leitura Falhou' });
+        toast({ variant: 'destructive', title: 'Leitura Falhou', description: 'Não foi possível ler o código de barras.' });
       }
     } catch (error) {
        console.error('Error reading barcode:', error);
        toast({ variant: 'destructive', title: 'Erro na Leitura do Código' });
     } finally {
       setIsProcessing(false);
-      setCameraMode(null);
       setShowCamera(false);
+      setCameraMode(null);
     }
   };
 
@@ -283,7 +282,7 @@ export default function DashboardPage() {
         setShowCamera(false);
         if (cameraMode === 'item') {
             handleImageSelection(dataUrl);
-        } else if (cameraMode === 'barcode' || cameraMode === 'filter_form' || cameraMode === 'filter') {
+        } else if (cameraMode === 'barcode' || cameraMode === 'filter') {
             handleBarcodeRead(dataUrl);
         }
         setCameraMode(null);
