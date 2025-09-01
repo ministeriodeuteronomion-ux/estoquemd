@@ -11,7 +11,7 @@ const firebaseConfig: FirebaseOptions = {
     apiKey: "AIzaSyD5Yjkn9ifDkoZlsHz8EPgt5onW3bcE7CA",
     authDomain: "estoque-md-web-app.firebaseapp.com",
     projectId: "estoque-md-web-app",
-    storageBucket: "estoque-md-web-app.firebasestorage.app",
+    storageBucket: "estoque-md-web-app.appspot.com",
     messagingSenderId: "224024420602",
     appId: "1:224024420602:web:bb10abd864384e9d6fa943"
 };
