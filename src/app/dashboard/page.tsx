@@ -128,7 +128,8 @@ export default function DashboardPage() {
 
   const [isProcessing, setIsProcessing] = useState(false);
   const [showCamera, setShowCamera] = useState(false);
-  const [cameraMode, setCameraMode] = useState<'item' | 'barcode' | 'filter' | null>(null);
+  const [cameraMode, setCameraMode] = useState<'item' | 'barcode' | null>(null);
+  const [isFilterScannerOpen, setFilterScannerOpen] = useState(false);
   const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
 
   const { toast } = useToast();
@@ -144,7 +145,8 @@ export default function DashboardPage() {
   }, [fetchItems, fetchManagementItems]);
 
   useEffect(() => {
-    if (showCamera) {
+    const isScannerActive = showCamera || isFilterScannerOpen;
+    if (isScannerActive) {
       const getCameraPermission = async () => {
         try {
           const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
@@ -156,6 +158,7 @@ export default function DashboardPage() {
           console.error('Error accessing camera:', error);
           setHasCameraPermission(false);
           setShowCamera(false);
+          setFilterScannerOpen(false);
            toast({
             variant: 'destructive',
             title: 'Acesso à Câmera Negado',
@@ -170,7 +173,7 @@ export default function DashboardPage() {
             stream.getTracks().forEach(track => track.stop());
         }
     }
-  }, [showCamera, toast]);
+  }, [showCamera, isFilterScannerOpen, toast]);
   
    const resetItemForm = () => {
     setEditingItem(null);
@@ -256,6 +259,7 @@ export default function DashboardPage() {
     } finally {
       setIsProcessing(false);
       setShowCamera(false);
+      setFilterScannerOpen(false);
       setCameraMode(null);
     }
   };
@@ -279,13 +283,13 @@ export default function DashboardPage() {
         canvasRef.current.height = videoRef.current.videoHeight;
         context.drawImage(videoRef.current, 0, 0, videoRef.current.videoWidth, videoRef.current.videoHeight);
         const dataUrl = canvasRef.current.toDataURL('image/png');
-        setShowCamera(false);
+        
         if (cameraMode === 'item') {
+            setShowCamera(false);
             handleImageSelection(dataUrl);
         } else if (cameraMode === 'barcode' || cameraMode === 'filter') {
             handleBarcodeRead(dataUrl);
         }
-        setCameraMode(null);
       }
     }
   };
@@ -418,6 +422,32 @@ export default function DashboardPage() {
   };
 
   const getThumbnailSrc = (item: StockItem) => item.imageUrl;
+
+  const CameraDialog = ({title, description, onCapture, onCancel} : {title:string, description:string, onCapture:()=>void, onCancel:()=>void}) => (
+    <DialogContent>
+        <DialogHeader>
+            <DialogTitle>{title}</DialogTitle>
+            <DialogDescription>{description}</DialogDescription>
+        </DialogHeader>
+        <div className="space-y-2">
+            <video ref={videoRef} className="w-full aspect-video rounded-md bg-muted" autoPlay muted playsInline />
+            {hasCameraPermission === false && (
+                <Alert variant="destructive">
+                    <AlertTitle>Acesso à câmera negado</AlertTitle>
+                    <AlertDescription>Permita o acesso para usar este recurso.</AlertDescription>
+                </Alert>
+            )}
+            <div className="flex justify-end gap-2">
+                <Button type="button" variant="secondary" onClick={onCancel}>Cancelar</Button>
+                <Button type="button" onClick={onCapture} disabled={isProcessing}>
+                    {isProcessing && <Loader2 className="mr-2 h-4 w-4 animate-spin"/>}
+                    Capturar
+                </Button>
+            </div>
+            <canvas ref={canvasRef} className="hidden"></canvas>
+        </div>
+    </DialogContent>
+  )
 
   return (
     <>
@@ -567,23 +597,12 @@ export default function DashboardPage() {
                    </>
                  )}
                   {showCamera && (
-                     <div className="space-y-2">
-                        <video ref={videoRef} className="w-full aspect-video rounded-md bg-muted" autoPlay muted playsInline />
-                        {hasCameraPermission === false && (
-                             <Alert variant="destructive">
-                                <AlertTitle>Acesso à câmera negado</AlertTitle>
-                                <AlertDescription>Permita o acesso para usar este recurso.</AlertDescription>
-                            </Alert>
-                        )}
-                        <div className="flex justify-end gap-2">
-                            <Button type="button" variant="secondary" onClick={() => setShowCamera(false)}>Cancelar</Button>
-                            <Button type="button" onClick={handleCapture} disabled={isProcessing}>
-                                {isProcessing && <Loader2 className="mr-2 h-4 w-4 animate-spin"/>}
-                                Capturar
-                            </Button>
-                        </div>
-                        <canvas ref={canvasRef} className="hidden"></canvas>
-                     </div>
+                     <CameraDialog 
+                        title={cameraMode === 'item' ? 'Tirar Foto do Item' : 'Escanear Código de Barras'}
+                        description={cameraMode === 'item' ? 'Centralize o item na imagem.' : 'Posicione o código de barras na frente da câmera.'}
+                        onCapture={handleCapture}
+                        onCancel={() => setShowCamera(false)}
+                     />
                   )}
                 </form>
               </div>
@@ -619,7 +638,7 @@ export default function DashboardPage() {
                 <Label htmlFor="barcode-filter">Filtrar por Cód. de Barras</Label>
                 <div className="flex items-center gap-2">
                     <Input id="barcode-filter" placeholder="Código..." value={barcodeFilter} onChange={(e) => setBarcodeFilter(e.target.value)}/>
-                    <Button type="button" variant="outline" size="icon" onClick={() => { setCameraMode('filter'); setShowCamera(true); setItemDialogOpen(true); }} className="shrink-0"><ScanLine className="h-4 w-4" /></Button>
+                    <Button type="button" variant="outline" size="icon" onClick={() => { setCameraMode('filter'); setFilterScannerOpen(true); }} className="shrink-0"><ScanLine className="h-4 w-4" /></Button>
                 </div>
             </div>
             <div className="grid gap-1.5">
@@ -695,6 +714,15 @@ export default function DashboardPage() {
           </div>
         </CardFooter>
       </Card>
+
+      <Dialog open={isFilterScannerOpen} onOpenChange={setFilterScannerOpen}>
+        <CameraDialog 
+            title="Escanear Código de Barras para Filtrar"
+            description="Posicione o código de barras do item na frente da câmera."
+            onCapture={handleCapture}
+            onCancel={() => setFilterScannerOpen(false)}
+        />
+      </Dialog>
     </>
   );
 }
