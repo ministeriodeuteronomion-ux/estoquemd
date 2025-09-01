@@ -316,7 +316,7 @@ export default function DashboardLayout({
                 </DropdownMenu>
             </header>
             
-            <SidebarTrigger asChild className="absolute -left-6 top-2 hidden md:flex h-12 w-12 rounded-full items-center justify-center">
+            <SidebarTrigger asChild className="absolute -left-6 top-2 hidden md:flex h-12 w-12 rounded-full items-center justify-center z-20">
                 <Button variant="outline" size="icon">
                     <LogoTrigger />
                 </Button>
