@@ -62,12 +62,13 @@ import { useStore } from '@/lib/store';
 import Image from 'next/image';
 import MovementDialog from '@/components/app/movement-dialog';
 import AiChatDialog from '@/components/app/ai-chat-dialog';
-import { useRouter, usePathname } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import React, { useEffect, useState } from 'react';
 import { isFirebaseInitialized, auth } from '@/lib/firebase';
 import { onAuthStateChanged, signOut } from 'firebase/auth';
 import useIdleTimeout from '@/hooks/use-idle-timeout';
 import { useToast } from '@/hooks/use-toast';
+import VersionInfo from '@/components/app/version-info';
 
 function NavMenu({ inSheet = false }: { inSheet?: boolean }) {
   const { currentUser, systemSettings } = useStore();
@@ -383,8 +384,9 @@ export default function DashboardLayout({
                 {children}
             </main>
 
-            <footer className="py-4 text-center text-xs text-[#471a1e]">
-                © 2025 Ministério Deuteronômion - Todos os direitos reservados
+            <footer className="py-4 text-center text-xs text-white">
+                <p>© 2025 Ministério Deuteronômion - Todos os direitos reservados</p>
+                <VersionInfo />
             </footer>
 
          </div>
@@ -398,10 +400,10 @@ export default function DashboardLayout({
                         <PopoverTrigger asChild>
                              <Button
                                 size="icon"
-                                className="fixed bottom-6 right-6 h-14 w-14 rounded-full shadow-lg z-50 btn-primary-gradient"
+                                className="fixed bottom-6 right-6 h-14 w-14 rounded-full shadow-lg z-50 bg-primary hover:bg-primary/90"
                                 aria-haspopup="dialog"
                             >
-                                <Bot className="h-10 w-10 text-primary-foreground" />
+                                <Bot className="h-8 w-8 text-primary-foreground" />
                                 <span className="sr-only">Abrir Chat de IA</span>
                             </Button>
                         </PopoverTrigger>
