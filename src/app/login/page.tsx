@@ -19,10 +19,9 @@ import { Logo } from '@/components/app/logo';
 import { useStore } from '@/lib/store';
 import { useToast } from '@/hooks/use-toast';
 import { auth, db } from '@/lib/firebase';
-import { signInWithEmailAndPassword, setPersistence, browserSessionPersistence } from 'firebase/auth';
+import { signInWithEmailAndPassword, setPersistence, browserLocalPersistence } from 'firebase/auth';
 import { doc, getDoc } from 'firebase/firestore';
 import { Eye, EyeOff } from 'lucide-react';
-import { cn } from '@/lib/utils';
 import VersionInfo from '@/components/app/version-info';
 
 
@@ -42,7 +41,7 @@ export default function LoginPage() {
     const password = formData.get('password') as string;
     
     try {
-        await setPersistence(auth, browserSessionPersistence);
+        await setPersistence(auth, browserLocalPersistence);
         const userCredential = await signInWithEmailAndPassword(auth, email, password);
         const firebaseUser = userCredential.user;
 

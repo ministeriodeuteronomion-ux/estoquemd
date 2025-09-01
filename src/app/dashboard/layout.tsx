@@ -65,8 +65,9 @@ import AiChatDialog from '@/components/app/ai-chat-dialog';
 import { useRouter, usePathname } from 'next/navigation';
 import React, { useEffect, useState } from 'react';
 import { isFirebaseInitialized, auth } from '@/lib/firebase';
-import { onAuthStateChanged } from 'firebase/auth';
-
+import { onAuthStateChanged, signOut } from 'firebase/auth';
+import useIdleTimeout from '@/hooks/use-idle-timeout';
+import { useToast } from '@/hooks/use-toast';
 
 function NavMenu({ inSheet = false }: { inSheet?: boolean }) {
   const { currentUser, systemSettings } = useStore();
@@ -196,6 +197,7 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   const router = useRouter();
+  const { toast } = useToast();
   const [isAiChatOpen, setAiChatOpen] = useState(false);
   const { 
     systemSettings, 
@@ -203,6 +205,17 @@ export default function DashboardLayout({
     currentUser,
     setCurrentUser,
   } = useStore();
+
+  const handleLogout = () => {
+    signOut(auth);
+    router.push('/login');
+    toast({
+        title: 'Sessão Encerrada',
+        description: 'Sua sessão foi encerrada por inatividade.',
+    });
+  };
+
+  useIdleTimeout(handleLogout, 1800000); // 30 minutos
 
   useEffect(() => {
     if (!isFirebaseInitialized) return;
@@ -385,10 +398,10 @@ export default function DashboardLayout({
                         <PopoverTrigger asChild>
                              <Button
                                 size="icon"
-                                className="fixed bottom-6 right-6 h-12 w-12 rounded-full shadow-lg z-50 btn-primary-gradient"
+                                className="fixed bottom-6 right-6 h-14 w-14 rounded-full shadow-lg z-50 btn-primary-gradient"
                                 aria-haspopup="dialog"
                             >
-                                <Bot className="h-8 w-8 text-primary-foreground" />
+                                <Bot className="h-10 w-10 text-primary-foreground" />
                                 <span className="sr-only">Abrir Chat de IA</span>
                             </Button>
                         </PopoverTrigger>
