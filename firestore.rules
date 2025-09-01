@@ -3,17 +3,70 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-
-    // As configurações do sistema podem ser lidas por qualquer pessoa autenticada
-    match /systemSettings/{docId} {
-      allow read: if request.auth != null;
-      // A escrita é restrita e validada no código do aplicativo (apenas Super Admin)
-      allow write: if request.auth != null;
+  
+    // Helper function to check if a user is an Admin or Super Admin
+    function isAdmin(userId) {
+      return get(/databases/$(database)/documents/users/$(userId)).data.role in ['Admin', 'Super Admin'];
+    }
+    
+    // Helper function to check if a user is a Super Admin
+    function isSuperAdmin(userId) {
+      return get(/databases/$(database)/documents/users/$(userId)).data.role == 'Super Admin';
     }
 
-    // Regra geral para todas as outras coleções
-    match /{document=**} {
-      allow read, write, create, update, delete: if request.auth != null;
+    // Items: Any authenticated user can read. Admins can write.
+    match /items/{itemId} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null && isAdmin(request.auth.uid);
+    }
+    
+    // Movements: Any authenticated user can read. Admins can write.
+    match /movements/{movementId} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null && isAdmin(request.auth.uid);
+    }
+    
+    // Categories, Locations, Units: Any authenticated user can read. Admins can write.
+    match /{managementCollection}/{docId} where managementCollection in ['categories', 'locations', 'units'] {
+       allow read: if request.auth != null;
+       allow write: if request.auth != null && isAdmin(request.auth.uid);
+    }
+
+    // Users:
+    match /users/{userId} {
+      // Allow user to read their own data.
+      // Allow admins to read any user's data.
+      allow read: if request.auth != null && 
+                   (request.auth.uid == userId || isAdmin(request.auth.uid));
+                   
+      // Allow new users to be created (for signup).
+      allow create: if request.auth != null;
+
+      // Allow users to update their own profile (name, preferences, avatar)
+      // Allow Admins to update any user profile
+      allow update: if request.auth != null && 
+                     (request.auth.uid == userId || isAdmin(request.auth.uid));
+
+      // Only Super Admins can delete users.
+      allow delete: if request.auth != null && isSuperAdmin(request.auth.uid);
+    }
+    
+    // User Activity Log:
+    match /userActivityLog/{logId} {
+        // Only Admins can read the log.
+        allow read: if request.auth != null && isAdmin(request.auth.uid);
+        // Any authenticated user can create a log entry (as actions are performed by users).
+        allow create: if request.auth != null;
+        // Logs are immutable.
+        allow update, delete: if false;
+    }
+    
+    // System Settings:
+    match /systemSettings/global {
+        // Any authenticated user can read settings.
+        allow read: if request.auth != null;
+        // Only Super Admins can write settings.
+        allow write: if request.auth != null && isSuperAdmin(request.auth.uid);
     }
   }
 }
