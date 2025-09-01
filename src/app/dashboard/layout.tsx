@@ -376,17 +376,17 @@ export default function DashboardLayout({
             <PopoverTrigger asChild>
                  <Button
                     size="icon"
-                    className="fixed bottom-6 right-6 h-12 w-12 rounded-full shadow-lg z-50 bg-[#471a1e] hover:bg-[#471a1e]/90"
+                    className="fixed bottom-6 right-6 h-14 w-14 rounded-full shadow-lg z-50 btn-primary-gradient"
                     aria-haspopup="dialog"
                 >
-                    <Bot className="h-9 w-9 text-[#ffd7bc]" />
+                    <Bot className="h-9 w-9 text-primary-foreground" />
                     <span className="sr-only">Abrir Chat de IA</span>
                 </Button>
             </PopoverTrigger>
             <PopoverContent 
                 side="top" 
                 align="end" 
-                className="w-80 sm:w-96 p-0 mb-2 border-2 border-primary/20"
+                className="w-80 sm:w-96 p-0 mb-2 border-none"
                 onOpenAutoFocus={(e) => e.preventDefault()}
             >
                 <AiChatDialog />
