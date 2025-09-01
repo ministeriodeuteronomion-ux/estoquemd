@@ -37,6 +37,9 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  env: {
+    NEXT_PUBLIC_BUILD_TIMESTAMP: Date.now().toString(),
+  }
 };
 
 export default nextConfig;

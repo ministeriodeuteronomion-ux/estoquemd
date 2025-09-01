@@ -7,11 +7,16 @@ export default function VersionInfo() {
   const [version, setVersion] = useState('');
 
   useEffect(() => {
-    const now = new Date();
-    const buildNumber = now.getTime().toString().slice(-10); // Use a portion of the timestamp as a build number
-    const formattedDate = format(now, 'ddMMyyyy');
-    const formattedTime = format(now, 'HH:mm');
-    setVersion(`v. ${buildNumber} - ${formattedDate} ${formattedTime}`);
+    const buildTimestamp = process.env.NEXT_PUBLIC_BUILD_TIMESTAMP;
+    if (buildTimestamp) {
+        const date = new Date(parseInt(buildTimestamp, 10));
+        const buildNumber = date.getTime().toString().slice(-10);
+        const formattedDate = format(date, 'ddMMyyyy');
+        const formattedTime = format(date, 'HH:mm');
+        setVersion(`v. ${buildNumber} - ${formattedDate} ${formattedTime}`);
+    } else {
+        setVersion('v. dev');
+    }
   }, []);
 
   return (
