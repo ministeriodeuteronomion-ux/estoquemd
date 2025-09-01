@@ -20,7 +20,6 @@ import { useStore } from '@/lib/store';
 import { useState } from 'react';
 import { auth } from '@/lib/firebase';
 import { sendPasswordResetEmail } from 'firebase/auth';
-import VersionInfo from '@/components/app/version-info';
 
 export default function ForgotPasswordPage() {
   const { toast } = useToast();
@@ -35,26 +34,22 @@ export default function ForgotPasswordPage() {
     const email = formData.get('email') as string;
 
     try {
+        // Usa a função nativa do Firebase Auth para enviar o email de redefinição
         await sendPasswordResetEmail(auth, email);
         toast({
             title: 'E-mail de Recuperação Enviado',
-            description: 'Verifique sua caixa de entrada (e a pasta de spam) para o link de redefinição de senha.',
+            description: 'Se sua conta existir, você receberá um e-mail em breve para redefinir sua senha. Verifique também a pasta de spam.',
         });
         router.push('/login');
     } catch (error: any) {
-        let description = 'Ocorreu um erro desconhecido.';
-        if (error.code === 'auth/user-not-found') {
-            // For security reasons, we don't tell the user that the email doesn't exist.
-            // We show the same success message.
-             toast({
-                title: 'E-mail de Recuperação Enviado',
-                description: 'Se sua conta existir, você receberá um e-mail em breve.',
-            });
-             router.push('/login');
-        } else {
-             console.error("Password Reset Error:", error);
-             toast({ variant: 'destructive', title: 'Erro ao Enviar E-mail', description });
-        }
+        console.error("Password Reset Error:", error);
+        // Mesmo em caso de erro (como 'auth/user-not-found'), mostramos a mesma mensagem de sucesso 
+        // por razões de segurança, para não revelar quais e-mails estão cadastrados.
+        toast({
+            title: 'E-mail de Recuperação Enviado',
+            description: 'Se sua conta existir, você receberá um e-mail em breve para redefinir sua senha. Verifique também a pasta de spam.',
+        });
+        router.push('/login');
     } finally {
         setIsLoading(false);
     }
@@ -78,7 +73,7 @@ export default function ForgotPasswordPage() {
               Recuperar Senha
             </CardTitle>
             <CardDescription>
-              Insira seu e-mail para receber um link de recuperação.
+              Insira seu e-mail para receber um link de recuperação
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -91,6 +86,7 @@ export default function ForgotPasswordPage() {
                   name="email"
                   placeholder=""
                   required
+                  disabled={isLoading}
                   className="bg-white text-black"
                 />
               </div>
@@ -107,10 +103,6 @@ export default function ForgotPasswordPage() {
           </CardContent>
         </Card>
       </main>
-      <footer className="py-4 text-center text-xs text-white">
-        <p>© 2025 Ministério Deuteronômion - Todos os direitos reservados</p>
-        <VersionInfo />
-      </footer>
     </div>
   );
 }
