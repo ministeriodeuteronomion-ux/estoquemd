@@ -424,6 +424,7 @@ export default function AdminUsersPage() {
                           name="name"
                           defaultValue={editingUser?.name}
                           required
+                          className="bg-white text-black placeholder:text-gray-500"
                         />
                       </div>
                       <div className="grid gap-2">
@@ -436,6 +437,7 @@ export default function AdminUsersPage() {
                           type="email"
                           defaultValue={editingUser?.email}
                           required
+                          className="bg-white text-black placeholder:text-gray-500"
                         />
                       </div>
                       <div className="grid gap-2">
@@ -447,6 +449,7 @@ export default function AdminUsersPage() {
                               onChange={handlePhoneChange}
                               maxLength={15}
                               placeholder="(21) 99999-8888"
+                              className="bg-white text-black placeholder:text-gray-500"
                           />
                       </div>
                       <div className="grid gap-2">
@@ -458,7 +461,7 @@ export default function AdminUsersPage() {
                           defaultValue={editingUser?.role || 'User'}
                           disabled={!isSuperAdmin && !!editingUser}
                         >
-                          <SelectTrigger>
+                          <SelectTrigger className="bg-white text-black placeholder:text-gray-500">
                             <SelectValue placeholder="Selecione uma função" />
                           </SelectTrigger>
                           <SelectContent>

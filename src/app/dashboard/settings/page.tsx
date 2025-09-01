@@ -34,10 +34,7 @@ export default function SettingsPage() {
   const [showConfirmPassword, setShowConfirmPassword] = React.useState(false);
 
 
-  const { updateUserProfile, updateUserPreferences, systemSettings } = useStore();
-  
-  // In a real app, you'd get this from your auth context
-  const currentUser = useStore(state => state.users.find(u => u.email === 'lucio.cardoso@deuteronomion.com'));
+  const { updateUserProfile, updateUserPreferences, systemSettings, currentUser } = useStore();
 
   const [name, setName] = React.useState(currentUser?.name || '');
   const [avatar, setAvatar] = React.useState(currentUser?.avatarUrl || '');
@@ -109,11 +106,9 @@ export default function SettingsPage() {
     }
 
     try {
-      // Re-authenticate the user
       const credential = EmailAuthProvider.credential(user.email, currentPassword);
       await reauthenticateWithCredential(user, credential);
 
-      // If re-authentication is successful, update the password
       await updatePassword(user, newPassword);
       
       (e.target as HTMLFormElement).reset();
@@ -214,17 +209,19 @@ export default function SettingsPage() {
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="Seu nome completo"
+                    className="bg-white text-black placeholder:text-gray-500"
                     />
                 </div>
               </div>
               <div className="grid gap-2">
-                <Label htmlFor="email">E-mail</Label>
+                <Label htmlFor="email">Email</Label>
                 <Input
                   id="email"
                   type="email"
                   value={currentUser.email}
                   readOnly
                   disabled
+                  className="bg-gray-100"
                 />
               </div>
             </CardContent>
@@ -246,12 +243,12 @@ export default function SettingsPage() {
               <div className="grid gap-2">
                 <Label htmlFor="currentPassword">Senha Atual</Label>
                 <div className="relative">
-                    <Input id="currentPassword" name="currentPassword" type={showCurrentPassword ? 'text' : 'password'} className="pr-10" required disabled={isChangingPassword}/>
+                    <Input id="currentPassword" name="currentPassword" type={showCurrentPassword ? 'text' : 'password'} className="pr-10 bg-white text-black placeholder:text-gray-500" required disabled={isChangingPassword}/>
                      <Button
                         type="button"
                         variant="ghost"
                         size="icon"
-                        className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
+                        className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent text-black"
                         onClick={() => setShowCurrentPassword(prev => !prev)}
                         >
                         {showCurrentPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -262,12 +259,12 @@ export default function SettingsPage() {
               <div className="grid gap-2">
                 <Label htmlFor="newPassword">Nova Senha</Label>
                 <div className="relative">
-                    <Input id="newPassword" name="newPassword" type={showNewPassword ? 'text' : 'password'} className="pr-10" required disabled={isChangingPassword}/>
+                    <Input id="newPassword" name="newPassword" type={showNewPassword ? 'text' : 'password'} className="pr-10 bg-white text-black placeholder:text-gray-500" required disabled={isChangingPassword}/>
                      <Button
                         type="button"
                         variant="ghost"
                         size="icon"
-                        className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
+                        className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent text-black"
                         onClick={() => setShowNewPassword(prev => !prev)}
                         >
                         {showNewPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -278,12 +275,12 @@ export default function SettingsPage() {
               <div className="grid gap-2">
                 <Label htmlFor="confirmPassword">Confirmar Nova Senha</Label>
                  <div className="relative">
-                    <Input id="confirmPassword" name="confirmPassword" type={showConfirmPassword ? 'text' : 'password'} className="pr-10" required disabled={isChangingPassword}/>
+                    <Input id="confirmPassword" name="confirmPassword" type={showConfirmPassword ? 'text' : 'password'} className="pr-10 bg-white text-black placeholder:text-gray-500" required disabled={isChangingPassword}/>
                      <Button
                         type="button"
                         variant="ghost"
                         size="icon"
-                        className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
+                        className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent text-black"
                         onClick={() => setShowConfirmPassword(prev => !prev)}
                         >
                         {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}

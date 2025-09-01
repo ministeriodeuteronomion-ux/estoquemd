@@ -539,13 +539,13 @@ export default function DashboardPage() {
 
                     <div className="grid gap-2 relative">
                       <Label htmlFor="name">Nome do Item</Label>
-                      <Input id="name" name="name" required value={itemName} onChange={(e) => setItemName(e.target.value)} disabled={isProcessing} />
+                      <Input id="name" name="name" required value={itemName} onChange={(e) => setItemName(e.target.value)} disabled={isProcessing} className="bg-white text-black placeholder:text-gray-500"/>
                        {isProcessing && <Loader2 className="absolute right-2 top-1/2 -translate-y-[-2px] h-4 w-4 animate-spin" />}
                     </div>
                      <div className="grid gap-2">
                       <Label htmlFor="category">Categoria</Label>
                        <Select name="category" required value={itemCategory} onValueChange={setItemCategory}>
-                        <SelectTrigger><SelectValue placeholder="Selecione..." /></SelectTrigger>
+                        <SelectTrigger className="bg-white text-black placeholder:text-gray-500"><SelectValue placeholder="Selecione..." /></SelectTrigger>
                         <SelectContent>
                           {categories.map((c) => <SelectItem key={c.id} value={c.name}>{c.name}</SelectItem>)}
                         </SelectContent>
@@ -554,18 +554,18 @@ export default function DashboardPage() {
                     <div className="grid grid-cols-2 gap-4">
                       <div className="grid gap-2">
                         <Label htmlFor="quantity">{isEditing ? 'Quantidade' : 'Qtd. Inicial'}</Label>
-                        <Input id="quantity" name="quantity" type="number" required value={itemQuantity} onChange={e => setItemQuantity(Number(e.target.value))} readOnly={isEditing} />
+                        <Input id="quantity" name="quantity" type="number" required value={itemQuantity} onChange={e => setItemQuantity(Number(e.target.value))} readOnly={isEditing} className="bg-white text-black placeholder:text-gray-500" />
                       </div>
                       <div className="grid gap-2">
                           <Label htmlFor="minimumQuantity">Qtd. Mínima</Label>
-                          <Input id="minimumQuantity" name="minimumQuantity" type="number" required value={itemMinimumQuantity} onChange={e => setItemMinimumQuantity(Number(e.target.value))}/>
+                          <Input id="minimumQuantity" name="minimumQuantity" type="number" required value={itemMinimumQuantity} onChange={e => setItemMinimumQuantity(Number(e.target.value))} className="bg-white text-black placeholder:text-gray-500"/>
                       </div>
                     </div>
                      <div className="grid grid-cols-2 gap-4">
                         <div className="grid gap-2">
                             <Label htmlFor="unit">Unidade</Label>
                             <Select name="unit" required value={itemUnit} onValueChange={setItemUnit}>
-                                <SelectTrigger><SelectValue placeholder="Unid." /></SelectTrigger>
+                                <SelectTrigger className="bg-white text-black placeholder:text-gray-500"><SelectValue placeholder="Unid." /></SelectTrigger>
                                 <SelectContent>
                                 {units.map((u) => <SelectItem key={u.id} value={u.name}>{u.name}</SelectItem>)}
                                 </SelectContent>
@@ -575,7 +575,7 @@ export default function DashboardPage() {
                             <Label htmlFor="expirationDate">Validade</Label>
                             <Popover>
                                 <PopoverTrigger asChild>
-                                    <Button variant={"outline"} className={cn("w-full justify-start text-left font-normal", !expirationDate && "text-muted-foreground")}>
+                                    <Button variant={"outline"} className={cn("w-full justify-start text-left font-normal bg-white text-black", !expirationDate && "text-muted-foreground")}>
                                       <CalendarIcon className="mr-2 h-4 w-4" />
                                       {expirationDate ? format(expirationDate, "dd/MM/yyyy") : <span>Selecione...</span>}
                                     </Button>
@@ -587,7 +587,7 @@ export default function DashboardPage() {
                     <div className="grid gap-2">
                         <Label htmlFor="barcode">Código de Barras</Label>
                         <div className="flex items-center gap-2">
-                            <Input id="barcode" name="barcode" value={itemBarcode} onChange={e => setItemBarcode(e.target.value)} />
+                            <Input id="barcode" name="barcode" value={itemBarcode} onChange={e => setItemBarcode(e.target.value)} className="bg-white text-black placeholder:text-gray-500" />
                              <Button type="button" variant="outline" size="icon" onClick={() => { setCameraMode('barcode'); setShowCamera(true);}} className="shrink-0">
                                <ScanLine className="h-4 w-4" />
                                <span className="sr-only">Escanear</span>
@@ -597,7 +597,7 @@ export default function DashboardPage() {
                      <div className="grid gap-2">
                       <Label htmlFor="location">Localização</Label>
                        <Select name="location" value={itemLocation} onValueChange={setItemLocation}>
-                        <SelectTrigger><SelectValue placeholder="Selecione (opcional)" /></SelectTrigger>
+                        <SelectTrigger className="bg-white text-black placeholder:text-gray-500"><SelectValue placeholder="Selecione (opcional)" /></SelectTrigger>
                         <SelectContent>
                            <SelectItem value=" ">Nenhum</SelectItem>
                           {locations.map((l) => <SelectItem key={l.id} value={l.name}>{l.name}</SelectItem>)}
@@ -643,21 +643,21 @@ export default function DashboardPage() {
           <CardTitle className="font-heading">Itens de Estoque</CardTitle>
           <CardDescription>Gerencie os itens do seu almoxarifado.</CardDescription>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 items-end gap-4 pt-4">
-            <div className="grid gap-1.5"><Label htmlFor="name-filter">Filtrar por nome</Label><Input id="name-filter" placeholder="Nome..." value={nameFilter} onChange={(e) => setNameFilter(e.target.value)}/></div>
+            <div className="grid gap-1.5"><Label htmlFor="name-filter">Filtrar por nome</Label><Input id="name-filter" placeholder="Nome..." value={nameFilter} onChange={(e) => setNameFilter(e.target.value)} className="bg-white text-black placeholder:text-gray-500"/></div>
             <div className="grid gap-1.5">
                 <Label htmlFor="barcode-filter">Filtrar por Cód. de Barras</Label>
                 <div className="flex items-center gap-2">
-                    <Input id="barcode-filter" placeholder="Código..." value={barcodeFilter} onChange={(e) => setBarcodeFilter(e.target.value)}/>
+                    <Input id="barcode-filter" placeholder="Código..." value={barcodeFilter} onChange={(e) => setBarcodeFilter(e.target.value)} className="bg-white text-black placeholder:text-gray-500"/>
                     <Button type="button" variant="outline" size="icon" onClick={() => { setCameraMode('filter'); setFilterScannerOpen(true); }} className="shrink-0"><ScanLine className="h-4 w-4" /></Button>
                 </div>
             </div>
             <div className="grid gap-1.5">
                 <Label htmlFor="category-filter">Filtrar por categoria</Label>
-                <Select onValueChange={(v) => setCategoryFilter(v === 'all' ? '' : v)} defaultValue="all"><SelectTrigger id="category-filter"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="all">Todas</SelectItem>{categories.map((c) => <SelectItem key={c.id} value={c.name}>{c.name}</SelectItem>)}</SelectContent></Select>
+                <Select onValueChange={(v) => setCategoryFilter(v === 'all' ? '' : v)} defaultValue="all"><SelectTrigger id="category-filter" className="bg-white text-black"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="all">Todas</SelectItem>{categories.map((c) => <SelectItem key={c.id} value={c.name}>{c.name}</SelectItem>)}</SelectContent></Select>
             </div>
             <div className="grid gap-1.5">
                 <Label htmlFor="location-filter">Filtrar por local</Label>
-                <Select onValueChange={(v) => setLocationFilter(v === 'all' ? '' : v)} defaultValue="all"><SelectTrigger id="location-filter"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="all">Todos</SelectItem>{locations.map((l) => <SelectItem key={l.id} value={l.name}>{l.name}</SelectItem>)}</SelectContent></Select>
+                <Select onValueChange={(v) => setLocationFilter(v === 'all' ? '' : v)} defaultValue="all"><SelectTrigger id="location-filter" className="bg-white text-black"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="all">Todos</SelectItem>{locations.map((l) => <SelectItem key={l.id} value={l.name}>{l.name}</SelectItem>)}</SelectContent></Select>
             </div>
           </div>
            {hasActiveFilters && (

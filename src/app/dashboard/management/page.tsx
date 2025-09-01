@@ -248,7 +248,7 @@ export default function ManagementPage() {
                  <form onSubmit={handleAddCategory} className="flex items-end gap-2 mt-4">
                     <div className="grid flex-1 gap-2">
                         <Label htmlFor="new-category">Nova Categoria</Label>
-                        <Input id="new-category" value={newCategory} onChange={(e) => setNewCategory(e.target.value)} placeholder="Ex: Medicamentos, Materiais Cirúrgicos..."/>
+                        <Input id="new-category" value={newCategory} onChange={(e) => setNewCategory(e.target.value)} placeholder="Ex: Medicamentos, Materiais Cirúrgicos..." className="bg-white text-black placeholder:text-gray-500"/>
                     </div>
                     <Button type="submit" size="sm" className="h-10">
                         <PlusCircle className="mr-2 h-4 w-4" /> Adicionar
@@ -288,7 +288,7 @@ export default function ManagementPage() {
                  <form onSubmit={handleAddLocation} className="flex items-end gap-2 mt-4">
                     <div className="grid flex-1 gap-2">
                         <Label htmlFor="new-location">Novo Local</Label>
-                        <Input id="new-location" value={newLocation} onChange={(e) => setNewLocation(e.target.value)} placeholder="Ex: Almoxarifado Central, Sala de Curativos..."/>
+                        <Input id="new-location" value={newLocation} onChange={(e) => setNewLocation(e.target.value)} placeholder="Ex: Almoxarifado Central, Sala de Curativos..." className="bg-white text-black placeholder:text-gray-500"/>
                     </div>
                     <Button type="submit" size="sm" className="h-10">
                         <PlusCircle className="mr-2 h-4 w-4" /> Adicionar
@@ -328,7 +328,7 @@ export default function ManagementPage() {
                  <form onSubmit={handleAddUnit} className="flex items-end gap-2 mt-4">
                     <div className="grid flex-1 gap-2">
                         <Label htmlFor="new-unit">Nova Unidade de Medida</Label>
-                        <Input id="new-unit" value={newUnit} onChange={(e) => setNewUnit(e.target.value)} placeholder="Ex: Unidade, Pacote, Rolo..."/>
+                        <Input id="new-unit" value={newUnit} onChange={(e) => setNewUnit(e.target.value)} placeholder="Ex: Unidade, Pacote, Rolo..." className="bg-white text-black placeholder:text-gray-500"/>
                     </div>
                     <Button type="submit" size="sm" className="h-10">
                         <PlusCircle className="mr-2 h-4 w-4" /> Adicionar

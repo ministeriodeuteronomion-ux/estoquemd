@@ -12,6 +12,7 @@ import { useToast } from '@/hooks/use-toast';
 import Image from 'next/image';
 import { Upload, Cog } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
+import { cn } from '@/lib/utils';
 
 export default function SystemSettingsPage() {
   const router = useRouter();
@@ -134,6 +135,7 @@ export default function SystemSettingsPage() {
                       name={key}
                       value={settings.menuNames[key as keyof typeof settings.menuNames]}
                       onChange={handleMenuNameChange}
+                      className="bg-white text-black placeholder:text-gray-500"
                     />
                   </div>
                 ))}
@@ -154,6 +156,7 @@ export default function SystemSettingsPage() {
                     value={settings.supportWhatsapp}
                     onChange={handleInputChange}
                     placeholder="Ex: 5521999998888"
+                    className="bg-white text-black placeholder:text-gray-500"
                   />
                 </div>
                 <div className="grid gap-2">
@@ -165,6 +168,7 @@ export default function SystemSettingsPage() {
                     value={settings.supportEmail}
                     onChange={handleInputChange}
                     placeholder="Ex: suporte@empresa.com"
+                    className="bg-white text-black placeholder:text-gray-500"
                   />
                 </div>
               </div>

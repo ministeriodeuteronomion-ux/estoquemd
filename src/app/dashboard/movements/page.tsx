@@ -80,7 +80,7 @@ function SearchableItemSelect({
                     variant="outline"
                     role="combobox"
                     aria-expanded={open}
-                    className="w-full justify-between"
+                    className="w-full justify-between bg-white text-black"
                 >
                     {selectedValue
                         ? items.find((item) => item.id === selectedValue)?.name
@@ -309,7 +309,7 @@ export default function MovementsPage() {
                 </div>
                 <div className="grid gap-2">
                     <Label htmlFor="quantity">Quantidade</Label>
-                    <Input id="quantity" name="quantity" type="number" placeholder="0" value={quantity} onChange={(e) => setQuantity(e.target.value === '' ? '' : Number(e.target.value))}/>
+                    <Input id="quantity" name="quantity" type="number" placeholder="0" value={quantity} onChange={(e) => setQuantity(e.target.value === '' ? '' : Number(e.target.value))} className="bg-white text-black placeholder:text-gray-500"/>
                 </div>
                  <div className="grid gap-2">
                     <Label>Tipo de Movimentação</Label>
@@ -351,7 +351,7 @@ export default function MovementsPage() {
                   <div className="grid gap-1.5 flex-1">
                     <Label htmlFor="barcode-filter">Filtrar por Cód. de Barras</Label>
                     <div className="flex items-center gap-2">
-                      <Input id="barcode-filter" placeholder="Cód. de Barras..." value={barcodeFilter} onChange={(e) => setBarcodeFilter(e.target.value)} />
+                      <Input id="barcode-filter" placeholder="Cód. de Barras..." value={barcodeFilter} onChange={(e) => setBarcodeFilter(e.target.value)} className="bg-white text-black placeholder:text-gray-500" />
                       <Button type="button" variant="outline" size="icon" onClick={() => setShowCamera(true)} className="shrink-0">
                          <ScanLine className="h-4 w-4" />
                          <span className="sr-only">Escanear código de barras</span>
