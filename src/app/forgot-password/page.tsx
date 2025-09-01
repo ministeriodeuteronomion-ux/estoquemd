@@ -29,25 +29,42 @@ export default function ForgotPasswordPage() {
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    console.log("handleSubmit acionado..."); // Log para confirmar a execução
+
     setIsLoading(true);
     const formData = new FormData(e.currentTarget);
     const email = formData.get('email') as string;
-
-    try {
-        await sendPasswordResetEmail(auth, email);
-    } catch (error: any) {
-        // Log the actual error to the console for debugging purposes.
-        // This will not be visible to the end-user.
-        console.error("Password Reset Error:", error);
-    } finally {
-        // For security reasons, always show the same message to the user,
-        // whether the email exists in the system or not. This prevents email enumeration.
+    
+    if (!email) {
+        console.error("O campo de e-mail está vazio.");
         toast({
-            title: 'Verifique seu E-mail',
-            description: 'Se uma conta com este e-mail existir, um link de recuperação foi enviado.',
+            variant: "destructive",
+            title: "Campo obrigatório",
+            description: "Por favor, insira seu e-mail.",
         });
         setIsLoading(false);
-        router.push('/login');
+        return;
+    }
+
+    try {
+      await sendPasswordResetEmail(auth, email);
+      toast({
+        title: 'Verifique seu E-mail',
+        description: 'Se uma conta com este e-mail existir, um link de recuperação foi enviado.',
+      });
+      router.push('/login');
+    } catch (error: any) {
+      // Log do erro real para depuração no console do desenvolvedor
+      console.error("Firebase Password Reset Error:", error);
+
+      // A mensagem para o usuário é sempre a mesma por segurança
+      toast({
+        title: 'Verifique seu E-mail',
+        description: 'Se uma conta com este e-mail existir, um link de recuperação foi enviado.',
+      });
+      router.push('/login');
+    } finally {
+        setIsLoading(false);
     }
   };
 
