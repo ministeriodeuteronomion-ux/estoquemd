@@ -34,24 +34,20 @@ export default function ForgotPasswordPage() {
     const email = formData.get('email') as string;
 
     try {
-        // Usa a função nativa do Firebase Auth para enviar o email de redefinição
         await sendPasswordResetEmail(auth, email);
-        toast({
-            title: 'E-mail de Recuperação Enviado',
-            description: 'Se sua conta existir, você receberá um e-mail em breve para redefinir sua senha. Verifique também a pasta de spam.',
-        });
-        router.push('/login');
     } catch (error: any) {
+        // Log the actual error to the console for debugging purposes.
+        // This will not be visible to the end-user.
         console.error("Password Reset Error:", error);
-        // Mesmo em caso de erro (como 'auth/user-not-found'), mostramos a mesma mensagem de sucesso 
-        // por razões de segurança, para não revelar quais e-mails estão cadastrados.
-        toast({
-            title: 'E-mail de Recuperação Enviado',
-            description: 'Se sua conta existir, você receberá um e-mail em breve para redefinir sua senha. Verifique também a pasta de spam.',
-        });
-        router.push('/login');
     } finally {
+        // For security reasons, always show the same message to the user,
+        // whether the email exists in the system or not. This prevents email enumeration.
+        toast({
+            title: 'Verifique seu E-mail',
+            description: 'Se uma conta com este e-mail existir, um link de recuperação foi enviado.',
+        });
         setIsLoading(false);
+        router.push('/login');
     }
   };
 
