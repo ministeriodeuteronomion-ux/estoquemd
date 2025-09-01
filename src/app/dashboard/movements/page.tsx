@@ -4,7 +4,7 @@
 import * as React from 'react';
 import { useStore } from '@/lib/store';
 import { useRouter } from 'next/navigation';
-import { PlusCircle, MoreHorizontal, ArrowUpCircle, ArrowDownCircle, Check, ChevronsUpDown, Share2, FileDown, FileText, ArrowRightLeft, ScanLine, Loader2 } from 'lucide-react';
+import { PlusCircle, MoreHorizontal, ArrowUpCircle, ArrowDownCircle, Check, ChevronsUpDown, Share2, FileDown, FileText, ArrowRightLeft, ScanLine, Loader2, FilterX } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { format } from 'date-fns';
@@ -233,14 +233,12 @@ export default function MovementsPage() {
   const sortedMovements = [...movements].sort((a,b) => new Date(b.date).getTime() - new Date(a.date).getTime());
   
   const filteredMovements = sortedMovements.filter(movement => {
-    if (filterItemId && movement.itemId !== filterItemId) {
-        return false;
-    }
-    if (barcodeFilter) {
-        const item = stockItems.find(i => i.id === movement.itemId);
-        return item?.barcode?.includes(barcodeFilter) ?? false;
-    }
-    return true;
+    const item = stockItems.find(i => i.id === movement.itemId);
+    
+    const filterIdMatch = !filterItemId || movement.itemId === filterItemId;
+    const barcodeMatch = !barcodeFilter || (item && item.barcode?.includes(barcodeFilter));
+
+    return filterIdMatch && barcodeMatch;
   });
 
   const handleExportCsv = () => {
@@ -282,7 +280,11 @@ export default function MovementsPage() {
     doc.save('MD - Movimentações.pdf');
     toast({ title: 'Exportação Concluída', description: 'O PDF foi baixado.' });
   };
-
+  
+  const clearFilters = () => {
+      setFilterItemId('');
+      setBarcodeFilter('');
+  };
 
   return (
     <>
@@ -341,12 +343,12 @@ export default function MovementsPage() {
                   </DropdownMenuContent>
                 </DropdownMenu>
             </div>
-             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-lg">
-                 <div className="grid gap-1.5">
+             <div className="flex flex-col md:flex-row md:items-end gap-4">
+                 <div className="grid gap-1.5 flex-1">
                     <Label>Filtrar por item</Label>
                     <SearchableItemSelect items={stockItems} onSelect={setFilterItemId} selectedValue={filterItemId} placeholder="Selecione um item..."/>
                  </div>
-                  <div className="grid gap-1.5">
+                  <div className="grid gap-1.5 flex-1">
                     <Label htmlFor="barcode-filter">Filtrar por Cód. de Barras</Label>
                     <div className="flex items-center gap-2">
                       <Input id="barcode-filter" placeholder="Cód. de Barras..." value={barcodeFilter} onChange={(e) => setBarcodeFilter(e.target.value)} />
@@ -356,6 +358,11 @@ export default function MovementsPage() {
                       </Button>
                     </div>
                  </div>
+                 {(filterItemId || barcodeFilter) && (
+                     <Button variant="ghost" onClick={clearFilters} className="flex-shrink-0">
+                        <FilterX className="mr-2 h-4 w-4"/> Limpar Filtros
+                     </Button>
+                 )}
             </div>
         </CardHeader>
         <CardContent>
