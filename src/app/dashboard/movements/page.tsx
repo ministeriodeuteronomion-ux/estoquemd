@@ -126,6 +126,7 @@ export default function MovementsPage() {
   const [quantity, setQuantity] = React.useState<number | string>('');
   const [movementType, setMovementType] = React.useState<'entry' | 'exit'>('entry');
   const [filterItemId, setFilterItemId] = React.useState('');
+  const [barcodeFilter, setBarcodeFilter] = React.useState('');
 
   const [isProcessing, setIsProcessing] = React.useState(false);
   const [showCamera, setShowCamera] = React.useState(false);
@@ -235,7 +236,17 @@ export default function MovementsPage() {
   }
   
   const sortedMovements = [...movements].sort((a,b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-  const filteredMovements = sortedMovements.filter(movement => filterItemId === '' || movement.itemId === filterItemId);
+  
+  const filteredMovements = sortedMovements.filter(movement => {
+    if (filterItemId && movement.itemId !== filterItemId) {
+        return false;
+    }
+    if (barcodeFilter) {
+        const item = stockItems.find(i => i.id === movement.itemId);
+        return item?.barcode?.includes(barcodeFilter) ?? false;
+    }
+    return true;
+  });
 
   const handleExportCsv = () => {
     if (filteredMovements.length === 0) {
@@ -341,8 +352,15 @@ export default function MovementsPage() {
                   </DropdownMenuContent>
                 </DropdownMenu>
             </div>
-             <div className="max-w-sm">
-                <SearchableItemSelect items={stockItems} onSelect={setFilterItemId} selectedValue={filterItemId} placeholder="Filtrar por item..."/>
+             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-lg">
+                 <div className="grid gap-1.5">
+                    <Label>Filtrar por item</Label>
+                    <SearchableItemSelect items={stockItems} onSelect={setFilterItemId} selectedValue={filterItemId} placeholder="Selecione um item..."/>
+                 </div>
+                  <div className="grid gap-1.5">
+                    <Label htmlFor="barcode-filter">Filtrar por Cód. de Barras</Label>
+                    <Input id="barcode-filter" placeholder="Cód. de Barras..." value={barcodeFilter} onChange={(e) => setBarcodeFilter(e.target.value)} />
+                 </div>
             </div>
         </CardHeader>
         <CardContent>
@@ -374,7 +392,7 @@ export default function MovementsPage() {
         </CardContent>
          <CardFooter>
               <div className="text-xs text-muted-foreground">
-                Mostrando <strong>1-{filteredMovements.length}</strong> de <strong>{movements.length}</strong> movimentações
+                Mostrando <strong>{filteredMovements.length}</strong> de <strong>{movements.length}</strong> movimentações
               </div>
             </CardFooter>
       </Card>
