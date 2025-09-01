@@ -181,13 +181,8 @@ export default function MovementsPage() {
       const result = await readBarcodeFlow({ photoDataUri: dataUrl });
       const barcodeText = result.barcode?.replace(/\D/g, '');
       if (barcodeText) {
-        const item = stockItems.find(i => i.barcode === barcodeText);
-        if (item) {
-          setSelectedItemId(item.id);
-          toast({ title: 'Item Encontrado!', description: `"${item.name}" selecionado.` });
-        } else {
-          toast({ variant: 'destructive', title: 'Item não encontrado', description: `Nenhum item com o código de barras "${barcodeText}" foi encontrado.`});
-        }
+        setBarcodeFilter(barcodeText);
+        toast({ title: 'Filtro Aplicado!', description: `Filtrando por código: ${barcodeText}` });
       } else {
         toast({ variant: 'destructive', title: 'Leitura Falhou' });
       }
@@ -308,13 +303,7 @@ export default function MovementsPage() {
             <div className="grid md:grid-cols-3 gap-4">
                 <div className="grid gap-2">
                     <Label htmlFor="item">Item de Estoque</Label>
-                    <div className="flex gap-2">
-                        <SearchableItemSelect items={stockItems} onSelect={setSelectedItemId} selectedValue={selectedItemId} />
-                        <Button type="button" variant="outline" size="icon" onClick={() => setShowCamera(true)} className="shrink-0">
-                           <ScanLine className="h-4 w-4" />
-                           <span className="sr-only">Escanear código de barras</span>
-                        </Button>
-                    </div>
+                    <SearchableItemSelect items={stockItems} onSelect={setSelectedItemId} selectedValue={selectedItemId} />
                 </div>
                 <div className="grid gap-2">
                     <Label htmlFor="quantity">Quantidade</Label>
@@ -359,7 +348,13 @@ export default function MovementsPage() {
                  </div>
                   <div className="grid gap-1.5">
                     <Label htmlFor="barcode-filter">Filtrar por Cód. de Barras</Label>
-                    <Input id="barcode-filter" placeholder="Cód. de Barras..." value={barcodeFilter} onChange={(e) => setBarcodeFilter(e.target.value)} />
+                    <div className="flex items-center gap-2">
+                      <Input id="barcode-filter" placeholder="Cód. de Barras..." value={barcodeFilter} onChange={(e) => setBarcodeFilter(e.target.value)} />
+                      <Button type="button" variant="outline" size="icon" onClick={() => setShowCamera(true)} className="shrink-0">
+                         <ScanLine className="h-4 w-4" />
+                         <span className="sr-only">Escanear código de barras</span>
+                      </Button>
+                    </div>
                  </div>
             </div>
         </CardHeader>
