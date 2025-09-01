@@ -5,7 +5,7 @@ import { useState, useRef, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardContent, CardFooter, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Bot, Send, User, ArrowRightLeft, MessageSquare, Mic, MicOff } from 'lucide-react';
+import { Bot, Send, User, ArrowRightLeft, MessageSquare, Mic, MicOff, ArrowUpCircle, ArrowDownCircle } from 'lucide-react';
 import { chatFlow } from '@/ai/flows/chat-flow';
 import { transcribeAudioFlow } from '@/ai/flows/transcribe-audio-flow';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -28,38 +28,56 @@ type Message = {
     items?: StockItem[];
 };
 
-const ItemCard = ({ item }: { item: StockItem }) => (
-    <div className="flex items-center gap-3 p-2 border rounded-md mt-2 bg-background/50">
-         <Dialog>
-            <DialogTrigger asChild>
-                <button className="focus:outline-none rounded-md overflow-hidden flex-shrink-0">
-                    <Image
-                        alt={`Imagem de ${item.name}`}
-                        className="aspect-square object-cover cursor-pointer hover:opacity-80 transition-opacity"
-                        height="40"
-                        width="40"
-                        src={item.imageUrl || 'https://picsum.photos/40/40'}
-                        data-ai-hint={item.dataAiHint}
-                    />
-                </button>
-            </DialogTrigger>
-            <DialogContent className="sm:max-w-md">
-                <DialogHeader>
-                  <DialogTitle>{item.name}</DialogTitle>
-                  <DialogDescription>Visualização da imagem do item.</DialogDescription>
-                </DialogHeader>
-                <div className="mt-4">
-                    <Image alt={`Imagem de ${item.name}`} className="aspect-video rounded-md object-contain w-full" height={400} src={item.imageUrl} width={400} data-ai-hint={item.dataAiHint} />
+const ItemCard = ({ item }: { item: StockItem }) => {
+    const { setMovementDialogState } = useStore();
+
+    const openMovementDialog = (type: 'entry' | 'exit') => {
+        setMovementDialogState({ isOpen: true, item, type });
+    };
+
+    return (
+        <div className="p-2 border rounded-md mt-2 bg-background/50">
+            <div className="flex items-center gap-3">
+                 <Dialog>
+                    <DialogTrigger asChild>
+                        <button className="focus:outline-none rounded-md overflow-hidden flex-shrink-0">
+                            <Image
+                                alt={`Imagem de ${item.name}`}
+                                className="aspect-square object-cover cursor-pointer hover:opacity-80 transition-opacity"
+                                height="40"
+                                width="40"
+                                src={item.imageUrl || 'https://picsum.photos/40/40'}
+                                data-ai-hint={item.dataAiHint}
+                            />
+                        </button>
+                    </DialogTrigger>
+                    <DialogContent className="sm:max-w-md">
+                        <DialogHeader>
+                          <DialogTitle>{item.name}</DialogTitle>
+                          <DialogDescription>Visualização da imagem do item.</DialogDescription>
+                        </DialogHeader>
+                        <div className="mt-4">
+                            <Image alt={`Imagem de ${item.name}`} className="aspect-video rounded-md object-contain w-full" height={400} src={item.imageUrl} width={400} data-ai-hint={item.dataAiHint} />
+                        </div>
+                    </DialogContent>
+                </Dialog>
+                <div className="text-xs">
+                    <p className="font-semibold">{item.name}</p>
+                    <p className="text-muted-foreground">Qtd: {item.quantity} {item.unit}(s)</p>
+                    {item.location && <p className="text-muted-foreground">Local: {item.location}</p>}
                 </div>
-            </DialogContent>
-        </Dialog>
-        <div className="text-xs">
-            <p className="font-semibold">{item.name}</p>
-            <p className="text-muted-foreground">Qtd: {item.quantity} {item.unit}(s)</p>
-            {item.location && <p className="text-muted-foreground">Local: {item.location}</p>}
+            </div>
+            <div className="flex gap-2 mt-2">
+                <Button size="sm" variant="outline" className="w-full h-8" onClick={() => openMovementDialog('entry')}>
+                    <ArrowUpCircle className="mr-2 h-4 w-4" /> Entrada
+                </Button>
+                <Button size="sm" variant="outline" className="w-full h-8" onClick={() => openMovementDialog('exit')}>
+                    <ArrowDownCircle className="mr-2 h-4 w-4" /> Saída
+                </Button>
+            </div>
         </div>
-    </div>
-);
+    );
+};
 
 
 export default function AiChatDialog() {
@@ -425,4 +443,3 @@ export default function AiChatDialog() {
     </Card>
   );
 }
-
