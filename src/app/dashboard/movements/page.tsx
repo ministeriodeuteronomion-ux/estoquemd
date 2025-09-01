@@ -4,7 +4,7 @@
 import * as React from 'react';
 import { useStore } from '@/lib/store';
 import { useRouter } from 'next/navigation';
-import { PlusCircle, MoreHorizontal, ArrowUpCircle, ArrowDownCircle, Check, ChevronsUpDown, Share2, FileDown, FileText, ArrowRightLeft, ScanLine } from 'lucide-react';
+import { PlusCircle, MoreHorizontal, ArrowUpCircle, ArrowDownCircle, Check, ChevronsUpDown, Share2, FileDown, FileText, ArrowRightLeft, ScanLine, Loader2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { format } from 'date-fns';
@@ -43,7 +43,8 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, Command
 import { cn } from '@/lib/utils';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import BarcodeScanner from '@/components/app/barcode-scanner';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { readBarcodeFlow } from '@/ai/flows/read-barcode-flow';
 
 
 function SearchableItemSelect({
@@ -118,10 +119,77 @@ export default function MovementsPage() {
   const [quantity, setQuantity] = React.useState<number | string>('');
   const [movementType, setMovementType] = React.useState<'entry' | 'exit'>('entry');
   const [filterItemId, setFilterItemId] = React.useState('');
-  const [isScannerOpen, setScannerOpen] = React.useState(false);
 
+  const [isProcessing, setIsProcessing] = React.useState(false);
+  const [showCamera, setShowCamera] = React.useState(false);
+  const [hasCameraPermission, setHasCameraPermission] = React.useState<boolean | null>(null);
+  const videoRef = React.useRef<HTMLVideoElement>(null);
+  const canvasRef = React.useRef<HTMLCanvasElement>(null);
+  
   const formRef = React.useRef<HTMLFormElement>(null);
 
+  React.useEffect(() => {
+    if (showCamera) {
+      const getCameraPermission = async () => {
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+          setHasCameraPermission(true);
+          if (videoRef.current) {
+            videoRef.current.srcObject = stream;
+          }
+        } catch (error) {
+          console.error('Error accessing camera:', error);
+          setHasCameraPermission(false);
+          setShowCamera(false);
+          toast({ variant: 'destructive', title: 'Acesso à Câmera Negado' });
+        }
+      };
+      getCameraPermission();
+    } else {
+        if (videoRef.current?.srcObject) {
+            const stream = videoRef.current.srcObject as MediaStream;
+            stream.getTracks().forEach(track => track.stop());
+        }
+    }
+  }, [showCamera, toast]);
+
+  const handleCapture = () => {
+    if (videoRef.current && canvasRef.current) {
+      const context = canvasRef.current.getContext('2d');
+      if (context) {
+        canvasRef.current.width = videoRef.current.videoWidth;
+        canvasRef.current.height = videoRef.current.videoHeight;
+        context.drawImage(videoRef.current, 0, 0, videoRef.current.videoWidth, videoRef.current.videoHeight);
+        const dataUrl = canvasRef.current.toDataURL('image/png');
+        setShowCamera(false);
+        handleBarcodeRead(dataUrl);
+      }
+    }
+  };
+
+  const handleBarcodeRead = async (dataUrl: string) => {
+    setIsProcessing(true);
+    try {
+      const result = await readBarcodeFlow({ photoDataUri: dataUrl });
+      const barcodeText = result.barcode?.replace(/\D/g, '');
+      if (barcodeText) {
+        const item = stockItems.find(i => i.barcode === barcodeText);
+        if (item) {
+          setSelectedItemId(item.id);
+          toast({ title: 'Item Encontrado!', description: `"${item.name}" selecionado.` });
+        } else {
+          toast({ variant: 'destructive', title: 'Item não encontrado', description: `Nenhum item com o código de barras "${barcodeText}" foi encontrado.`});
+        }
+      } else {
+        toast({ variant: 'destructive', title: 'Leitura Falhou' });
+      }
+    } catch (error) {
+       console.error('Error reading barcode:', error);
+       toast({ variant: 'destructive', title: 'Erro na Leitura' });
+    } finally {
+      setIsProcessing(false);
+    }
+  };
 
   const handleRegisterMovement = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -130,179 +198,81 @@ export default function MovementsPage() {
     const selectedItem = stockItems.find(item => item.id === selectedItemId);
 
     if (!selectedItem || !currentQuantity || !movementType) {
-        toast({
-            variant: 'destructive',
-            title: 'Erro de Validação',
-            description: 'Por favor, preencha todos os campos do formulário.',
-        });
+        toast({ variant: 'destructive', title: 'Erro de Validação' });
         return;
     }
     
     if (currentQuantity <= 0) {
-      toast({
-        variant: 'destructive',
-        title: 'Quantidade Inválida',
-        description: 'A quantidade deve ser maior que zero.',
-      });
+      toast({ variant: 'destructive', title: 'Quantidade Inválida' });
       return;
     }
     
     if (movementType === 'exit' && currentQuantity > selectedItem.quantity) {
-        toast({
-            variant: 'destructive',
-            title: 'Estoque Insuficiente',
-            description: `Não é possível registrar a saída de ${currentQuantity} ${selectedItem.unit}(s) para "${selectedItem.name}".`,
-        });
+        toast({ variant: 'destructive', title: 'Estoque Insuficiente' });
         return;
     }
 
-    const newMovement: Omit<Movement, 'id' | 'date'> = {
+    addMovement({
         itemId: selectedItemId,
         itemName: selectedItem.name,
         type: movementType,
         quantity: currentQuantity,
-    };
-
-    addMovement(newMovement);
-
-    toast({
-        title: 'Movimentação Registrada!',
-        description: `Uma nova ${movementType === 'entry' ? 'entrada' : 'saída'} de ${currentQuantity} unidade(s) de "${selectedItem.name}" foi registrada.`,
     });
 
-    // Reset form state
+    toast({ title: 'Movimentação Registrada!' });
+
     formRef.current?.reset();
     setSelectedItemId('');
     setQuantity('');
     setMovementType('entry');
   }
   
-  const handleBarcodeScanned = (barcode: string) => {
-    const item = stockItems.find(i => i.barcode === barcode);
-    if (item) {
-        setSelectedItemId(item.id);
-        toast({
-            title: 'Item Encontrado!',
-            description: `"${item.name}" foi selecionado.`,
-        });
-    } else {
-        toast({
-            variant: 'destructive',
-            title: 'Item não encontrado',
-            description: 'Nenhum item com este código de barras foi encontrado no estoque.',
-        });
-    }
-    setScannerOpen(false);
-  };
-  
   const sortedMovements = [...movements].sort((a,b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-
-  const filteredMovements = sortedMovements.filter(movement => 
-    filterItemId === '' || movement.itemId === filterItemId
-  );
+  const filteredMovements = sortedMovements.filter(movement => filterItemId === '' || movement.itemId === filterItemId);
 
   const handleExportCsv = () => {
     if (filteredMovements.length === 0) {
-      toast({
-        variant: 'destructive',
-        title: 'Nenhuma movimentação para exportar',
-        description: 'A tabela está vazia ou o filtro não retornou resultados.',
-      });
+      toast({ variant: 'destructive', title: 'Nenhuma movimentação para exportar' });
       return;
     }
-
     const headers = ['Item', 'Tipo', 'Quantidade', 'Data'];
-    const csvRows = [
-      headers.join(','), 
-      ...filteredMovements.map(m => 
-        [
-          `"${m.itemName.replace(/"/g, '""')}"`,
-          `"${m.type === 'entry' ? 'Entrada' : 'Saída'}"`,
-          m.quantity,
-          `"${format(new Date(m.date), 'dd/MM/yyyy HH:mm:ss')}"`
-        ].join(',')
-      )
-    ];
-    
-    const csvString = csvRows.join('\n');
-    const blob = new Blob([csvString], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
+    const csvRows = [ headers.join(','), ...filteredMovements.map(m => [`"${m.itemName.replace(/"/g, '""')}"`,`"${m.type === 'entry' ? 'Entrada' : 'Saída'}"`, m.quantity, `"${format(new Date(m.date), 'dd/MM/yyyy HH:mm:ss')}"`].join(','))];
+    const blob = new Blob([csvRows.join('\n')], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement('a');
-    link.setAttribute('href', url);
-    link.setAttribute('download', 'MD - Movimentações.csv');
-    link.style.visibility = 'hidden';
-    document.body.appendChild(link);
+    link.href = URL.createObjectURL(blob);
+    link.download = 'MD - Movimentações.csv';
     link.click();
-    document.body.removeChild(link);
-
-    toast({
-        title: 'Exportação Concluída',
-        description: 'O arquivo CSV com as movimentações foi baixado.',
-    });
   };
 
   const handleExportPdf = () => {
     if (filteredMovements.length === 0) {
-      toast({
-        variant: 'destructive',
-        title: 'Nenhuma movimentação para exportar',
-        description: 'A tabela está vazia ou o filtro não retornou resultados.',
-      });
+      toast({ variant: 'destructive', title: 'Nenhuma movimentação para exportar' });
       return;
     }
-
     const doc = new jsPDF();
     const pageWidth = doc.internal.pageSize.getWidth();
     const pageHeight = doc.internal.pageSize.getHeight();
     const generationDate = `Gerado em: ${format(new Date(), 'dd/MM/yyyy HH:mm:ss')}`;
 
-    if (systemSettings.logoUrl) {
-      try {
-        doc.addImage(systemSettings.logoUrl, 'PNG', 15, 10, 20, 20);
-      } catch (e) {
-        console.error("Erro ao adicionar a imagem do logo ao PDF:", e);
-      }
-    }
-    doc.setFontSize(18);
-    doc.setFont('helvetica', 'bold');
+    if (systemSettings.logoUrl) { try { doc.addImage(systemSettings.logoUrl, 'PNG', 15, 10, 20, 20); } catch (e) { console.error(e); } }
+    doc.setFontSize(18); doc.setFont('helvetica', 'bold');
     doc.text('Relatório de Movimentações', pageWidth / 2, 22, { align: 'center' });
-
     autoTable(doc, {
       startY: 40,
       head: [['Item', 'Tipo', 'Quantidade', 'Data']],
-      body: filteredMovements.map(m => [
-        m.itemName,
-        m.type === 'entry' ? 'Entrada' : 'Saída',
-        m.quantity,
-        format(new Date(m.date), 'dd/MM/yyyy HH:mm:ss'),
-      ]),
-      headStyles: {
-        fillColor: [52, 25, 34]
-      },
-      styles: {
-        fontSize: 9,
-      },
-      alternateRowStyles: {
-        fillColor: [245, 245, 245]
-      },
-      didDrawPage: (data) => {
-        // Footer
-        doc.setFontSize(8);
-        doc.setTextColor(150);
-        doc.text(generationDate, pageWidth - 15, pageHeight - 10, { align: 'right' });
-      }
+      body: filteredMovements.map(m => [m.itemName, m.type === 'entry' ? 'Entrada' : 'Saída', m.quantity, format(new Date(m.date), 'dd/MM/yyyy HH:mm:ss')]),
+      headStyles: { fillColor: [52, 25, 34] },
+      styles: { fontSize: 9 },
+      alternateRowStyles: { fillColor: [245, 245, 245] },
+      didDrawPage: (data) => { doc.setFontSize(8); doc.setTextColor(150); doc.text(generationDate, pageWidth - 15, pageHeight - 10, { align: 'right' }); }
     });
-
     doc.save('MD - Movimentações.pdf');
-
-    toast({
-      title: 'Exportação Concluída',
-      description: 'O arquivo PDF com as movimentações foi baixado.',
-    });
+    toast({ title: 'Exportação Concluída', description: 'O PDF foi baixado.' });
   };
 
 
   return (
+    <>
     <div className="grid flex-1 items-start gap-4 md:gap-8">
         <div className="flex items-center">
             <h1 className="flex items-center gap-2 font-heading text-lg font-semibold md:text-2xl">
@@ -312,9 +282,7 @@ export default function MovementsPage() {
         </div>
        <Card>
         <CardHeader>
-           <CardTitle className="flex items-center gap-2 font-heading">
-                Registrar Movimentação
-            </CardTitle>
+           <CardTitle className="flex items-center gap-2 font-heading">Registrar Movimentação</CardTitle>
           <CardDescription>Registre a entrada ou saída de itens do estoque.</CardDescription>
         </CardHeader>
         <CardContent>
@@ -324,7 +292,7 @@ export default function MovementsPage() {
                     <Label htmlFor="item">Item de Estoque</Label>
                     <div className="flex gap-2">
                         <SearchableItemSelect items={stockItems} onSelect={setSelectedItemId} selectedValue={selectedItemId} />
-                        <Button type="button" variant="outline" size="icon" onClick={() => setScannerOpen(true)} className="shrink-0">
+                        <Button type="button" variant="outline" size="icon" onClick={() => setShowCamera(true)} className="shrink-0">
                            <ScanLine className="h-4 w-4" />
                            <span className="sr-only">Escanear código de barras</span>
                         </Button>
@@ -332,38 +300,17 @@ export default function MovementsPage() {
                 </div>
                 <div className="grid gap-2">
                     <Label htmlFor="quantity">Quantidade</Label>
-                    <Input 
-                        id="quantity" 
-                        name="quantity" 
-                        type="number" 
-                        placeholder="0" 
-                        value={quantity}
-                        onChange={(e) => setQuantity(e.target.value === '' ? '' : Number(e.target.value))}
-                    />
+                    <Input id="quantity" name="quantity" type="number" placeholder="0" value={quantity} onChange={(e) => setQuantity(e.target.value === '' ? '' : Number(e.target.value))}/>
                 </div>
                  <div className="grid gap-2">
                     <Label>Tipo de Movimentação</Label>
-                     <RadioGroup 
-                        name="type" 
-                        value={movementType}
-                        onValueChange={(value: 'entry' | 'exit') => setMovementType(value)}
-                        className="flex items-center gap-4 pt-2"
-                    >
-                        <div className="flex items-center space-x-2">
-                            <RadioGroupItem value="entry" id="entry" />
-                            <Label htmlFor="entry">Entrada</Label>
-                        </div>
-                        <div className="flex items-center space-x-2">
-                            <RadioGroupItem value="exit" id="exit" />
-                            <Label htmlFor="exit">Saída</Label>
-                        </div>
+                     <RadioGroup name="type" value={movementType} onValueChange={(value: 'entry' | 'exit') => setMovementType(value)} className="flex items-center gap-4 pt-2">
+                        <div className="flex items-center space-x-2"><RadioGroupItem value="entry" id="entry" /><Label htmlFor="entry">Entrada</Label></div>
+                        <div className="flex items-center space-x-2"><RadioGroupItem value="exit" id="exit" /><Label htmlFor="exit">Saída</Label></div>
                     </RadioGroup>
                 </div>
             </div>
-             <Button type="submit" className="w-full md:w-auto justify-self-start">
-                <PlusCircle className="mr-2" />
-                Registrar Movimentação
-            </Button>
+             <Button type="submit" className="w-full md:w-auto justify-self-start"><PlusCircle className="mr-2" />Registrar Movimentação</Button>
           </form>
         </CardContent>
       </Card>
@@ -375,40 +322,20 @@ export default function MovementsPage() {
             <div className="flex items-center justify-between">
                 <div>
                     <CardTitle className="font-heading">Movimentações Recentes</CardTitle>
-                    <CardDescription>
-                        Visualize as últimas movimentações de estoque.
-                    </CardDescription>
+                    <CardDescription>Visualize as últimas movimentações de estoque.</CardDescription>
                 </div>
                 <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button size="sm" variant="outline" className="h-8 gap-1">
-                      <Share2 className="h-3.5 w-3.5" />
-                      <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">
-                        Exportar
-                      </span>
-                    </Button>
-                  </DropdownMenuTrigger>
+                  <DropdownMenuTrigger asChild><Button size="sm" variant="outline" className="h-8 gap-1"><Share2 className="h-3.5 w-3.5" /><span className="sr-only sm:not-sr-only sm:whitespace-nowrap">Exportar</span></Button></DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
                     <DropdownMenuLabel>Opções de Exportação</DropdownMenuLabel>
                     <DropdownMenuSeparator />
-                    <DropdownMenuItem onClick={handleExportCsv}>
-                      <FileDown className="mr-2 h-4 w-4" />
-                      Exportar para CSV
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={handleExportPdf}>
-                      <FileText className="mr-2 h-4 w-4" />
-                      Exportar para PDF
-                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={handleExportCsv}><FileDown className="mr-2 h-4 w-4" />Exportar para CSV</DropdownMenuItem>
+                    <DropdownMenuItem onClick={handleExportPdf}><FileText className="mr-2 h-4 w-4" />Exportar para PDF</DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
             </div>
              <div className="max-w-sm">
-                <SearchableItemSelect
-                    items={stockItems}
-                    onSelect={setFilterItemId}
-                    selectedValue={filterItemId}
-                    placeholder="Filtrar por item..."
-                />
+                <SearchableItemSelect items={stockItems} onSelect={setFilterItemId} selectedValue={filterItemId} placeholder="Filtrar por item..."/>
             </div>
         </CardHeader>
         <CardContent>
@@ -419,74 +346,58 @@ export default function MovementsPage() {
                 <TableHead className="w-[150px]">Tipo</TableHead>
                 <TableHead className="w-[100px] text-right">Quantidade</TableHead>
                 <TableHead className="w-[200px] text-right">Data</TableHead>
-                <TableHead className="w-[50px]">
-                  <span className="sr-only">Ações</span>
-                </TableHead>
+                <TableHead className="w-[50px]"><span className="sr-only">Ações</span></TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {filteredMovements.map((movement) => (
                 <TableRow key={movement.id}>
-                  <TableCell className="font-medium">
-                    {movement.itemName}
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant={movement.type === 'entry' ? 'default' : 'secondary'} className="gap-1">
-                      {movement.type === 'entry' ? (
-                        <ArrowUpCircle className="h-3.5 w-3.5" />
-                      ) : (
-                        <ArrowDownCircle className="h-3.5 w-3.5" />
-                      )}
-                      {movement.type === 'entry' ? 'Entrada' : 'Saída'}
-                    </Badge>
-                  </TableCell>
+                  <TableCell className="font-medium">{movement.itemName}</TableCell>
+                  <TableCell><Badge variant={movement.type === 'entry' ? 'default' : 'secondary'} className="gap-1">{movement.type === 'entry' ? <ArrowUpCircle className="h-3.5 w-3.5" /> : <ArrowDownCircle className="h-3.5 w-3.5" />}{movement.type === 'entry' ? 'Entrada' : 'Saída'}</Badge></TableCell>
                   <TableCell className="text-right">{movement.quantity}</TableCell>
                    <TableCell className="text-right">{format(new Date(movement.date), 'dd/MM/yyyy HH:mm:ss')}</TableCell>
                   <TableCell>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button
-                          aria-haspopup="true"
-                          size="icon"
-                          variant="ghost"
-                        >
-                          <MoreHorizontal className="h-4 w-4" />
-                          <span className="sr-only">Toggle menu</span>
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuLabel>Ações</DropdownMenuLabel>
-                        <DropdownMenuItem>Detalhes</DropdownMenuItem>
-                        <DropdownMenuItem>Cancelar</DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
+                    <DropdownMenu><DropdownMenuTrigger asChild><Button aria-haspopup="true" size="icon" variant="ghost"><MoreHorizontal className="h-4 w-4" /><span className="sr-only">Toggle menu</span></Button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuLabel>Ações</DropdownMenuLabel><DropdownMenuItem>Detalhes</DropdownMenuItem><DropdownMenuItem>Cancelar</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
                   </TableCell>
                 </TableRow>
               ))}
-                {filteredMovements.length === 0 && (
-                    <TableRow>
-                        <TableCell colSpan={5} className="h-24 text-center">
-                            Nenhuma movimentação registrada.
-                        </TableCell>
-                    </TableRow>
-                )}
+                {filteredMovements.length === 0 && <TableRow><TableCell colSpan={5} className="h-24 text-center">Nenhuma movimentação registrada.</TableCell></TableRow>}
             </TableBody>
           </Table>
         </CardContent>
          <CardFooter>
               <div className="text-xs text-muted-foreground">
-                Mostrando <strong>1-{filteredMovements.length}</strong> de <strong>{movements.length}</strong>{' '}
-                movimentações
+                Mostrando <strong>1-{filteredMovements.length}</strong> de <strong>{movements.length}</strong> movimentações
               </div>
             </CardFooter>
       </Card>
-      
-      {isScannerOpen && (
-        <BarcodeScanner
-            onScan={handleBarcodeScanned}
-            onClose={() => setScannerOpen(false)}
-        />
-       )}
-    </div>
+      </div>
+
+       <Dialog open={showCamera} onOpenChange={(isOpen) => !isOpen && setShowCamera(false)}>
+            <DialogContent>
+                 <DialogHeader>
+                    <DialogTitle>Escanear Código de Barras</DialogTitle>
+                    <DialogDescription>Aponte a câmera para um código de barras.</DialogDescription>
+                 </DialogHeader>
+                  <div className="space-y-2">
+                    <video ref={videoRef} className="w-full aspect-video rounded-md bg-muted" autoPlay muted playsInline />
+                    {hasCameraPermission === false && (
+                         <Alert variant="destructive">
+                            <AlertTitle>Acesso à câmera negado</AlertTitle>
+                            <AlertDescription>Permita o acesso para usar este recurso.</AlertDescription>
+                        </Alert>
+                    )}
+                    <div className="flex justify-end gap-2">
+                        <Button type="button" variant="secondary" onClick={() => setShowCamera(false)}>Cancelar</Button>
+                        <Button type="button" onClick={handleCapture} disabled={isProcessing}>
+                            {isProcessing && <Loader2 className="mr-2 h-4 w-4 animate-spin"/>}
+                            Capturar
+                        </Button>
+                    </div>
+                    <canvas ref={canvasRef} className="hidden"></canvas>
+                 </div>
+            </DialogContent>
+       </Dialog>
+    </>
   );
 }

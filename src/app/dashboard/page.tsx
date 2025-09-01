@@ -2,7 +2,7 @@
 'use client';
 
 import Image from 'next/image';
-import { PlusCircle, MoreHorizontal, File as FileIcon, Upload, Camera, X, Share2, FileText, FileDown, ArrowUpCircle, ArrowDownCircle, LayoutGrid, Download, Calendar as CalendarIcon, Loader2, Package, Tag, Calendar, Home, Ruler, Barcode, ScanLine } from 'lucide-react';
+import { PlusCircle, MoreHorizontal, File as FileIcon, Upload, Camera, X, Share2, FileText, FileDown, ArrowUpCircle, ArrowDownCircle, LayoutGrid, Download, Calendar as CalendarIcon, Loader2, ScanLine } from 'lucide-react';
 import { useState, useRef, useEffect } from 'react';
 import { useStore } from '@/lib/store';
 import type { StockItem } from '@/lib/store';
@@ -72,7 +72,7 @@ import autoTable from 'jspdf-autotable';
 import { cn } from '@/lib/utils';
 import { Logo } from '@/components/app/logo';
 import { identifyItemFlow } from '@/ai/flows/identify-item-flow';
-import BarcodeScanner from '@/components/app/barcode-scanner';
+import { readBarcodeFlow } from '@/ai/flows/read-barcode-flow';
 
 
 const dataURLtoBlob = (dataurl: string) => {
@@ -126,12 +126,10 @@ export default function DashboardPage() {
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [expirationDate, setExpirationDate] = useState<Date | undefined>(undefined);
 
-  const [isIdentifying, setIsIdentifying] = useState(false);
+  const [isProcessing, setIsProcessing] = useState(false);
   const [showCamera, setShowCamera] = useState(false);
+  const [cameraMode, setCameraMode] = useState<'item' | 'barcode' | null>(null);
   const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
-  const [isBarcodeScannerOpen, setIsBarcodeScannerOpen] = useState(false);
-  const [scannerTarget, setScannerTarget] = useState<'filter' | 'form' | null>(null);
-
 
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -149,7 +147,7 @@ export default function DashboardPage() {
     if (showCamera) {
       const getCameraPermission = async () => {
         try {
-          const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+          const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
           setHasCameraPermission(true);
           if (videoRef.current) {
             videoRef.current.srcObject = stream;
@@ -186,8 +184,9 @@ export default function DashboardPage() {
     setImagePreview(null);
     setImageFile(null);
     setExpirationDate(undefined);
-    setIsIdentifying(false);
+    setIsProcessing(false);
     setShowCamera(false);
+    setCameraMode(null);
     if(fileInputRef.current) fileInputRef.current.value = "";
   }
 
@@ -213,37 +212,54 @@ export default function DashboardPage() {
 
   const handleImageSelection = async (dataUrl: string) => {
     setImagePreview(dataUrl);
-
     const blob = dataURLtoBlob(dataUrl);
     if (blob) {
       const file = new File([blob], `item_image_${Date.now()}`, { type: blob.type });
       setImageFile(file);
     }
-
-    setIsIdentifying(true);
+    setIsProcessing(true);
     setItemName('');
     try {
       const result = await identifyItemFlow({ photoDataUri: dataUrl });
       if (result.itemName) {
         setItemName(result.itemName);
       } else {
-         toast({
-          variant: 'destructive',
-          title: 'Identificação Falhou',
-          description: 'Não foi possível identificar o item. Por favor, insira o nome manualmente.',
-        });
+         toast({ variant: 'destructive', title: 'Identificação Falhou' });
       }
     } catch (error) {
       console.error('Error identifying item:', error);
-       toast({
-          variant: 'destructive',
-          title: 'Erro na Identificação',
-          description: 'Ocorreu um erro ao comunicar com a IA. Tente novamente.',
-        });
+       toast({ variant: 'destructive', title: 'Erro na Identificação' });
     } finally {
-      setIsIdentifying(false);
+      setIsProcessing(false);
     }
   }
+
+  const handleBarcodeRead = async (dataUrl: string) => {
+    setIsProcessing(true);
+    setItemBarcode('');
+    try {
+      const result = await readBarcodeFlow({ photoDataUri: dataUrl });
+      if (result.barcode) {
+        const barcodeText = result.barcode.replace(/\D/g, '');
+        if (cameraMode === 'form' || cameraMode === 'filter_form') {
+            setItemBarcode(barcodeText);
+        }
+        if (cameraMode === 'filter' || cameraMode === 'filter_form') {
+            setBarcodeFilter(barcodeText);
+        }
+        toast({ title: 'Código de Barras Lido', description: barcodeText });
+      } else {
+        toast({ variant: 'destructive', title: 'Leitura Falhou' });
+      }
+    } catch (error) {
+       console.error('Error reading barcode:', error);
+       toast({ variant: 'destructive', title: 'Erro na Leitura do Código' });
+    } finally {
+      setIsProcessing(false);
+      setCameraMode(null);
+      setShowCamera(false);
+    }
+  };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
@@ -265,7 +281,12 @@ export default function DashboardPage() {
         context.drawImage(videoRef.current, 0, 0, videoRef.current.videoWidth, videoRef.current.videoHeight);
         const dataUrl = canvasRef.current.toDataURL('image/png');
         setShowCamera(false);
-        handleImageSelection(dataUrl);
+        if (cameraMode === 'item') {
+            handleImageSelection(dataUrl);
+        } else if (cameraMode === 'barcode' || cameraMode === 'filter_form' || cameraMode === 'filter') {
+            handleBarcodeRead(dataUrl);
+        }
+        setCameraMode(null);
       }
     }
   };
@@ -274,20 +295,12 @@ export default function DashboardPage() {
     e.preventDefault();
 
     if (!itemName || !itemCategory || !itemUnit) {
-      toast({
-        variant: 'destructive',
-        title: 'Campos obrigatórios',
-        description: 'Nome, Categoria e Unidade são obrigatórios.',
-      });
+      toast({ variant: 'destructive', title: 'Campos obrigatórios' });
       return;
     }
     
     if (!isEditing && !imageFile) {
-       toast({
-        variant: 'destructive',
-        title: 'Imagem Obrigatória',
-        description: 'Por favor, envie uma imagem para o novo item.',
-      });
+       toast({ variant: 'destructive', title: 'Imagem Obrigatória' });
       return;
     }
 
@@ -303,35 +316,19 @@ export default function DashboardPage() {
     };
     
     if (isEditing && editingItem) {
-        const updatedItem: StockItem = {
-            ...editingItem,
-            ...itemData,
-            imageUrl: imagePreview || editingItem.imageUrl,
-        };
-        updateStockItem(updatedItem, imageFile);
-        toast({
-            title: 'Sucesso!',
-            description: `Item "${updatedItem.name}" atualizado.`,
-        });
+        updateStockItem({ ...editingItem, ...itemData, imageUrl: imagePreview || editingItem.imageUrl }, imageFile);
+        toast({ title: 'Sucesso!', description: `Item "${itemData.name}" atualizado.` });
     } else {
         addStockItem({ ...itemData, dataAiHint: itemName.split(' ').slice(0,2).join(' ') }, imageFile);
-        toast({
-            title: 'Sucesso!',
-            description: `Item "${itemData.name}" adicionado ao estoque.`,
-        });
+        toast({ title: 'Sucesso!', description: `Item "${itemData.name}" adicionado.` });
     }
-   
     setItemDialogOpen(false);
   }
 
   const handleDeleteItem = () => {
     if (!deletingItem) return;
-
     deleteStockItem(deletingItem.id);
-    toast({
-        title: 'Item Excluído',
-        description: `O item "${deletingItem.name}" foi removido do estoque.`,
-    });
+    toast({ title: 'Item Excluído', description: `O item "${deletingItem.name}" foi removido.` });
     setDeleteDialogOpen(false);
     setDeletingItem(null);
   };
@@ -342,48 +339,20 @@ export default function DashboardPage() {
   }
 
   const openMovementDialog = (item: StockItem, type: 'entry' | 'exit') => {
-    setMovementDialogState({
-      isOpen: true,
-      item,
-      type,
-    });
-  };
-
-  const handleBarcodeScanned = (barcode: string) => {
-    if(scannerTarget === 'form') {
-        setItemBarcode(barcode);
-        toast({
-            title: 'Código de Barras Lido!',
-            description: `Código "${barcode}" inserido no formulário.`,
-        });
-    } else if (scannerTarget === 'filter') {
-        setBarcodeFilter(barcode);
-         toast({
-            title: 'Código de Barras Lido!',
-            description: `Filtrando por "${barcode}".`,
-        });
-    }
-    setIsBarcodeScannerOpen(false);
-    setScannerTarget(null);
+    setMovementDialogState({ isOpen: true, item, type });
   };
 
   const filteredStockItems = stockItems.filter((item) => {
-    const nameMatch = item.name.toLowerCase().includes(nameFilter.toLowerCase());
-    const categoryMatch = categoryFilter === '' || item.category === categoryFilter;
-    const locationMatch = locationFilter === '' || item.location === locationFilter;
-    const barcodeMatch = barcodeFilter === '' || (item.barcode && item.barcode.includes(barcodeFilter));
-    return nameMatch && categoryMatch && locationMatch && barcodeMatch;
+    return (
+      item.name.toLowerCase().includes(nameFilter.toLowerCase()) &&
+      (categoryFilter === '' || item.category === categoryFilter) &&
+      (locationFilter === '' || item.location === locationFilter) &&
+      (barcodeFilter === '' || (item.barcode && item.barcode.includes(barcodeFilter)))
+    );
   });
   
   const generateCsvContent = () => {
-    if (filteredStockItems.length === 0) {
-      toast({
-        variant: 'destructive',
-        title: 'Nenhum item para exportar',
-        description: 'A tabela está vazia ou os filtros não retornaram resultados.',
-      });
-      return null;
-    }
+    if (filteredStockItems.length === 0) return null;
     const headers = ['Nome', 'Categoria', 'Quantidade', 'Unidade', 'Local', 'Data de Validade', 'Cód. Barras'];
     const csvRows = [
       headers.join(','), 
@@ -404,45 +373,29 @@ export default function DashboardPage() {
 
   const handleExportCsv = () => {
     const csvString = generateCsvContent();
-    if (!csvString) return;
-
+    if (!csvString) {
+      toast({ variant: 'destructive', title: 'Nenhum item para exportar' });
+      return;
+    }
     const blob = new Blob([csvString], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
-    link.setAttribute('href', url);
-    link.setAttribute('download', 'MD - Estoque.csv');
-    link.style.visibility = 'hidden';
-    document.body.appendChild(link);
+    link.href = URL.createObjectURL(blob);
+    link.download = 'MD - Estoque.csv';
     link.click();
-    document.body.removeChild(link);
-
-    toast({
-        title: 'Exportação Concluída',
-        description: 'O arquivo CSV com os itens do estoque foi baixado.',
-    });
   };
 
   const handleExportPdf = () => {
     if (filteredStockItems.length === 0) {
-      toast({
-        variant: 'destructive',
-        title: 'Nenhum item para exportar',
-        description: 'A tabela está vazia ou os filtros não retornaram resultados.',
-      });
+      toast({ variant: 'destructive', title: 'Nenhum item para exportar' });
       return;
     }
-
     const doc = new jsPDF();
     const pageWidth = doc.internal.pageSize.getWidth();
     const pageHeight = doc.internal.pageSize.getHeight();
     const generationDate = format(new Date(), 'dd/MM/yyyy HH:mm:ss');
 
     if (systemSettings.logoUrl) {
-      try {
-        doc.addImage(systemSettings.logoUrl, 'PNG', 15, 10, 20, 20);
-      } catch (e) {
-        console.error("Erro ao adicionar a imagem do logo ao PDF:", e);
-      }
+      try { doc.addImage(systemSettings.logoUrl, 'PNG', 15, 10, 20, 20); } catch (e) { console.error(e); }
     }
 
     doc.setFontSize(18);
@@ -452,43 +405,20 @@ export default function DashboardPage() {
     autoTable(doc, {
       startY: 40,
       head: [['Nome', 'Categoria', 'Qtd.', 'Unidade', 'Local', 'Validade']],
-      body: filteredStockItems.map(item => [
-        item.name,
-        item.category,
-        item.quantity,
-        item.unit,
-        item.location || '-',
-        item.expirationDate ? format(new Date(item.expirationDate), 'dd/MM/yyyy') : '-'
-      ]),
-      headStyles: {
-        fillColor: [52, 25, 34] 
-      },
-      styles: {
-        fontSize: 9,
-      },
-      alternateRowStyles: {
-        fillColor: [245, 245, 245]
-      },
+      body: filteredStockItems.map(item => [item.name, item.category, item.quantity, item.unit, item.location || '-', item.expirationDate ? format(new Date(item.expirationDate), 'dd/MM/yyyy') : '-']),
+      headStyles: { fillColor: [52, 25, 34] },
+      styles: { fontSize: 9 },
+      alternateRowStyles: { fillColor: [245, 245, 245] },
       didDrawPage: (data) => {
-        // Footer
-        doc.setFontSize(8);
-        doc.setTextColor(150);
-        doc.text(`Gerado em: ${generationDate}`, data.settings.margin.left, pageHeight - 10);
+        doc.setFontSize(8); doc.setTextColor(150); doc.text(`Gerado em: ${generationDate}`, data.settings.margin.left, pageHeight - 10);
       }
     });
 
     doc.save('MD - Estoque.pdf');
-     toast({
-        title: 'Exportação Concluída',
-        description: 'O arquivo PDF com os itens do estoque foi baixado.',
-    });
+    toast({ title: 'Exportação Concluída', description: 'O arquivo PDF foi baixado.' });
   };
 
-  const getThumbnailSrc = (item: StockItem) => {
-    if (!item.imageUrl || item.imageUrl.startsWith('https://picsum.photos') || item.imageUrl === '') return item.imageUrl;
-    return item.imageUrl;
-  };
-
+  const getThumbnailSrc = (item: StockItem) => item.imageUrl;
 
   return (
     <>
@@ -502,21 +432,17 @@ export default function DashboardPage() {
             <DropdownMenuTrigger asChild>
               <Button size="sm" variant="outline" className="h-8 gap-1">
                 <Share2 className="h-3.5 w-3.5" />
-                <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">
-                  Exportar
-                </span>
+                <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">Exportar</span>
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuLabel>Opções de Exportação</DropdownMenuLabel>
               <DropdownMenuSeparator />
               <DropdownMenuItem onClick={handleExportCsv}>
-                <FileDown className="mr-2 h-4 w-4" />
-                Exportar para CSV
+                <FileDown className="mr-2 h-4 w-4" /> Exportar para CSV
               </DropdownMenuItem>
               <DropdownMenuItem onClick={handleExportPdf}>
-                <FileText className="mr-2 h-4 w-4" />
-                Exportar para PDF
+                <FileText className="mr-2 h-4 w-4" /> Exportar para PDF
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -525,9 +451,7 @@ export default function DashboardPage() {
             <DialogTrigger asChild>
               <Button size="sm" className="h-8 gap-1">
                 <PlusCircle className="h-3.5 w-3.5" />
-                <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">
-                  Adicionar Item
-                </span>
+                <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">Adicionar Item</span>
               </Button>
             </DialogTrigger>
             <DialogContent className="sm:max-w-lg overflow-visible max-h-[90vh] flex flex-col">
@@ -535,203 +459,138 @@ export default function DashboardPage() {
                     <div className="bg-background p-2 rounded-full border shadow-lg">
                         {systemSettings.logoUrl ? (
                             <Image src={systemSettings.logoUrl} alt="Logo" width={40} height={40} className="h-10 w-10" />
-                        ) : (
-                            <Logo className="h-10 w-10 text-primary" />
-                        )}
+                        ) : ( <Logo className="h-10 w-10 text-primary" /> )}
                     </div>
                 </div>
               <DialogHeader className="pt-8 text-center">
                 <DialogTitle className="font-heading text-2xl">{isEditing ? 'Editar Item' : 'Adicionar Novo Item'}</DialogTitle>
                  <DialogDescription>
-                  {isEditing ? 'Atualize as informações do item abaixo.' : 'Preencha os detalhes do item para adicioná-lo ao estoque.'}
+                  {isEditing ? 'Atualize as informações do item.' : 'Preencha os detalhes para adicionar ao estoque.'}
                 </DialogDescription>
               </DialogHeader>
               <div className="flex-1 overflow-y-auto -mr-6 pr-6 pl-1">
                 <form id="item-form" onSubmit={handleItemSubmit} className="grid auto-rows-max items-start gap-4 py-4">
-                  <div className="space-y-2">
-                      <Label>Imagem</Label>
-                      {imagePreview && !showCamera && (
-                          <div className="relative w-full aspect-video rounded-md overflow-hidden group">
-                              {imagePreview && <Image src={imagePreview} alt="Pré-visualização do item" fill objectFit="cover" />}
-                              <Button
-                                  variant="destructive"
-                                  size="icon"
-                                  className="absolute top-2 right-2 h-6 w-6 opacity-0 group-hover:opacity-100"
-                                  onClick={() => {
-                                      setImagePreview(null);
-                                      setImageFile(null);
-                                  }}
-                              >
-                                  <X className="h-4 w-4"/>
-                              </Button>
-                          </div>
-                      )}
-                      {!imagePreview && !showCamera &&(
-                          <div className="flex gap-2">
-                              <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()}>
-                                  <Upload className="mr-2"/>
-                                  Upload
-                              </Button>
-                              <Button type="button" variant="outline" onClick={() => setShowCamera(true)}>
-                                  <Camera className="mr-2"/>
-                                  Tirar Foto
-                              </Button>
-                              <input type="file" ref={fileInputRef} onChange={handleFileChange} accept="image/*" className="hidden"/>
-                          </div>
-                      )}
-                      {showCamera && (
-                          <div className="space-y-2">
-                              <video ref={videoRef} className="w-full aspect-video rounded-md bg-muted" autoPlay muted />
-                              {hasCameraPermission === false && (
-                                  <Alert variant="destructive">
-                                      <AlertTitle>Acesso à câmera necessário</AlertTitle>
-                                      <AlertDescription>
-                                          Por favor, permita o acesso à câmera para usar este recurso.
-                                      </AlertDescription>
-                                  </Alert>
-                              )}
-                              <div className="flex justify-end gap-2">
-                                  <Button type="button" variant="secondary" onClick={() => setShowCamera(false)}>Cancelar</Button>
-                                  <Button type="button" onClick={handleCapture}>Capturar</Button>
-                              </div>
-                              <canvas ref={canvasRef} className="hidden"></canvas>
-                          </div>
-                      )}
-                  </div>
+                 {!showCamera && (
+                   <>
+                     <div className="space-y-2">
+                        <Label>Imagem</Label>
+                         {imagePreview && (
+                            <div className="relative w-full aspect-video rounded-md overflow-hidden group">
+                                 {imagePreview && <Image src={imagePreview} alt="Pré-visualização do item" fill objectFit="cover" />}
+                                <Button
+                                    type="button" variant="destructive" size="icon"
+                                    className="absolute top-2 right-2 h-6 w-6 opacity-0 group-hover:opacity-100"
+                                    onClick={() => { setImagePreview(null); setImageFile(null); }}>
+                                    <X className="h-4 w-4"/>
+                                </Button>
+                            </div>
+                        )}
+                        {!imagePreview &&(
+                            <div className="flex gap-2">
+                                <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()}>
+                                    <Upload className="mr-2"/> Upload
+                                </Button>
+                                 <Button type="button" variant="outline" onClick={() => { setCameraMode('item'); setShowCamera(true); }}>
+                                    <Camera className="mr-2"/> Tirar Foto
+                                </Button>
+                                <input type="file" ref={fileInputRef} onChange={handleFileChange} accept="image/*" className="hidden"/>
+                            </div>
+                        )}
+                     </div>
 
-                  <div className="grid gap-2 relative">
-                    <Label htmlFor="name">
-                      Nome do Item
-                    </Label>
-                    <Input 
-                      id="name" 
-                      name="name" 
-                      required 
-                      value={itemName} 
-                      onChange={(e) => setItemName(e.target.value)}
-                      placeholder="Ex: Seringa Descartável 10ml"
-                      disabled={isIdentifying}
-                    />
-                    {isIdentifying && (
-                        <div className="absolute right-2 top-1/2 -translate-y-[-2px] flex items-center">
-                            <Loader2 className="h-4 w-4 animate-spin" />
+                    <div className="grid gap-2 relative">
+                      <Label htmlFor="name">Nome do Item</Label>
+                      <Input id="name" name="name" required value={itemName} onChange={(e) => setItemName(e.target.value)} disabled={isProcessing} />
+                       {isProcessing && <Loader2 className="absolute right-2 top-1/2 -translate-y-[-2px] h-4 w-4 animate-spin" />}
+                    </div>
+                     <div className="grid gap-2">
+                      <Label htmlFor="category">Categoria</Label>
+                       <Select name="category" required value={itemCategory} onValueChange={setItemCategory}>
+                        <SelectTrigger><SelectValue placeholder="Selecione..." /></SelectTrigger>
+                        <SelectContent>
+                          {categories.map((c) => <SelectItem key={c.id} value={c.name}>{c.name}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="grid gap-2">
+                        <Label htmlFor="quantity">{isEditing ? 'Quantidade' : 'Qtd. Inicial'}</Label>
+                        <Input id="quantity" name="quantity" type="number" required value={itemQuantity} onChange={e => setItemQuantity(Number(e.target.value))} readOnly={isEditing} />
+                      </div>
+                      <div className="grid gap-2">
+                          <Label htmlFor="minimumQuantity">Qtd. Mínima</Label>
+                          <Input id="minimumQuantity" name="minimumQuantity" type="number" required value={itemMinimumQuantity} onChange={e => setItemMinimumQuantity(Number(e.target.value))}/>
+                      </div>
+                    </div>
+                     <div className="grid grid-cols-2 gap-4">
+                        <div className="grid gap-2">
+                            <Label htmlFor="unit">Unidade</Label>
+                            <Select name="unit" required value={itemUnit} onValueChange={setItemUnit}>
+                                <SelectTrigger><SelectValue placeholder="Unid." /></SelectTrigger>
+                                <SelectContent>
+                                {units.map((u) => <SelectItem key={u.id} value={u.name}>{u.name}</SelectItem>)}
+                                </SelectContent>
+                            </Select>
                         </div>
-                    )}
-                  </div>
-                  <div className="grid gap-2">
-                    <Label htmlFor="category">
-                      Categoria
-                    </Label>
-                    <Select name="category" required value={itemCategory} onValueChange={setItemCategory}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Selecione uma categoria" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {categories.map((category) => (
-                          <SelectItem key={category.id} value={category.name}>
-                            {category.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="grid gap-2">
-                      <Label htmlFor="quantity">
-                        {isEditing ? 'Quantidade' : 'Quantidade Inicial'}
-                      </Label>
-                      <Input id="quantity" name="quantity" type="number" required value={itemQuantity} onChange={e => setItemQuantity(Number(e.target.value))} placeholder="0" readOnly={isEditing} />
-                    </div>
-                    <div className="grid gap-2">
-                        <Label htmlFor="minimumQuantity">
-                            Qtd. Mínima
-                        </Label>
-                        <Input id="minimumQuantity" name="minimumQuantity" type="number" required value={itemMinimumQuantity} onChange={e => setItemMinimumQuantity(Number(e.target.value))} placeholder="0"/>
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-2 gap-4">
-                      <div className="grid gap-2">
-                          <Label htmlFor="unit">
-                              Unidade
-                          </Label>
-                          <Select name="unit" required value={itemUnit} onValueChange={setItemUnit}>
-                              <SelectTrigger>
-                              <SelectValue placeholder="Unid." />
-                              </SelectTrigger>
-                              <SelectContent>
-                              {units.map((unit) => (
-                                  <SelectItem key={unit.id} value={unit.name}>
-                                  {unit.name}
-                                  </SelectItem>
-                              ))}
-                              </SelectContent>
-                          </Select>
-                      </div>
-                      <div className="grid gap-2">
-                          <Label htmlFor="expirationDate">
-                              Data de Validade
-                          </Label>
-                          <Popover>
-                                  <PopoverTrigger asChild>
-                                      <Button
-                                      variant={"outline"}
-                                      className={cn(
-                                          "w-full justify-start text-left font-normal",
-                                          !expirationDate && "text-muted-foreground"
-                                      )}
-                                      >
+                         <div className="grid gap-2">
+                            <Label htmlFor="expirationDate">Validade</Label>
+                            <Popover>
+                                <PopoverTrigger asChild>
+                                    <Button variant={"outline"} className={cn("w-full justify-start text-left font-normal", !expirationDate && "text-muted-foreground")}>
                                       <CalendarIcon className="mr-2 h-4 w-4" />
-                                      {expirationDate ? format(expirationDate, "dd/MM/yyyy") : <span>Selecione uma data</span>}
-                                      </Button>
-                                  </PopoverTrigger>
-                                  <PopoverContent className="w-auto p-0">
-                                      <CalendarPicker
-                                      mode="single"
-                                      selected={expirationDate}
-                                      onSelect={setExpirationDate}
-                                      initialFocus
-                                      />
-                                  </PopoverContent>
-                              </Popover>
-                      </div>
-                  </div>
-                   <div className="grid gap-2">
-                    <Label htmlFor="barcode">Código de Barras (opcional)</Label>
-                    <div className="flex items-center gap-2">
-                        <Input id="barcode" name="barcode" value={itemBarcode} onChange={e => setItemBarcode(e.target.value)} placeholder="Ex: 7891234567890" />
-                         <Button type="button" variant="outline" size="icon" onClick={() => {setScannerTarget('form'); setIsBarcodeScannerOpen(true);}} className="shrink-0">
-                           <ScanLine className="h-4 w-4" />
-                           <span className="sr-only">Escanear código de barras</span>
-                        </Button>
+                                      {expirationDate ? format(expirationDate, "dd/MM/yyyy") : <span>Selecione...</span>}
+                                    </Button>
+                                </PopoverTrigger>
+                                <PopoverContent className="w-auto p-0"><CalendarPicker mode="single" selected={expirationDate} onSelect={setExpirationDate} initialFocus/></PopoverContent>
+                            </Popover>
+                        </div>
                     </div>
-                  </div>
-                  <div className="grid gap-2">
-                    <Label htmlFor="location">
-                      Local de Armazenamento
-                    </Label>
-                    <Select name="location" value={itemLocation} onValueChange={setItemLocation}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Selecione um local (opcional)" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value=" ">Nenhum</SelectItem>
-                        {locations.map((location) => (
-                          <SelectItem key={location.id} value={location.name}>
-                            {location.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
+                    <div className="grid gap-2">
+                        <Label htmlFor="barcode">Código de Barras</Label>
+                        <div className="flex items-center gap-2">
+                            <Input id="barcode" name="barcode" value={itemBarcode} onChange={e => setItemBarcode(e.target.value)} />
+                             <Button type="button" variant="outline" size="icon" onClick={() => { setCameraMode('barcode'); setShowCamera(true);}} className="shrink-0">
+                               <ScanLine className="h-4 w-4" />
+                               <span className="sr-only">Escanear</span>
+                            </Button>
+                        </div>
+                     </div>
+                     <div className="grid gap-2">
+                      <Label htmlFor="location">Localização</Label>
+                       <Select name="location" value={itemLocation} onValueChange={setItemLocation}>
+                        <SelectTrigger><SelectValue placeholder="Selecione (opcional)" /></SelectTrigger>
+                        <SelectContent>
+                           <SelectItem value=" ">Nenhum</SelectItem>
+                          {locations.map((l) => <SelectItem key={l.id} value={l.name}>{l.name}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                   </>
+                 )}
+                  {showCamera && (
+                     <div className="space-y-2">
+                        <video ref={videoRef} className="w-full aspect-video rounded-md bg-muted" autoPlay muted playsInline />
+                        {hasCameraPermission === false && (
+                             <Alert variant="destructive">
+                                <AlertTitle>Acesso à câmera negado</AlertTitle>
+                                <AlertDescription>Permita o acesso para usar este recurso.</AlertDescription>
+                            </Alert>
+                        )}
+                        <div className="flex justify-end gap-2">
+                            <Button type="button" variant="secondary" onClick={() => setShowCamera(false)}>Cancelar</Button>
+                            <Button type="button" onClick={handleCapture} disabled={isProcessing}>
+                                {isProcessing && <Loader2 className="mr-2 h-4 w-4 animate-spin"/>}
+                                Capturar
+                            </Button>
+                        </div>
+                        <canvas ref={canvasRef} className="hidden"></canvas>
+                     </div>
+                  )}
                 </form>
               </div>
                 <DialogFooter className="flex-row justify-end space-x-2 pt-4 border-t mt-4">
-                  <DialogClose asChild>
-                    <Button type="button" variant="outline">
-                      Cancelar
-                    </Button>
-                  </DialogClose>
-                  <Button type="submit" form="item-form">{isEditing ? 'Salvar Alterações' : 'Salvar Item'}</Button>
+                  <DialogClose asChild><Button type="button" variant="outline">Cancelar</Button></DialogClose>
+                  <Button type="submit" form="item-form" disabled={showCamera || isProcessing}>{isEditing ? 'Salvar Alterações' : 'Salvar Item'}</Button>
                 </DialogFooter>
             </DialogContent>
           </Dialog>
@@ -739,15 +598,12 @@ export default function DashboardPage() {
           <AlertDialog open={isDeleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
               <AlertDialogContent>
                   <AlertDialogHeader>
-                  <AlertDialogTitle>Você tem certeza?</AlertDialogTitle>
-                  <AlertDialogDescription>
-                      Esta ação não pode ser desfeita. Isso excluirá permanentemente o item
-                      "{deletingItem?.name}" do seu estoque.
-                  </AlertDialogDescription>
+                    <AlertDialogTitle>Você tem certeza?</AlertDialogTitle>
+                    <AlertDialogDescription>Esta ação excluirá permanentemente o item "{deletingItem?.name}".</AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>
-                  <AlertDialogCancel onClick={() => setDeletingItem(null)}>Cancelar</AlertDialogCancel>
-                  <AlertDialogAction onClick={handleDeleteItem}>Excluir</AlertDialogAction>
+                    <AlertDialogCancel onClick={() => setDeletingItem(null)}>Cancelar</AlertDialogCancel>
+                    <AlertDialogAction onClick={handleDeleteItem}>Excluir</AlertDialogAction>
                   </AlertDialogFooter>
               </AlertDialogContent>
           </AlertDialog>
@@ -757,278 +613,89 @@ export default function DashboardPage() {
       <Card>
         <CardHeader>
           <CardTitle className="font-heading">Itens de Estoque</CardTitle>
-          <CardDescription>
-            Gerencie os itens do seu almoxarifado.
-          </CardDescription>
+          <CardDescription>Gerencie os itens do seu almoxarifado.</CardDescription>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 items-end gap-4 pt-4">
+            <div className="grid gap-1.5"><Label htmlFor="name-filter">Filtrar por nome</Label><Input id="name-filter" placeholder="Nome..." value={nameFilter} onChange={(e) => setNameFilter(e.target.value)}/></div>
             <div className="grid gap-1.5">
-                <Label htmlFor="name-filter">Filtrar por nome</Label>
-                <Input
-                id="name-filter"
-                placeholder="Nome do item..."
-                value={nameFilter}
-                onChange={(e) => setNameFilter(e.target.value)}
-                />
-            </div>
-             <div className="grid gap-1.5">
                 <Label htmlFor="barcode-filter">Filtrar por Cód. de Barras</Label>
-                 <div className="flex items-center gap-2">
-                    <Input
-                    id="barcode-filter"
-                    placeholder="Código de barras..."
-                    value={barcodeFilter}
-                    onChange={(e) => setBarcodeFilter(e.target.value)}
-                    />
-                    <Button type="button" variant="outline" size="icon" onClick={() => {setScannerTarget('filter'); setIsBarcodeScannerOpen(true);}} className="shrink-0">
-                        <ScanLine className="h-4 w-4" />
-                        <span className="sr-only">Escanear código de barras</span>
-                    </Button>
-                 </div>
+                <div className="flex items-center gap-2">
+                    <Input id="barcode-filter" placeholder="Código..." value={barcodeFilter} onChange={(e) => setBarcodeFilter(e.target.value)}/>
+                    <Button type="button" variant="outline" size="icon" onClick={() => { setCameraMode('filter'); setShowCamera(true); setItemDialogOpen(true); }} className="shrink-0"><ScanLine className="h-4 w-4" /></Button>
+                </div>
             </div>
             <div className="grid gap-1.5">
                 <Label htmlFor="category-filter">Filtrar por categoria</Label>
-                <Select onValueChange={(value) => setCategoryFilter(value === 'all' ? '' : value)} defaultValue="all">
-                  <SelectTrigger id="category-filter">
-                    <SelectValue placeholder="Categoria" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">Todas as categorias</SelectItem>
-                    {categories.map((category) => (
-                      <SelectItem key={category.id} value={category.name}>
-                        {category.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <Select onValueChange={(v) => setCategoryFilter(v === 'all' ? '' : v)} defaultValue="all"><SelectTrigger id="category-filter"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="all">Todas</SelectItem>{categories.map((c) => <SelectItem key={c.id} value={c.name}>{c.name}</SelectItem>)}</SelectContent></Select>
             </div>
-             <div className="grid gap-1.5">
+            <div className="grid gap-1.5">
                 <Label htmlFor="location-filter">Filtrar por local</Label>
-                <Select onValueChange={(value) => setLocationFilter(value === 'all' ? '' : value)} defaultValue="all">
-                  <SelectTrigger id="location-filter">
-                    <SelectValue placeholder="Local" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">Todos os locais</SelectItem>
-                    {locations.map((location) => (
-                      <SelectItem key={location.id} value={location.name}>
-                        {location.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-             </div>
+                <Select onValueChange={(v) => setLocationFilter(v === 'all' ? '' : v)} defaultValue="all"><SelectTrigger id="location-filter"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="all">Todos</SelectItem>{locations.map((l) => <SelectItem key={l.id} value={l.name}>{l.name}</SelectItem>)}</SelectContent></Select>
+            </div>
           </div>
         </CardHeader>
         <CardContent>
-          <div className="hidden md:block">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="hidden w-[100px] sm:table-cell">
-                    <span className="sr-only">Imagem</span>
-                  </TableHead>
-                  <TableHead>Nome</TableHead>
-                  <TableHead>Categoria</TableHead>
-                  <TableHead>
-                    Quantidade
-                  </TableHead>
-                  <TableHead>Validade</TableHead>
-                  <TableHead>Local</TableHead>
-                  <TableHead>
-                    <span className="sr-only">Ações</span>
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredStockItems.map((item) => {
-                  const thumbnailSrc = getThumbnailSrc(item);
-                  const isExpired = item.expirationDate && new Date(item.expirationDate) < new Date();
-                  const isExpiringSoon = item.expirationDate && !isExpired && new Date(item.expirationDate) < new Date(new Date().setDate(new Date().getDate() + 30));
+            <div className="w-full overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="w-[64px] sm:w-[80px]">Img</TableHead>
+                      <TableHead>Nome</TableHead>
+                      <TableHead className="hidden lg:table-cell">Categoria</TableHead>
+                      <TableHead>Qtd.</TableHead>
+                      <TableHead className="hidden sm:table-cell">Validade</TableHead>
+                      <TableHead className="hidden lg:table-cell">Local</TableHead>
+                      <TableHead><span className="sr-only">Ações</span></TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {filteredStockItems.length === 0 && <TableRow><TableCell colSpan={7} className="h-24 text-center">Nenhum item encontrado.</TableCell></TableRow>}
+                    {filteredStockItems.map((item) => {
+                      const thumbnailSrc = getThumbnailSrc(item);
+                      const isExpired = item.expirationDate && new Date(item.expirationDate) < new Date();
+                      const isExpiringSoon = item.expirationDate && !isExpired && new Date(item.expirationDate) < new Date(new Date().setDate(new Date().getDate() + 30));
 
-                  return (
-                  <TableRow key={item.id}>
-                    <TableCell className="hidden sm:table-cell">
-                      {thumbnailSrc ? (
-                      <Dialog>
-                        <DialogTrigger asChild>
-                          <button className="focus:outline-none">
-                            <Image
-                              alt={`Imagem de ${item.name}`}
-                              className="aspect-square rounded-md object-cover cursor-pointer hover:opacity-80 transition-opacity"
-                              height="40"
-                              src={thumbnailSrc}
-                              width="40"
-                              data-ai-hint={item.dataAiHint}
-                            />
-                          </button>
-                        </DialogTrigger>
-                        <DialogContent className="sm:max-w-md">
-                          <DialogHeader>
-                            <DialogTitle>{item.name}</DialogTitle>
-                             <DialogDescription>Visualização da imagem do item.</DialogDescription>
-                          </DialogHeader>
-                          <div className="mt-4">
-                             <Image
-                              alt={`Imagem de ${item.name}`}
-                              className="aspect-video rounded-md object-contain w-full"
-                              height={400}
-                              src={item.imageUrl}
-                              width={400}
-                              data-ai-hint={item.dataAiHint}
-                            />
-                          </div>
-                        </DialogContent>
-                      </Dialog>
-                      ) : (
-                        <div className="aspect-square h-10 w-10 bg-muted rounded-md flex items-center justify-center">
-                          <FileIcon className="h-5 w-5 text-muted-foreground" />
-                        </div>
-                      )}
-                    </TableCell>
-                    <TableCell className="font-medium">{item.name}</TableCell>
-                    <TableCell>
-                      <Badge variant="outline">{item.category}</Badge>
-                    </TableCell>
-                    <TableCell>
-                      {item.quantity} {item.unit}(s)
-                    </TableCell>
-                    <TableCell className={cn({"text-destructive font-bold": isExpired})}>
-                      {item.expirationDate ? format(new Date(item.expirationDate), 'dd/MM/yyyy') : '-'}
-                    </TableCell>
-                    <TableCell>
-                      {item.location || '-'}
-                    </TableCell>
-                    <TableCell>
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button
-                            aria-haspopup="true"
-                            size="icon"
-                            variant="ghost"
-                          >
-                            <MoreHorizontal className="h-4 w-4" />
-                            <span className="sr-only">Toggle menu</span>
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuLabel>Ações</DropdownMenuLabel>
-                          <DropdownMenuItem onSelect={() => openMovementDialog(item, 'entry')}>
-                              <ArrowUpCircle className="mr-2 h-4 w-4" />
-                              Registrar Entrada
-                          </DropdownMenuItem>
-                          <DropdownMenuItem onSelect={() => openMovementDialog(item, 'exit')}>
-                              <ArrowDownCircle className="mr-2 h-4 w-4" />
-                              Registrar Saída
-                          </DropdownMenuItem>
-                          <DropdownMenuSeparator />
-                          <DropdownMenuItem onSelect={() => openEditDialog(item)}>Editar</DropdownMenuItem>
-                          <DropdownMenuItem onSelect={() => openDeleteDialog(item)} className="text-destructive">Excluir</DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </TableCell>
-                  </TableRow>
-                )})}
-                  {filteredStockItems.length === 0 && (
-                      <TableRow>
-                          <TableCell colSpan={7} className="h-24 text-center">
-                              Nenhum item encontrado.
-                          </TableCell>
+                      return (
+                      <TableRow key={item.id}>
+                        <TableCell>
+                          {thumbnailSrc ? (
+                          <Dialog>
+                            <DialogTrigger asChild><button className="focus:outline-none"><Image alt={`Imagem de ${item.name}`} className="aspect-square rounded-md object-cover" height="40" src={thumbnailSrc} width="40" data-ai-hint={item.dataAiHint}/></button></DialogTrigger>
+                            <DialogContent className="sm:max-w-md"><DialogHeader><DialogTitle>{item.name}</DialogTitle><DialogDescription>Visualização da imagem.</DialogDescription></DialogHeader><div className="mt-4"><Image alt={`Imagem de ${item.name}`} className="aspect-video rounded-md object-contain w-full" height={400} src={item.imageUrl} width={400} data-ai-hint={item.dataAiHint}/></div></DialogContent>
+                          </Dialog>
+                          ) : <div className="h-10 w-10 bg-muted rounded-md flex items-center justify-center"><FileIcon className="h-5 w-5 text-muted-foreground"/></div>}
+                        </TableCell>
+                        <TableCell className="font-medium">{item.name}</TableCell>
+                        <TableCell className="hidden lg:table-cell"><Badge variant="outline">{item.category}</Badge></TableCell>
+                        <TableCell>{item.quantity} {item.unit}(s)</TableCell>
+                        <TableCell className={cn("hidden sm:table-cell", {"text-destructive font-bold": isExpired, "text-amber-600": isExpiringSoon})}>
+                          {item.expirationDate ? format(new Date(item.expirationDate), 'dd/MM/yyyy') : '-'}
+                        </TableCell>
+                        <TableCell className="hidden lg:table-cell">{item.location || '-'}</TableCell>
+                        <TableCell>
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild><Button aria-haspopup="true" size="icon" variant="ghost"><MoreHorizontal className="h-4 w-4"/><span className="sr-only">Ações</span></Button></DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                              <DropdownMenuLabel>Ações</DropdownMenuLabel>
+                              <DropdownMenuItem onSelect={() => openMovementDialog(item, 'entry')}><ArrowUpCircle className="mr-2 h-4 w-4"/>Registrar Entrada</DropdownMenuItem>
+                              <DropdownMenuItem onSelect={() => openMovementDialog(item, 'exit')}><ArrowDownCircle className="mr-2 h-4 w-4"/>Registrar Saída</DropdownMenuItem>
+                              <DropdownMenuSeparator/>
+                              <DropdownMenuItem onSelect={() => openEditDialog(item)}>Editar</DropdownMenuItem>
+                              <DropdownMenuItem onSelect={() => openDeleteDialog(item)} className="text-destructive">Excluir</DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        </TableCell>
                       </TableRow>
-                  )}
-              </TableBody>
-            </Table>
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 md:hidden">
-            {filteredStockItems.map((item) => {
-              const thumbnailSrc = getThumbnailSrc(item);
-              const isExpired = item.expirationDate && new Date(item.expirationDate) < new Date();
-              const isExpiringSoon = item.expirationDate && !isExpired && new Date(item.expirationDate) < new Date(new Date().setDate(new Date().getDate() + 30));
-              return (
-              <div key={item.id} className="w-full border-b py-4">
-                <div className="flex items-start gap-4">
-                  {thumbnailSrc ? (
-                    <Image
-                      alt={`Imagem de ${item.name}`}
-                      className="aspect-square rounded-md object-cover"
-                      height="64"
-                      src={thumbnailSrc}
-                      width="64"
-                      data-ai-hint={item.dataAiHint}
-                    />
-                  ) : (
-                    <div className="aspect-square h-16 w-16 bg-muted rounded-md flex items-center justify-center">
-                        <FileIcon className="h-8 w-8 text-muted-foreground" />
-                    </div>
-                  )}
-
-                  <div className="flex-1 grid gap-1">
-                    <span className="font-medium">{item.name}</span>
-                    <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                        <Tag className="h-3 w-3" />
-                        <span>{item.category}</span>
-                    </div>
-                    <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                        <Package className="h-3 w-3" />
-                        <span>{item.quantity} {item.unit}(s)</span>
-                    </div>
-                  </div>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button aria-haspopup="true" size="icon" variant="ghost">
-                          <MoreHorizontal className="h-4 w-4" />
-                          <span className="sr-only">Toggle menu</span>
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuLabel>Ações</DropdownMenuLabel>
-                        <DropdownMenuItem onSelect={() => openMovementDialog(item, 'entry')}>
-                            <ArrowUpCircle className="mr-2 h-4 w-4" /> Registrar Entrada
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onSelect={() => openMovementDialog(item, 'exit')}>
-                            <ArrowDownCircle className="mr-2 h-4 w-4" /> Registrar Saída
-                        </DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem onSelect={() => openEditDialog(item)}>Editar</DropdownMenuItem>
-                        <DropdownMenuItem onSelect={() => openDeleteDialog(item)} className="text-destructive">Excluir</DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                </div>
-                <div className="mt-2 flex justify-between text-xs text-muted-foreground">
-                    <div className="flex items-center gap-1">
-                        <Calendar className="h-3 w-3" />
-                        Validade:
-                        <span className={cn('font-medium', {"text-destructive": isExpired})}>
-                          {item.expirationDate ? format(new Date(item.expirationDate), 'dd/MM/yy') : '-'}
-                        </span>
-                    </div>
-                    <div className="flex items-center gap-1">
-                        <Home className="h-3 w-3" />
-                        <span>{item.location || '-'}</span>
-                    </div>
-                </div>
-              </div>
-            )})}
-            {filteredStockItems.length === 0 && (
-                <div className="h-24 text-center flex items-center justify-center">
-                    Nenhum item encontrado.
-                </div>
-            )}
-          </div>
+                    )})}
+                  </TableBody>
+                </Table>
+            </div>
         </CardContent>
         <CardFooter>
           <div className="text-xs text-muted-foreground">
-            Mostrando <strong>{filteredStockItems.length}</strong> de{' '}
-            <strong>{stockItems.length}</strong> itens
+            Mostrando <strong>{filteredStockItems.length}</strong> de <strong>{stockItems.length}</strong> itens
           </div>
         </CardFooter>
       </Card>
-      {isBarcodeScannerOpen && (
-        <BarcodeScanner
-            onScan={handleBarcodeScanned}
-            onClose={() => {setIsBarcodeScannerOpen(false); setScannerTarget(null);}}
-        />
-       )}
     </>
   );
 }
