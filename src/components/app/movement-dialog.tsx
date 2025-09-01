@@ -133,6 +133,7 @@ export default function MovementDialog() {
               value={quantity}
               onChange={(e) => setQuantity(e.target.value)}
               placeholder="0"
+              className="bg-white text-black placeholder:text-gray-500"
             />
           </div>
           <DialogFooter className="flex-row justify-end space-x-2 pt-4">
