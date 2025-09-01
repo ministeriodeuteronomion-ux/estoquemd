@@ -27,9 +27,9 @@ export default function ForgotPasswordPage() {
   const { systemSettings } = useStore();
   const [isLoading, setIsLoading] = useState(false);
 
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    console.log("handleSubmit acionado..."); // Log para confirmar a execução
+    console.log("handleSubmit acionado...");
 
     setIsLoading(true);
     const formData = new FormData(e.currentTarget);
@@ -46,26 +46,29 @@ export default function ForgotPasswordPage() {
         return;
     }
 
-    try {
-      await sendPasswordResetEmail(auth, email);
-      toast({
-        title: 'Verifique seu E-mail',
-        description: 'Se uma conta com este e-mail existir, um link de recuperação foi enviado.',
-      });
-      router.push('/login');
-    } catch (error: any) {
-      // Log do erro real para depuração no console do desenvolvedor
-      console.error("Firebase Password Reset Error:", error);
-
-      // A mensagem para o usuário é sempre a mesma por segurança
-      toast({
-        title: 'Verifique seu E-mail',
-        description: 'Se uma conta com este e-mail existir, um link de recuperação foi enviado.',
-      });
-      router.push('/login');
-    } finally {
+    console.log(`Tentando enviar e-mail de recuperação para: ${email}`);
+    sendPasswordResetEmail(auth, email)
+      .then(() => {
+        console.log("Sucesso: A função sendPasswordResetEmail foi concluída.");
+        toast({
+          title: 'Verifique seu E-mail',
+          description: 'Se uma conta com este e-mail existir, um link de recuperação foi enviado.',
+        });
+        router.push('/login');
+      })
+      .catch((error) => {
+        console.error("ERRO: Falha na função sendPasswordResetEmail. Objeto de erro:", error);
+        // Por segurança, a mensagem para o usuário é a mesma.
+        toast({
+          title: 'Verifique seu E-mail',
+          description: 'Se uma conta com este e-mail existir, um link de recuperação foi enviado.',
+        });
+        router.push('/login');
+      })
+      .finally(() => {
+        console.log("Bloco finally executado.");
         setIsLoading(false);
-    }
+      });
   };
 
   return (
@@ -119,3 +122,4 @@ export default function ForgotPasswordPage() {
     </div>
   );
 }
+
