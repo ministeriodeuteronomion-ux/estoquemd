@@ -217,9 +217,9 @@ export default function DashboardLayout({
   const LogoTrigger = ({className} : {className?: string}) => (
      <div className={className}>
         {systemSettings.logoUrl ? (
-        <Image src={systemSettings.logoUrl} alt="Logo" width={28} height={28} className="h-7 w-7" />
+        <Image src={systemSettings.logoUrl} alt="Logo" width={40} height={40} className="h-10 w-10" />
         ) : (
-        <Logo className="h-7 w-7 text-primary" />
+        <Logo className="h-10 w-10 text-primary" />
         )}
         <span className="sr-only">Toggle navigation menu</span>
     </div>
