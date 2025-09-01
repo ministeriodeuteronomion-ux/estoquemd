@@ -379,7 +379,7 @@ export default function DashboardLayout({
                     className="fixed bottom-6 right-6 h-12 w-12 rounded-full shadow-lg z-50 btn-primary-gradient"
                     aria-haspopup="dialog"
                 >
-                    <Bot className="h-8 w-8 text-primary-foreground" />
+                    <Bot className="h-10 w-10 text-primary-foreground" />
                     <span className="sr-only">Abrir Chat de IA</span>
                 </Button>
             </PopoverTrigger>
