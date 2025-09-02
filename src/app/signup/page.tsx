@@ -23,8 +23,6 @@ import { createUserWithEmailAndPassword } from 'firebase/auth';
 import { doc, setDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { Eye, EyeOff } from 'lucide-react';
-import { cn } from '@/lib/utils';
-import { sendEmailFlow } from '@/ai/flows/send-email-flow';
 import VersionInfo from '@/components/app/version-info';
 
 
@@ -105,25 +103,6 @@ export default function SignupPage() {
 
       await setDoc(doc(db, 'users', firebaseUser.uid), newUser);
       
-      // 3. Notificar administrador sobre novo cadastro
-      const adminEmail = systemSettings.supportEmail;
-      if(adminEmail) {
-           await sendEmailFlow({
-                to: adminEmail,
-                subject: `Novo Usuário Aguardando Aprovação: ${name}`,
-                html: `
-                    <p>Um novo usuário se cadastrou no sistema e está aguardando sua aprovação.</p>
-                    <ul>
-                        <li><strong>Nome:</strong> ${name}</li>
-                        <li><strong>Email:</strong> ${email}</li>
-                        <li><strong>Telefone:</strong> ${phoneInput}</li>
-                    </ul>
-                    <p>Por favor, acesse o painel de administração para revisar e aprovar o cadastro.</p>
-                `
-            });
-      }
-
-
       toast({
         title: 'Cadastro enviado!',
         description: 'Sua conta foi criada e está aguardando aprovação de um administrador.',

@@ -20,6 +20,7 @@ import { useStore } from '@/lib/store';
 import { useState } from 'react';
 import { auth } from '@/lib/firebase';
 import { sendPasswordResetEmail } from 'firebase/auth';
+import VersionInfo from '@/components/app/version-info';
 
 export default function ForgotPasswordPage() {
   const { toast } = useToast();
@@ -29,14 +30,11 @@ export default function ForgotPasswordPage() {
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    console.log("handleSubmit acionado...");
-
     setIsLoading(true);
     const formData = new FormData(e.currentTarget);
     const email = formData.get('email') as string;
     
     if (!email) {
-        console.error("O campo de e-mail está vazio.");
         toast({
             variant: "destructive",
             title: "Campo obrigatório",
@@ -46,10 +44,8 @@ export default function ForgotPasswordPage() {
         return;
     }
 
-    console.log(`Tentando enviar e-mail de recuperação para: ${email}`);
     sendPasswordResetEmail(auth, email)
       .then(() => {
-        console.log("Sucesso: A função sendPasswordResetEmail foi concluída.");
         toast({
           title: 'Verifique seu E-mail',
           description: 'Se uma conta com este e-mail existir, um link de recuperação foi enviado.',
@@ -57,8 +53,8 @@ export default function ForgotPasswordPage() {
         router.push('/login');
       })
       .catch((error) => {
-        console.error("ERRO: Falha na função sendPasswordResetEmail. Objeto de erro:", error);
-        // Por segurança, a mensagem para o usuário é a mesma.
+        console.error("Firebase Password Reset Error:", error);
+        // For security reasons, we show the same message to the user.
         toast({
           title: 'Verifique seu E-mail',
           description: 'Se uma conta com este e-mail existir, um link de recuperação foi enviado.',
@@ -66,7 +62,6 @@ export default function ForgotPasswordPage() {
         router.push('/login');
       })
       .finally(() => {
-        console.log("Bloco finally executado.");
         setIsLoading(false);
       });
   };
@@ -119,7 +114,10 @@ export default function ForgotPasswordPage() {
           </CardContent>
         </Card>
       </main>
+      <footer className="py-4 text-center text-xs text-white">
+        <p>© 2025 Ministério Deuteronômion - Todos os direitos reservados</p>
+        <VersionInfo />
+      </footer>
     </div>
   );
 }
-

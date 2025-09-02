@@ -28,12 +28,12 @@ const FIELD_STATUS = "status";
 
 
 // =============================
-// SMTP (GoDaddy)
+// SMTP (Configuração do seu provedor de e-mail)
 // =============================
 const transporter = nodemailer.createTransport({
   host: SMTP_HOST,
   port: Number(SMTP_PORT || 465),
-  secure: true,
+  secure: true, // true para 465, false para outras portas
   auth: { user: SMTP_USER, pass: SMTP_PASS },
 });
 
