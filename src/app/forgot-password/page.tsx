@@ -1,6 +1,7 @@
 
 'use client';
 
+import * as React from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
@@ -17,52 +18,56 @@ import { Logo } from '@/components/app/logo';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import { useStore } from '@/lib/store';
-import { useState } from 'react';
 import { auth } from '@/lib/firebase';
 import { sendPasswordResetEmail } from 'firebase/auth';
-import VersionInfo from '@/components/app/version-info';
 
 export default function ForgotPasswordPage() {
   const { toast } = useToast();
   const router = useRouter();
   const { systemSettings } = useStore();
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = React.useState(false);
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    console.log("handleSubmit acionado...");
     setIsLoading(true);
+    
     const formData = new FormData(e.currentTarget);
     const email = formData.get('email') as string;
-    
+
     if (!email) {
-        toast({
-            variant: "destructive",
-            title: "Campo obrigatório",
-            description: "Por favor, insira seu e-mail.",
-        });
-        setIsLoading(false);
-        return;
+      toast({
+        variant: 'destructive',
+        title: 'Campo obrigatório',
+        description: 'Por favor, insira seu e-mail.',
+      });
+      setIsLoading(false);
+      return;
     }
+
+    console.log("Tentando enviar e-mail de recuperação para:", email);
 
     sendPasswordResetEmail(auth, email)
       .then(() => {
+        console.log("Sucesso: A função sendPasswordResetEmail foi concluída.");
         toast({
-          title: 'Verifique seu E-mail',
-          description: 'Se uma conta com este e-mail existir, um link de recuperação foi enviado.',
+          title: 'Verifique seu e-mail',
+          description: 'Se a conta existir, um link de recuperação foi enviado.',
         });
         router.push('/login');
       })
       .catch((error) => {
         console.error("Firebase Password Reset Error:", error);
-        // For security reasons, we show the same message to the user.
+        // Mantemos a mensagem genérica por segurança
         toast({
-          title: 'Verifique seu E-mail',
-          description: 'Se uma conta com este e-mail existir, um link de recuperação foi enviado.',
+          title: 'Verifique seu e-mail',
+          description: 'Se a conta existir, um link de recuperação foi enviado.',
         });
         router.push('/login');
       })
       .finally(() => {
         setIsLoading(false);
+        console.log("Bloco finally executado.");
       });
   };
 
@@ -90,19 +95,18 @@ export default function ForgotPasswordPage() {
           <CardContent>
             <form onSubmit={handleSubmit} className="grid gap-4">
               <div className="grid gap-2">
-                <Label htmlFor="email">E-mail</Label>
+                <Label htmlFor="email">Email</Label>
                 <Input
                   id="email"
                   type="email"
                   name="email"
-                  placeholder=""
+                  placeholder="m@example.com"
                   required
-                  disabled={isLoading}
                   className="bg-white text-black"
                 />
               </div>
               <Button type="submit" className="w-full" disabled={isLoading}>
-                {isLoading ? 'Enviando...' : 'Enviar Link de Recuperação'}
+                {isLoading ? 'Enviando...' : 'Enviar link de recuperação'}
               </Button>
             </form>
             <div className="mt-4 text-center text-sm">
@@ -114,9 +118,8 @@ export default function ForgotPasswordPage() {
           </CardContent>
         </Card>
       </main>
-      <footer className="py-4 text-center text-xs text-white">
-        <p>© 2025 Ministério Deuteronômion - Todos os direitos reservados</p>
-        <VersionInfo />
+      <footer className="py-4 text-center text-xs text-muted-foreground">
+        © 2025 Ministério Deuteronômion - Todos os direitos reservados
       </footer>
     </div>
   );
